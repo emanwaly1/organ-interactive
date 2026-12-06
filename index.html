@@ -1,30 +1,325 @@
-html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Brain | Interactive 3D</title>
-  <link rel="stylesheet" href="./style.css">
-  
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-    }
-  }
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain | Interactive 3D</title>
+<style>
+:root{--bg:#f1f6f4;--card:#fffe;--line:#d3e0dc;--text:#22313a;--muted:#5a6b73;--accent:#e08a00}
+[data-theme=dark]{--bg:#0e1417;--card:#161f24ee;--line:#2a3a41;--text:#e6eef0;--muted:#8fa4ab;--accent:#ffb02e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:500 1rem system-ui,sans-serif;overflow:hidden}
+@supports (height:100dvh){body{height:100dvh}}
+#viewer{position:absolute;inset:0;touch-action:none}
+#viewer canvas{display:block;width:100%;height:100%}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
+#panel{position:absolute;top:12px;left:12px;width:240px;max-height:calc(100% - 130px);display:flex;flex-direction:column;padding:10px 12px;font-size:.9rem;z-index:3}
+#ptog{display:none}
+#tabs{display:flex;gap:6px;margin-bottom:8px}
+#tabs button,.tb button,#ptog{font:600 .85rem system-ui,sans-serif;background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--text);cursor:pointer}
+#tabs button.on,.tb button.on{background:var(--accent);border-color:var(--accent);color:#111}
+.pane{display:none;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.pane.on{display:flex}
+#panel label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sep{height:1px;background:var(--line);margin:4px 0}
+#q{width:100%;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit}
+.gh{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.item{padding:5px 8px;border-radius:8px;cursor:pointer;font-size:.88rem}
+.item:hover{background:var(--line)}
+.item.sel{background:var(--accent);color:#111}
+.tb{position:absolute;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:60%;z-index:3}
+.tb button{background:var(--card)}
+#info{position:absolute;left:12px;bottom:12px;max-width:min(420px,calc(100% - 24px));padding:12px 18px;z-index:3}
+#cname{font-weight:700}
+#cdesc{color:var(--muted);font-size:.9rem;margin-top:4px;line-height:1.4}
+#hint{position:absolute;right:16px;bottom:16px;color:var(--muted);font-size:.85rem}
+header{position:absolute;left:0;right:0;top:0;height:0}
+#back{position:absolute;left:50%;transform:translateX(-50%);top:14px;color:var(--muted);text-decoration:none;font-size:.85rem;z-index:3}
+@media (max-width:700px){
+ #ptog{display:block;align-self:flex-start;background:var(--card)}
+ #panel{top:8px;left:8px;width:230px;padding:6px}
+ #panel:not(.open) #body{display:none}
+ .tb{top:auto;bottom:90px;right:8px;max-width:70%}
+ #hint,#back{display:none}
+ #info{left:8px;right:8px;bottom:8px;max-width:none}
+}
+</style>
 </head>
 <body>
-  <header>
-    <a href="https://dreman.github.io">← Portfolio</a>
-    <h1>Brain</h1>
-  </header>
+<div id="viewer"></div>
+<div id="loading">Loading brain… 0%</div>
+<a id="back" href="#">← Portfolio</a>
 
-  <div id="loading">Loading model...</div>
-  <canvas id="scene"></canvas>
+<div id="panel" class="card">
+  <button id="ptog" type="button">Menu ▾</button>
+  <div id="body" style="display:flex;flex-direction:column;min-height:0">
+    <div id="tabs"><button class="on" data-pane="layers">Layers</button><button data-pane="parts">Parts</button></div>
+    <div id="layers" class="pane on">
+      <div id="checks" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="sep"></div>
+      <label style="flex-direction:column;align-items:stretch">Lobes transparency
+        <input type="range" id="opacity" min="0.1" max="1" step="0.05" value="1"></label>
+    </div>
+    <div id="parts" class="pane"><input id="q" placeholder="Search a part…"><div id="list"></div></div>
+  </div>
+</div>
 
-  <script type="module" src="./viewer.js"></script>
+<div class="tb">
+  <button id="bReset">Reset view</button>
+  <button id="bRotate">Auto rotate</button>
+  <button id="bFocus">Focus selected</button>
+  <button id="bTheme">Dark</button>
+  <button id="bShot">Screenshot</button>
+</div>
+
+<div id="info" class="card"><div id="cname">Click a part to see its name</div><div id="cdesc"></div></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · R to reset</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============ SETTINGS: edit this part only ============ */
+const MODEL_FILE = './models/brain.glb';
+const PORTFOLIO  = 'https://emanwaly1.github.io';
+const GROUPS = {                       // mesh name must START with the pattern
+  arteries: { label: 'Arteries',            rule: /^art/ },
+  nerves:   { label: 'Nerves',              rule: /^nerv/ },
+  sinus:    { label: 'Dural venous sinuses', rule: /^(dural|sinus)/ },
+  midbrain: { label: 'Midbrain',            rule: /^mid/ },
+  left:     { label: 'Left lobe',           rule: /^left/ },
+  right:    { label: 'Right lobe',          rule: /^right/ }
+};
+// Optional descriptions shown under the name. Key = part name in lowercase, no group prefix.
+// Example:  'basilar artery': 'Formed by the two vertebral arteries; supplies the brainstem and cerebellum.',
+const DESCRIPTIONS = {};
+/* ======================================================== */
+
+document.getElementById('back').href = PORTFOLIO;
+const $ = (id) => document.getElementById(id);
+const box = $('viewer'), loadingEl = $('loading');
+const bgOf = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(bgOf());
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+box.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd3cd, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+sun.position.set(3, 5, 4);
+scene.add(sun);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotateSpeed = 1.2;
+
+let model, home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+let fly = null, selected = null, focusMode = false, lobeOpacity = 1;
+const meshes = [], groups = {};
+
+const groupOf = (name) => {
+  const key = name.toLowerCase().replace(/[^a-z]/g, '');
+  return Object.keys(GROUPS).find((k) => GROUPS[k].rule.test(key));
+};
+const cleanName = (name) => {
+  let s = name.replace(/\.\d+$/, '');
+  if (groupOf(name) && s.includes('_')) s = s.slice(s.indexOf('_') + 1);
+  return s.replace(/_/g, ' ').trim() || '(unnamed part)';
+};
+
+/* ---------- build layer checkboxes ---------- */
+Object.entries(GROUPS).forEach(([k, g]) => {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" data-group="${k}" checked> ${g.label}`;
+  $('checks').appendChild(l);
+});
+$('checks').addEventListener('change', (e) => {
+  const k = e.target.dataset.group;
+  if (!k) return;
+  (groups[k] || []).forEach((m) => (m.visible = e.target.checked));
+  if (selected && !selected.visible) clearSelection();
+});
+
+/* ---------- model ---------- */
+function setModel(obj) {
+  model = obj;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone();   // own material per part
+    o.material.side = THREE.DoubleSide;
+    if (o.material.metalness > 0.5) o.material.metalness = 0.2;
+    o.userData.emissive = o.material.emissive ? o.material.emissive.clone() : new THREE.Color(0);
+    const g = groupOf(o.name);
+    o.userData.group = g;
+    if (g) (groups[g] ||= []).push(o); else console.log('Not in any group:', o.name);
+    meshes.push(o);
+  });
+  scene.add(obj);
+
+  const b = new THREE.Box3().setFromObject(obj);
+  const size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const dist = Math.max(size.x, size.y, size.z) * 1.8;
+  camera.position.set(c.x, c.y, c.z + dist);
+  camera.near = dist / 100; camera.far = dist * 100;
+  camera.updateProjectionMatrix();
+  controls.target.copy(c); controls.update();
+  home.pos.copy(camera.position); home.target.copy(c);
+  buildList();
+}
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+try { loader.setMeshoptDecoder((await import('three/addons/libs/meshopt_decoder.module.js')).MeshoptDecoder); } catch (e) {}
+loader.load(MODEL_FILE,
+  (gltf) => { setModel(gltf.scene); loadingEl.style.display = 'none'; },
+  (e) => { loadingEl.textContent = 'Loading brain… ' + (e.total ? Math.round(e.loaded / e.total * 100) + '%' : (e.loaded / 1048576).toFixed(1) + ' MB'); },
+  () => { loadingEl.textContent = 'Could not load ' + MODEL_FILE; }
+);
+
+/* ---------- opacity (lobes slider + focus mode) ---------- */
+function applyOpacity() {
+  meshes.forEach((m) => {
+    let v = (m.userData.group === 'left' || m.userData.group === 'right') ? lobeOpacity : 1;
+    if (focusMode && selected && m !== selected) v *= 0.12;
+    m.material.transparent = v < 1;
+    m.material.opacity = v;
+    m.material.depthWrite = v >= 1;
+    m.material.needsUpdate = true;
+  });
+}
+$('opacity').addEventListener('input', (e) => { lobeOpacity = parseFloat(e.target.value); applyOpacity(); });
+
+/* ---------- selection ---------- */
+function clearSelection() {
+  if (selected) { selected.material.emissive.copy(selected.userData.emissive); selected.material.emissiveIntensity = 0; }
+  selected = null;
+  document.querySelectorAll('.item.sel').forEach((i) => i.classList.remove('sel'));
+  $('cname').textContent = 'Click a part to see its name';
+  $('cdesc').textContent = '';
+  applyOpacity();
+}
+function select(m, flyTo = false) {
+  clearSelection();
+  selected = m;
+  m.material.emissive = new THREE.Color(0xffaa00);
+  m.material.emissiveIntensity = 0.5;
+  const n = cleanName(m.name);
+  $('cname').textContent = n;
+  $('cdesc').textContent = DESCRIPTIONS[n.toLowerCase()] || '';
+  document.querySelectorAll('.item').forEach((i) => i.classList.toggle('sel', i.dataset.uuid === m.uuid));
+  applyOpacity();
+  if (flyTo) flyToMesh(m);
+}
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = [0, 0];
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!model || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes.filter((m) => m.visible && m.material.opacity > 0.3), false)[0];
+  hit ? select(hit.object) : clearSelection();
+});
+
+/* ---------- camera fly ---------- */
+function flyToMesh(m) {
+  const b = new THREE.Box3().setFromObject(m);
+  const c = b.getCenter(new THREE.Vector3());
+  const d = Math.max(b.getSize(new THREE.Vector3()).length() * 1.6, camera.near * 5);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  fly = { pos: c.clone().add(dir.multiplyScalar(d)), target: c };
+}
+function flyHome() { fly = { pos: home.pos.clone(), target: home.target.clone() }; }
+
+/* ---------- parts list ---------- */
+function buildList() {
+  const list = $('list'); list.innerHTML = '';
+  Object.keys(GROUPS).forEach((k) => {
+    const arr = (groups[k] || []).slice().sort((a, b) => cleanName(a.name).localeCompare(cleanName(b.name)));
+    if (!arr.length) return;
+    const h = document.createElement('div'); h.className = 'gh'; h.textContent = GROUPS[k].label; h.dataset.g = k;
+    list.appendChild(h);
+    arr.forEach((m) => {
+      const d = document.createElement('div');
+      d.className = 'item'; d.textContent = cleanName(m.name); d.dataset.uuid = m.uuid; d.dataset.g = k;
+      d.addEventListener('click', () => {
+        if (!m.visible) { const cb = document.querySelector(`input[data-group="${k}"]`); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+        select(m, true);
+      });
+      list.appendChild(d);
+    });
+  });
+}
+$('q').addEventListener('input', (e) => {
+  const t = e.target.value.toLowerCase();
+  document.querySelectorAll('#list .item').forEach((i) => (i.style.display = i.textContent.toLowerCase().includes(t) ? '' : 'none'));
+  document.querySelectorAll('#list .gh').forEach((h) => {
+    h.style.display = [...document.querySelectorAll(`#list .item[data-g="${h.dataset.g}"]`)].some((i) => i.style.display !== 'none') ? '' : 'none';
+  });
+});
+
+/* ---------- UI buttons ---------- */
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === b.dataset.pane));
+}));
+$('ptog').addEventListener('click', () => $('panel').classList.toggle('open'));
+$('bReset').addEventListener('click', () => { clearSelection(); flyHome(); });
+$('bRotate').addEventListener('click', (e) => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('on', controls.autoRotate); });
+$('bFocus').addEventListener('click', (e) => { focusMode = !focusMode; e.target.classList.toggle('on', focusMode); applyOpacity(); });
+$('bTheme').addEventListener('click', (e) => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  e.target.textContent = dark ? 'Light' : 'Dark';
+  scene.background.set(bgOf());
+});
+$('bShot').addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.href = renderer.domElement.toDataURL('image/png'); a.download = 'brain.png'; a.click();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'r' || e.key === 'R') { clearSelection(); flyHome(); }
+  if (e.key === 'Escape') clearSelection();
+});
+
+/* ---------- resize + render ---------- */
+function resize() {
+  const w = box.clientWidth, h = box.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => {
+  if (fly) {
+    camera.position.lerp(fly.pos, 0.08); controls.target.lerp(fly.target, 0.08);
+    if (camera.position.distanceTo(fly.pos) < 0.001 * home.pos.distanceTo(home.target)) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
 </body>
 </html>
