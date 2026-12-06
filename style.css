@@ -1,0 +1,9 @@
+* { margin: 0; box-sizing: border-box; }
+body { background: #0e1117; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+header { position: fixed; top: 0; left: 0; right: 0; padding: 16px 24px;
+         display: flex; align-items: center; gap: 20px; z-index: 2; }
+header a { color: #8ab4ff; text-decoration: none; }
+header h1 { font-size: 20px; font-weight: 600; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center;
+           background: #0e1117; z-index: 3; }
