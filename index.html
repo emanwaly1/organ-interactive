@@ -263,7 +263,7 @@ $('bCmp').addEventListener('click', () => {
 function updateCut() {
   const v = +$('cut').value / 100;
   plane.normal.set(0, 0, 0).setComponent(axis, -1);
-  plane.constant = -1.05 + 3.1 * v;
+  plane.constant = -1.05 + 2.7 * v;
 }
 $('cut').addEventListener('input', updateCut); updateCut();
 $('bReset').addEventListener('click', () => { $('cut').value = 100; updateCut(); home(); });
