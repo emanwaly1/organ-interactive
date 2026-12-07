@@ -101,6 +101,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* ============ SETTINGS ============ */
 const PORTFOLIO = 'https://emanwaly1.github.io';
+const LUMEN_CUT = 70;      // % section cut used by the "View lumen" button
+const SWAP_2_3 = true;     // swap Grade II and Grade III
 const MODEL_FILE = './models/trachea.glb';   // one glb that contains all four tracheas
 const GRADES = [
   { t: 'Grade I', red: 25, l: 'Lumen reduced by about 25%',
@@ -178,6 +180,7 @@ if (parts.length === 4 && !byName.includes(0) && new Set(byName).size === 4) {
   scenes = parts.map((p, i) => [p, cs[i][a]]).sort((u, v) => u[1] - v[1]).map((u) => u[0]);
   console.warn('Grades assigned by position (left to right). Object names:', parts.map((p) => p.name));
 }
+if (SWAP_2_3 && scenes.length === 4) [scenes[1], scenes[2]] = [scenes[2], scenes[1]];
 if (scenes.length !== 4) { loadingEl.textContent = 'Expected 4 trachea objects in the file, found ' + parts.length; throw new Error('trachea count'); }
 
 const boxes = scenes.map((o) => new THREE.Box3().setFromObject(o));
@@ -223,7 +226,7 @@ function home() {
   fly = { pos: new THREE.Vector3(0, 0, extent() * 1.6), target: new THREE.Vector3() };
 }
 $('bLumen').addEventListener('click', () => {
-  if (+$('cut').value > 60) { $('cut').value = 50; updateCut(); }
+  if (+$('cut').value > LUMEN_CUT) { $('cut').value = LUMEN_CUT; updateCut(); }
   const d = compare ? extent() * 1.6 : 3;
   const p = e(axis).multiplyScalar(d); p.setComponent(axis === 0 ? 1 : 0, d * 0.04);
   fly = { pos: p, target: new THREE.Vector3() };
