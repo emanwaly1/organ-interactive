@@ -1,81 +1,89 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brain | Interactive 3D</title>
+<title>Canine Tracheal Collapse | Interactive 3D</title>
 <style>
-:root{--bg:#f1f6f4;--card:#fffe;--line:#d3e0dc;--text:#22313a;--muted:#5a6b73;--accent:#e08a00}
-[data-theme=dark]{--bg:#0e1417;--card:#161f24ee;--line:#2a3a41;--text:#e6eef0;--muted:#8fa4ab;--accent:#ffb02e}
+:root{--bg:#f1f6f4;--card:#fffe;--line:#d3e0dc;--text:#22313a;--muted:#5a6b73;--g1:#3a9d5d;--g2:#d4a017;--g3:#e07b1a;--g4:#cf3a3a;--c:var(--g1)}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:500 1rem system-ui,sans-serif;overflow:hidden}
-@supports (height:100dvh){body{height:100dvh}}
 #viewer{position:absolute;inset:0;touch-action:none}
 #viewer canvas{display:block;width:100%;height:100%}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:1.1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
-#panel{position:absolute;top:12px;left:12px;width:240px;max-height:calc(100% - 130px);display:flex;flex-direction:column;padding:10px 12px;font-size:.9rem;z-index:3}
-#ptog{display:none}
-#tabs{display:flex;gap:6px;margin-bottom:8px}
-#tabs button,.tb button,#ptog{font:600 .85rem system-ui,sans-serif;background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--text);cursor:pointer}
-#tabs button.on,.tb button.on{background:var(--accent);border-color:var(--accent);color:#111}
-.pane{display:none;flex-direction:column;gap:6px;overflow:auto;min-height:0}
-.pane.on{display:flex}
-#panel label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.sep{height:1px;background:var(--line);margin:4px 0}
-#q{width:100%;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit}
-.gh{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
-.item{padding:5px 8px;border-radius:8px;cursor:pointer;font-size:.88rem}
-.item:hover{background:var(--line)}
-.item.sel{background:var(--accent);color:#111}
-.tb{position:absolute;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:60%;z-index:3}
-.tb button{background:var(--card)}
-#info{position:absolute;left:12px;bottom:12px;max-width:min(420px,calc(100% - 24px));padding:12px 18px;z-index:3}
-#cname{font-weight:700}
-#cdesc{color:var(--muted);font-size:.9rem;margin-top:4px;line-height:1.4}
-#hint{position:absolute;right:16px;bottom:16px;color:var(--muted);font-size:.85rem}
-header{position:absolute;left:0;right:0;top:0;height:0}
-#back{position:absolute;left:50%;transform:translateX(-50%);top:14px;color:var(--muted);text-decoration:none;font-size:.85rem;z-index:3}
-@media (max-width:700px){
- #ptog{display:block;align-self:flex-start;background:var(--card)}
- #panel{top:8px;left:8px;width:230px;padding:6px}
- #panel:not(.open) #body{display:none}
- .tb{top:auto;bottom:90px;right:8px;max-width:70%}
- #hint,#back{display:none}
- #info{left:8px;right:8px;bottom:8px;max-width:none}
+button{font:600 .85rem system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--text);cursor:pointer}
+button.on{background:var(--c);border-color:var(--c);color:#fff}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3;flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}
+#top .g[data-g="0"]{--c:var(--g1)}#top .g[data-g="1"]{--c:var(--g2)}#top .g[data-g="2"]{--c:var(--g3)}#top .g[data-g="3"]{--c:var(--g4)}
+#info{position:absolute;left:12px;top:60px;width:300px;max-height:calc(100% - 150px);overflow:auto;padding:14px 16px;z-index:3}
+#info h2{font-size:1.15rem;color:var(--c)}
+#info .big{font-size:.9rem;color:var(--muted);margin-bottom:6px}
+#info h3{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+#info p{font-size:.9rem;line-height:1.45;margin-top:2px}
+#svg{display:block;margin:6px auto 0;width:150px}
+.leg{font-size:.72rem;color:var(--muted);text-align:center}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px;align-items:center;z-index:3;padding:8px 14px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px)}
+#bar label{font-size:.85rem;display:flex;gap:8px;align-items:center}
+#modal{position:absolute;inset:0;background:#0007;z-index:10;display:none;place-items:center;padding:16px}
+#modal.show{display:grid}
+#mbox{max-width:620px;max-height:88%;overflow:auto;padding:20px 24px;background:#fff}
+#mbox h2{margin-bottom:6px}#mbox h3{margin-top:12px;font-size:.95rem}#mbox p,#mbox li{font-size:.92rem;line-height:1.5;color:#34444c}#mbox ul{margin:4px 0 0 18px}
+#back{position:absolute;right:14px;bottom:18px;color:var(--muted);text-decoration:none;font-size:.85rem;z-index:3}
+@media (max-width:760px){
+ #info{top:auto;bottom:70px;left:8px;right:8px;width:auto;max-height:38%}
+ #top{top:8px}#back{display:none}
 }
 </style>
 </head>
 <body>
 <div id="viewer"></div>
-<div id="loading">Loading brain… 0%</div>
+<div id="loading">Loading trachea models… 0%</div>
+
+<div id="top">
+  <button class="g on" data-g="0">Grade I</button>
+  <button class="g" data-g="1">Grade II</button>
+  <button class="g" data-g="2">Grade III</button>
+  <button class="g" data-g="3">Grade IV</button>
+  <button id="bCmp">Compare all</button>
+  <button id="bAbout">About the disease</button>
+</div>
+
+<div id="info" class="card">
+  <h2 id="gt"></h2><div class="big" id="gl"></div>
+  <svg id="svg" viewBox="0 0 120 120"></svg>
+  <div class="leg">Schematic cross section · dorsal at top<br>dashed = normal canine trachea</div>
+  <h3>Cartilage rings</h3><p id="gr"></p>
+  <h3>Dorsal tracheal membrane</h3><p id="gm"></p>
+  <h3>Clinical picture</h3><p id="gc"></p>
+</div>
+
+<div id="bar" class="card">
+  <label>Section cut <input type="range" id="cut" min="0" max="100" value="100"></label>
+  <button id="bLumen">View lumen</button>
+  <button id="bReset">Reset view</button>
+  <button id="bRot">Auto rotate</button>
+</div>
 <a id="back" href="#">← Portfolio</a>
 
-<div id="panel" class="card">
-  <button id="ptog" type="button">Menu ▾</button>
-  <div id="body" style="display:flex;flex-direction:column;min-height:0">
-    <div id="tabs"><button class="on" data-pane="layers">Layers</button><button data-pane="parts">Parts</button></div>
-    <div id="layers" class="pane on">
-      <div id="checks" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="sep"></div>
-      <label style="flex-direction:column;align-items:stretch">Lobes transparency
-        <input type="range" id="opacity" min="0.1" max="1" step="0.05" value="1"></label>
-    </div>
-    <div id="parts" class="pane"><input id="q" placeholder="Search a part…"><div id="list"></div></div>
-  </div>
-</div>
-
-<div class="tb">
-  <button id="bReset">Reset view</button>
-  <button id="bRotate">Auto rotate</button>
-  <button id="bFocus">Focus selected</button>
-  <button id="bTheme">Dark</button>
-  <button id="bShot">Screenshot</button>
-</div>
-
-<div id="info" class="card"><div id="cname">Click a part to see its name</div><div id="cdesc"></div></div>
-<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · R to reset</div>
+<div id="modal"><div id="mbox" class="card">
+  <h2>Tracheal collapse in dogs</h2>
+  <p>A chronic, progressive disease of the airway. The tracheal cartilage rings lose their stiffness and flatten, and the dorsal tracheal membrane stretches and sags into the lumen, so the airway narrows during breathing.</p>
+  <h3>Who gets it</h3>
+  <p>Mostly small and toy breeds, such as Yorkshire Terrier, Pomeranian, Chihuahua, Toy Poodle, Maltese and Shih Tzu, usually middle aged or older. Obesity, heat, excitement, airway irritants and pulling on a collar make signs worse.</p>
+  <h3>Where it collapses</h3>
+  <ul><li>Cervical trachea: collapses mainly during inspiration, when pressure inside the airway falls.</li>
+  <li>Intrathoracic trachea and main bronchi: collapse mainly during expiration, when pressure in the chest rises.</li></ul>
+  <h3>Signs</h3>
+  <p>Dry "goose honk" cough, gagging, exercise intolerance, noisy breathing, and in severe cases cyanosis or respiratory distress.</p>
+  <h3>Diagnosis</h3>
+  <p>Inspiratory and expiratory radiographs, fluoroscopy, and tracheobronchoscopy, which also allows grading and shows the bronchi.</p>
+  <h3>Management</h3>
+  <p>Weight loss, a harness instead of a collar, avoiding triggers, and medical treatment (cough suppression, bronchodilators, anti-inflammatory drugs, sedation) under veterinary guidance. Dogs that stay uncontrolled may be candidates for an extraluminal prosthesis or an intraluminal stent.</p>
+  <p style="margin-top:10px;font-size:.8rem;color:#7a8a91">Educational material. The grade does not always match how sick a dog is, and diagnosis and treatment need a veterinary examination.</p>
+  <button id="mClose" style="margin-top:12px">Close</button>
+</div></div>
 
 <script type="importmap">
 { "imports": {
@@ -91,222 +99,187 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-/* ============ SETTINGS: edit this part only ============ */
-const MODEL_FILE = './models/brain.glb';
-const PORTFOLIO  = 'https://emanwaly1.github.io';
-const GROUPS = {                       // mesh name must START with the pattern
-  arteries: { label: 'Arteries',            rule: /^art/ },
-  nerves:   { label: 'Nerves',              rule: /^nerv/ },
-  sinus:    { label: 'Dural venous sinuses', rule: /^(dural|sinus)/ },
-  midbrain: { label: 'Midbrain',            rule: /^mid/ },
-  left:     { label: 'Left lobe',           rule: /^left/ },
-  right:    { label: 'Right lobe',          rule: /^right/ }
-};
-// Optional descriptions shown under the name. Key = part name in lowercase, no group prefix.
-// Example:  'basilar artery': 'Formed by the two vertebral arteries; supplies the brainstem and cerebellum.',
-const DESCRIPTIONS = {};
-/* ======================================================== */
+/* ============ SETTINGS ============ */
+const PORTFOLIO = 'https://emanwaly1.github.io';
+const MODEL_FILE = './models/trachea.glb';   // one glb that contains all four tracheas
+const GRADES = [
+  { t: 'Grade I', red: 25, l: 'Lumen reduced by about 25%',
+    r: 'Cartilage rings keep a nearly normal shape.',
+    m: 'Slightly pendulous.',
+    c: 'Often mild or few signs. An occasional cough with excitement is typical. Usually managed medically.' },
+  { t: 'Grade II', red: 50, l: 'Lumen reduced by about 50%',
+    r: 'Rings are slightly flattened.',
+    m: 'Pendulous, bulging into the lumen.',
+    c: 'Intermittent honking cough, worse with excitement, heat or pulling on the collar. Exercise intolerance may start.' },
+  { t: 'Grade III', red: 75, l: 'Lumen reduced by about 75%',
+    r: 'Rings are markedly flattened.',
+    m: 'Pendulous and sagging far into the airway.',
+    c: 'Frequent cough, clear exercise intolerance and noisy breathing. Medical control gets harder.' },
+  { t: 'Grade IV', red: 95, l: 'Lumen reduced by more than 90%',
+    r: 'Rings are flat, and may be inverted.',
+    m: 'Lies on the ventral rings, so the lumen is almost obliterated.',
+    c: 'Severe signs, with a risk of respiratory distress. Dogs that are not controlled medically are considered for an extraluminal prosthesis or an intraluminal stent.' }
+];
+/* ================================== */
 
-document.getElementById('back').href = PORTFOLIO;
 const $ = (id) => document.getElementById(id);
+$('back').href = PORTFOLIO;
 const box = $('viewer'), loadingEl = $('loading');
-const bgOf = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(bgOf());
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+scene.background = new THREE.Color(0xf1f6f4);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.localClippingEnabled = true;
 box.appendChild(renderer.domElement);
-
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd3cd, 0.8));
 const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-sun.position.set(3, 5, 4);
-scene.add(sun);
-
+sun.position.set(3, 5, 4); scene.add(sun);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.autoRotateSpeed = 1.2;
+controls.enableDamping = true; controls.autoRotateSpeed = 1.5;
 
-let model, home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
-let fly = null, selected = null, focusMode = false, lobeOpacity = 1;
-const meshes = [], groups = {};
+const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.05);
+const holders = [];
+let current = 0, compare = false, axis = 1, spread = 0, gap = 1, fly = null;
 
-const groupOf = (name) => {
-  const key = name.toLowerCase().replace(/[^a-z]/g, '');
-  return Object.keys(GROUPS).find((k) => GROUPS[k].rule.test(key));
-};
-const cleanName = (name) => {
-  let s = name.replace(/\.\d+$/, '');
-  if (groupOf(name) && s.includes('_')) s = s.slice(s.indexOf('_') + 1);
-  return s.replace(/_/g, ' ').trim() || '(unnamed part)';
-};
-
-/* ---------- build layer checkboxes ---------- */
-Object.entries(GROUPS).forEach(([k, g]) => {
-  const l = document.createElement('label');
-  l.innerHTML = `<input type="checkbox" data-group="${k}" checked> ${g.label}`;
-  $('checks').appendChild(l);
-});
-$('checks').addEventListener('change', (e) => {
-  const k = e.target.dataset.group;
-  if (!k) return;
-  (groups[k] || []).forEach((m) => (m.visible = e.target.checked));
-  if (selected && !selected.visible) clearSelection();
-});
-
-/* ---------- model ---------- */
-function setModel(obj) {
-  model = obj;
-  obj.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone();   // own material per part
-    o.material.side = THREE.DoubleSide;
-    if (o.material.metalness > 0.5) o.material.metalness = 0.2;
-    o.userData.emissive = o.material.emissive ? o.material.emissive.clone() : new THREE.Color(0);
-    const g = groupOf(o.name);
-    o.userData.group = g;
-    if (g) (groups[g] ||= []).push(o); else console.log('Not in any group:', o.name);
-    meshes.push(o);
-  });
-  scene.add(obj);
-
-  const b = new THREE.Box3().setFromObject(obj);
-  const size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-  const dist = Math.max(size.x, size.y, size.z) * 1.8;
-  camera.position.set(c.x, c.y, c.z + dist);
-  camera.near = dist / 100; camera.far = dist * 100;
-  camera.updateProjectionMatrix();
-  controls.target.copy(c); controls.update();
-  home.pos.copy(camera.position); home.target.copy(c);
-  buildList();
-}
-
+/* ---------- load (one glb, four tracheas) ---------- */
 const draco = new DRACOLoader();
 draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
-const loader = new GLTFLoader();
-loader.setDRACOLoader(draco);
-try { loader.setMeshoptDecoder((await import('three/addons/libs/meshopt_decoder.module.js')).MeshoptDecoder); } catch (e) {}
-loader.load(MODEL_FILE,
-  (gltf) => { setModel(gltf.scene); loadingEl.style.display = 'none'; },
-  (e) => { loadingEl.textContent = 'Loading brain… ' + (e.total ? Math.round(e.loaded / e.total * 100) + '%' : (e.loaded / 1048576).toFixed(1) + ' MB'); },
-  () => { loadingEl.textContent = 'Could not load ' + MODEL_FILE; }
-);
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+let gltf;
+try {
+  gltf = await new Promise((ok, no) => loader.load(MODEL_FILE, ok,
+    (e) => { loadingEl.textContent = 'Loading trachea models… ' + (e.total ? Math.round(e.loaded / e.total * 100) + '%' : (e.loaded / 1048576).toFixed(1) + ' MB'); },
+    () => no(MODEL_FILE)));
+} catch (f) { loadingEl.textContent = 'Could not load ' + f; throw f; }
 
-/* ---------- opacity (lobes slider + focus mode) ---------- */
-function applyOpacity() {
-  meshes.forEach((m) => {
-    let v = (m.userData.group === 'left' || m.userData.group === 'right') ? lobeOpacity : 1;
-    if (focusMode && selected && m !== selected) v *= 0.12;
-    m.material.transparent = v < 1;
-    m.material.opacity = v;
-    m.material.depthWrite = v >= 1;
-    m.material.needsUpdate = true;
+const root = gltf.scene;
+root.updateMatrixWorld(true);
+let holderNode = root;
+while (holderNode.children.length === 1 && holderNode.children[0].children.length) holderNode = holderNode.children[0];
+let parts = holderNode.children.filter((c) => !c.isLight && !c.isCamera);
+if (parts.length !== 4) { parts = []; root.traverse((o) => { if (o.isMesh) parts.push(o); }); }
+
+// find which object is which grade: name with 1-4 or I-IV, otherwise sort by position
+const romans = { i: 1, ii: 2, iii: 3, iv: 4 };
+const gradeOf = (n) => { const m = n.toLowerCase().replace(/[_.\-]+/g, ' ').match(/\b([1-4]|iv|iii|ii|i)\b/); return m ? (romans[m[1]] || +m[1]) : 0; };
+const byName = parts.map((p) => gradeOf(p.name));
+let scenes = [];
+if (parts.length === 4 && !byName.includes(0) && new Set(byName).size === 4) {
+  parts.forEach((p, i) => (scenes[byName[i] - 1] = p));
+} else {
+  const cs = parts.map((p) => new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()));
+  const ax = ['x', 'y', 'z'].map((a) => Math.max(...cs.map((c) => c[a])) - Math.min(...cs.map((c) => c[a])));
+  const a = ['x', 'y', 'z'][ax.indexOf(Math.max(...ax))];
+  scenes = parts.map((p, i) => [p, cs[i][a]]).sort((u, v) => u[1] - v[1]).map((u) => u[0]);
+  console.warn('Grades assigned by position (left to right). Object names:', parts.map((p) => p.name));
+}
+if (scenes.length !== 4) { loadingEl.textContent = 'Expected 4 trachea objects in the file, found ' + parts.length; throw new Error('trachea count'); }
+
+const boxes = scenes.map((o) => new THREE.Box3().setFromObject(o));
+const sizes = boxes.map((b) => b.getSize(new THREE.Vector3()));
+const longest = Math.max(...sizes.map((s) => Math.max(s.x, s.y, s.z)));
+const k = 2 / longest;
+const s0 = sizes[0];
+axis = s0.x >= s0.y && s0.x >= s0.z ? 0 : s0.y >= s0.z ? 1 : 2;
+spread = axis === 0 ? 1 : 0;
+const cross = Math.max(0.3, ...sizes.map((s) => Math.max(...[s.x, s.y, s.z].filter((_, i) => i !== axis)) * k));
+gap = cross * 1.6;
+
+scenes.forEach((obj, i) => {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone();
+    o.material.side = THREE.DoubleSide;
+    o.material.clippingPlanes = [plane];
+    if (o.material.metalness > 0.5) o.material.metalness = 0.2;
   });
-}
-$('opacity').addEventListener('input', (e) => { lobeOpacity = parseFloat(e.target.value); applyOpacity(); });
+  const h = new THREE.Group();
+  h.attach(obj);
+  obj.position.sub(boxes[i].getCenter(new THREE.Vector3()));
+  h.scale.setScalar(k);
+  scene.add(h); holders.push(h);
+});
+loadingEl.style.display = 'none';
 
-/* ---------- selection ---------- */
-function clearSelection() {
-  if (selected) { selected.material.emissive.copy(selected.userData.emissive); selected.material.emissiveIntensity = 0; }
-  selected = null;
-  document.querySelectorAll('.item.sel').forEach((i) => i.classList.remove('sel'));
-  $('cname').textContent = 'Click a part to see its name';
-  $('cdesc').textContent = '';
-  applyOpacity();
+/* ---------- layout + camera ---------- */
+const e = (a) => new THREE.Vector3().setComponent(a, 1);
+function extent() { return compare ? Math.max(2, gap * 3 + cross) : 2; }
+function layout(flyCam = true) {
+  holders.forEach((h, i) => {
+    h.visible = compare || i === current;
+    h.position.set(0, 0, 0);
+    if (compare) h.position.setComponent(spread, (i - 1.5) * gap);
+  });
+  if (flyCam) home();
 }
-function select(m, flyTo = false) {
-  clearSelection();
-  selected = m;
-  m.material.emissive = new THREE.Color(0xffaa00);
-  m.material.emissiveIntensity = 0.5;
-  const n = cleanName(m.name);
-  $('cname').textContent = n;
-  $('cdesc').textContent = DESCRIPTIONS[n.toLowerCase()] || '';
-  document.querySelectorAll('.item').forEach((i) => i.classList.toggle('sel', i.dataset.uuid === m.uuid));
-  applyOpacity();
-  if (flyTo) flyToMesh(m);
+function home() {
+  fly = { pos: new THREE.Vector3(0, 0, extent() * 1.6), target: new THREE.Vector3() };
 }
-
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-let down = [0, 0];
-renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!model || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-  const r = renderer.domElement.getBoundingClientRect();
-  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(meshes.filter((m) => m.visible && m.material.opacity > 0.3), false)[0];
-  hit ? select(hit.object) : clearSelection();
+$('bLumen').addEventListener('click', () => {
+  if (+$('cut').value > 60) { $('cut').value = 50; updateCut(); }
+  const d = compare ? extent() * 1.6 : 3;
+  const p = e(axis).multiplyScalar(d); p.setComponent(axis === 0 ? 1 : 0, d * 0.04);
+  fly = { pos: p, target: new THREE.Vector3() };
 });
 
-/* ---------- camera fly ---------- */
-function flyToMesh(m) {
-  const b = new THREE.Box3().setFromObject(m);
-  const c = b.getCenter(new THREE.Vector3());
-  const d = Math.max(b.getSize(new THREE.Vector3()).length() * 1.6, camera.near * 5);
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  fly = { pos: c.clone().add(dir.multiplyScalar(d)), target: c };
+/* ---------- info panel + schematic ---------- */
+function drawSchematic(red, col) {
+  const cx = 60, cy = 62, rx = 44, ry = Math.max(3, 44 * (1 - red / 100));
+  const pt = (deg) => [cx + rx * Math.cos(deg * Math.PI / 180), cy - ry * Math.sin(deg * Math.PI / 180)];
+  const a = pt(160), b = pt(20);
+  $('svg').innerHTML =
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx}" fill="none" stroke="#8aa0a8" stroke-dasharray="3 3"/>` +
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#bfe3f2" opacity=".85"/>` +
+    `<path d="M${a} A${rx} ${ry} 0 1 0 ${b}" fill="none" stroke="#c9b79a" stroke-width="8" stroke-linecap="round"/>` +
+    `<path d="M${b} A${rx} ${ry} 0 0 0 ${a}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>` +
+    `<text x="60" y="10" font-size="8" text-anchor="middle" fill="#5a6b73">dorsal tracheal membrane</text>` +
+    `<text x="60" y="118" font-size="8" text-anchor="middle" fill="#5a6b73">cartilage ring</text>`;
 }
-function flyHome() { fly = { pos: home.pos.clone(), target: home.target.clone() }; }
-
-/* ---------- parts list ---------- */
-function buildList() {
-  const list = $('list'); list.innerHTML = '';
-  Object.keys(GROUPS).forEach((k) => {
-    const arr = (groups[k] || []).slice().sort((a, b) => cleanName(a.name).localeCompare(cleanName(b.name)));
-    if (!arr.length) return;
-    const h = document.createElement('div'); h.className = 'gh'; h.textContent = GROUPS[k].label; h.dataset.g = k;
-    list.appendChild(h);
-    arr.forEach((m) => {
-      const d = document.createElement('div');
-      d.className = 'item'; d.textContent = cleanName(m.name); d.dataset.uuid = m.uuid; d.dataset.g = k;
-      d.addEventListener('click', () => {
-        if (!m.visible) { const cb = document.querySelector(`input[data-group="${k}"]`); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
-        select(m, true);
-      });
-      list.appendChild(d);
-    });
-  });
+function setGrade(i) {
+  current = i;
+  const g = GRADES[i];
+  const col = ['#3a9d5d', '#d4a017', '#e07b1a', '#cf3a3a'][i];
+  $('info').style.setProperty('--c', col);
+  document.querySelectorAll('#top .g').forEach((b) => b.classList.toggle('on', +b.dataset.g === i));
+  $('gt').textContent = g.t + ' collapse'; $('gl').textContent = g.l;
+  $('gr').textContent = g.r; $('gm').textContent = g.m; $('gc').textContent = g.c;
+  drawSchematic(g.red, col);
+  layout(false);
 }
-$('q').addEventListener('input', (e) => {
-  const t = e.target.value.toLowerCase();
-  document.querySelectorAll('#list .item').forEach((i) => (i.style.display = i.textContent.toLowerCase().includes(t) ? '' : 'none'));
-  document.querySelectorAll('#list .gh').forEach((h) => {
-    h.style.display = [...document.querySelectorAll(`#list .item[data-g="${h.dataset.g}"]`)].some((i) => i.style.display !== 'none') ? '' : 'none';
-  });
-});
-
-/* ---------- UI buttons ---------- */
-document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === b.dataset.pane));
+document.querySelectorAll('#top .g').forEach((b) => b.addEventListener('click', () => {
+  setGrade(+b.dataset.g);
+  if (compare) { compare = false; $('bCmp').classList.remove('on'); layout(); }
 }));
-$('ptog').addEventListener('click', () => $('panel').classList.toggle('open'));
-$('bReset').addEventListener('click', () => { clearSelection(); flyHome(); });
-$('bRotate').addEventListener('click', (e) => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('on', controls.autoRotate); });
-$('bFocus').addEventListener('click', (e) => { focusMode = !focusMode; e.target.classList.toggle('on', focusMode); applyOpacity(); });
-$('bTheme').addEventListener('click', (e) => {
-  const dark = document.documentElement.dataset.theme !== 'dark';
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  e.target.textContent = dark ? 'Light' : 'Dark';
-  scene.background.set(bgOf());
-});
-$('bShot').addEventListener('click', () => {
-  renderer.render(scene, camera);
-  const a = document.createElement('a');
-  a.href = renderer.domElement.toDataURL('image/png'); a.download = 'brain.png'; a.click();
-});
-window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
-  if (e.key === 'r' || e.key === 'R') { clearSelection(); flyHome(); }
-  if (e.key === 'Escape') clearSelection();
+$('bCmp').addEventListener('click', () => {
+  compare = !compare; $('bCmp').classList.toggle('on', compare); layout();
 });
 
-/* ---------- resize + render ---------- */
+/* ---------- controls ---------- */
+function updateCut() {
+  const v = +$('cut').value / 100;
+  plane.normal.set(0, 0, 0).setComponent(axis, -1);
+  plane.constant = -1.05 + 2.1 * v;
+}
+$('cut').addEventListener('input', updateCut); updateCut();
+$('bReset').addEventListener('click', () => { $('cut').value = 100; updateCut(); home(); });
+$('bRot').addEventListener('click', (ev) => { controls.autoRotate = !controls.autoRotate; ev.target.classList.toggle('on', controls.autoRotate); });
+$('bAbout').addEventListener('click', () => $('modal').classList.add('show'));
+$('mClose').addEventListener('click', () => $('modal').classList.remove('show'));
+$('modal').addEventListener('click', (ev) => { if (ev.target.id === 'modal') $('modal').classList.remove('show'); });
+window.addEventListener('keydown', (ev) => {
+  if (ev.key >= '1' && ev.key <= '4') { setGrade(+ev.key - 1); if (compare) $('bCmp').click(); }
+  if (ev.key === 'c' || ev.key === 'C') $('bCmp').click();
+  if (ev.key === 'r' || ev.key === 'R') $('bReset').click();
+});
+
+/* ---------- start ---------- */
+camera.position.set(0, 0, 3.2);
+setGrade(0); layout();
 function resize() {
   const w = box.clientWidth, h = box.clientHeight;
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -315,7 +288,7 @@ window.addEventListener('resize', resize); resize();
 renderer.setAnimationLoop(() => {
   if (fly) {
     camera.position.lerp(fly.pos, 0.08); controls.target.lerp(fly.target, 0.08);
-    if (camera.position.distanceTo(fly.pos) < 0.001 * home.pos.distanceTo(home.target)) fly = null;
+    if (camera.position.distanceTo(fly.pos) < 0.005) fly = null;
   }
   controls.update();
   renderer.render(scene, camera);
