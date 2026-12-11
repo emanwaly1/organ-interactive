@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c2);outline-off
 @keyframes sp{to{transform:rotate(360deg)}}
 .pb{height:6px;background:#d9e7e0;border-radius:9px;margin-top:12px;overflow:hidden}
 .pb i{display:block;height:100%;width:0;background:var(--c);transition:width .2s}
-#err{position:absolute;left:12px;right:12px;bottom:70px;z-index:40;background:#cf3a3a;color:#fff;padding:10px 14px;border-radius:10px;font:600 .85rem system-ui;display:none}
+#err{cursor:pointer;position:absolute;left:12px;right:12px;bottom:70px;z-index:40;background:#cf3a3a;color:#fff;padding:10px 14px;border-radius:10px;font:600 .85rem system-ui;display:none}
 
 /* top bar */
 #top{position:absolute;top:12px;left:12px;right:12px;z-index:5;display:flex;align-items:center;gap:10px;pointer-events:none}
@@ -154,7 +154,8 @@ h3{margin-top:14px}
 <div id="axis">Head ▶ +X &nbsp;|&nbsp; Pig's left = −Z</div>
 
 <script>
-function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m}
+var errT;function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m+'  (tap to dismiss)';clearTimeout(errT);errT=setTimeout(function(){e.style.display='none'},9000)}
+addEventListener('DOMContentLoaded',function(){document.getElementById('err').addEventListener('click',function(){this.style.display='none'})});
 addEventListener('error',function(ev){showErr(ev.message||ev.type)});
 addEventListener('unhandledrejection',function(ev){showErr(ev.reason&&ev.reason.message||ev.reason)});
 </script>
@@ -171,7 +172,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* ============ SETTINGS ============ */
-const MODEL = './models/pig_animated.glb';
+const MODELS = ['./pig_animated.glb', './models/pig_animated.glb'];   // tried in order: next to this page, then models/ folder
 const GLOW = new THREE.Color(0xff7a45);
 const SKIN_OP = [1, 0.22, 0], SKIN_LABEL = ['Solid', 'X-ray', 'Off'];   // X-ray = transparent 0.22, depthWrite false
 const GROUND_SPEED = 0.45;
@@ -358,14 +359,21 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 4)
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.1;
 
-let gltf;
-try {
-  gltf = await new Promise((ok, no) => new GLTFLoader().load(MODEL, ok,
-    (e) => { const pc = e.total ? Math.round(e.loaded / e.total * 100) : null;
-      $('ldt').textContent = 'Loading pig model… ' + (pc !== null ? pc + '%' : (e.loaded / 1048576).toFixed(1) + ' MB');
-      if (pc !== null) $('pbi').style.width = pc + '%'; },
-    (err) => no(err && err.message ? err.message : MODEL)));
-} catch (f) { loadingEl.innerHTML = '<div class="ld">Could not load the model.<br><small>Looked for: ' + MODEL + ' (' + f + ')<br>1) copy pig_animated.glb into the models folder next to this page<br>2) open the page through a local server (python -m http.server), not by double-clicking.</small></div>'; throw f; }
+let gltf, lastErr = '';
+for (const url of MODELS) {
+  try {
+    gltf = await new Promise((ok, no) => new GLTFLoader().load(url, ok,
+      (e) => { const pc = e.total ? Math.round(e.loaded / e.total * 100) : null;
+        $('ldt').textContent = 'Loading pig model… ' + (pc !== null ? pc + '%' : (e.loaded / 1048576).toFixed(1) + ' MB');
+        if (pc !== null) $('pbi').style.width = pc + '%'; },
+      (err) => no(err && err.message ? err.message : url)));
+    break;
+  } catch (f) { lastErr = f; $('pbi').style.width = '0'; }
+}
+if (!gltf) {
+  loadingEl.innerHTML = '<div class="ld">Could not load the model.<br><small>Looked for: ' + MODELS.join(' , ') + ' (' + lastErr + ')<br>1) put pig_animated.glb next to this page (or in a models folder)<br>2) open the page through a local server (python -m http.server), not by double-clicking.</small></div>';
+  throw new Error('Model not found');
+}
 const model = gltf.scene; scene.add(model); model.updateMatrixWorld(true);
 
 /* ---------- one item per mesh, with its own material copies ---------- */
@@ -377,7 +385,9 @@ model.traverse((o) => {
   // a multi-material Blender object loads as a Group (Pig_Body) holding child meshes (Pig_Body_1, Pig_Body_2): climb to the top-most named node
   let n = o; while (n.parent && !NODE.test(n.name)) n = n.parent;
   if (!NODE.test(n.name)) n = o;
-  while (n.parent && NODE.test(n.parent.name) && !n.parent.isBone) n = n.parent;
+  // climb only into a Group that is purely a bundle of meshes (multi-material object). Never into the scene root
+  // (named "Pig Anatomy | Layered View") or Pig_Armature, which also start with "Pig_" and hold the whole model
+  while (n.parent && n.parent !== model && NODE.test(n.parent.name) && !n.parent.isBone && n.parent.children.every((c) => c.isMesh)) n = n.parent;
   const node = n, name = node.name;
   const kind = name.startsWith('Organ_') ? 'organ' : name.startsWith('Skeleton_') ? 'bone' : 'skin';
   const arr = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.clone());   // cloned: lobes can be tinted independently
@@ -421,7 +431,7 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = groundY - 0.002; scene.add
 
 /* ---------- where the pig's snout reaches when it lowers its head to eat ---------- */
 const mouthU = find('Pig_Mouth_Upper'), body = find('Pig_Body');
-if (!body) showErr('Pig_Body not found. Mesh names: ' + items.slice(0, 6).map((i) => i.name).join(', '));
+if (!body) console.warn('Pig_Body not found, using the whole model box instead. Mesh names:', items.map((i) => i.name));
 const bodyC = (body ? new THREE.Box3().setFromObject(body.node) : homeBox).getCenter(new THREE.Vector3());
 let head = 1, pile0 = new THREE.Vector3(homeBox.max.x, groundY, bodyC.z);
 try {
@@ -613,7 +623,7 @@ function render() {
   $('cnt').textContent = (si + 1) + ' / ' + S.steps.length;
   $('nav').style.display = S.steps.length > 1 ? 'flex' : 'none';
   $('pick').style.display = 'none';
-  (s.hi || []).forEach((p) => { if (!find(p)) console.warn('No mesh starts with', p); });
+  (s.hi || []).forEach((p) => { if (!items.some((i) => i.name.startsWith(p))) console.warn('No mesh starts with', p); });
   if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK.soil; gMat.color.set(c); gMat.roughness = r; speed = 1; } else applyWalk();
   if (sc === 'walk') verdict();
   if (sc === 'path') {                                   // each condition starts healthy and plays once
