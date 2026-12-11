@@ -40,6 +40,7 @@ h3{margin-top:12px}
 <body>
 <div id="viewer"></div>
 <div id="loading">Loading pig model… 0%</div>
+<div id="err" style="position:absolute;left:12px;right:12px;bottom:70px;z-index:20;background:#cf3a3a;color:#fff;padding:10px 14px;border-radius:10px;font:600 .85rem system-ui;display:none"></div>
 <div id="top">
   <button data-s="overview" class="on">Overview</button>
   <button data-s="eating">Eating</button>
@@ -57,6 +58,11 @@ h3{margin-top:12px}
   <button id="bRot">Auto rotate</button>
   <button id="bReset">Reset view</button>
 </div>
+<script>
+function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m}
+addEventListener('error',function(ev){showErr(ev.message||ev.type)});
+addEventListener('unhandledrejection',function(ev){showErr(ev.reason&&ev.reason.message||ev.reason)});
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -160,8 +166,8 @@ let gltf;
 try {
   gltf = await new Promise((ok, no) => new GLTFLoader().load(MODEL, ok,
     (e) => { loadingEl.textContent = 'Loading pig model… ' + (e.total ? Math.round(e.loaded / e.total * 100) + '%' : (e.loaded / 1048576).toFixed(1) + ' MB'); },
-    () => no(MODEL)));
-} catch (f) { loadingEl.innerHTML = 'Could not load ' + f + '<br><small>Put pig_animated.glb in the models folder and open this page from a local server.</small>'; throw f; }
+    (err) => no(err && err.message ? err.message : MODEL)));
+} catch (f) { loadingEl.innerHTML = 'Could not load the model.<br><small>Looked for: ' + MODEL + ' (' + f + ')<br>1) copy pig_animated.glb into the models folder next to this page<br>2) open the page through a local server (python -m http.server), not by double-clicking.</small>'; throw f; }
 const model = gltf.scene; scene.add(model); model.updateMatrixWorld(true);
 
 /* ---------- one item per mesh, with its own material copies ---------- */
@@ -178,6 +184,7 @@ const find = (p) => items.find((i) => i.name.startsWith(p));
 const homeBox = new THREE.Box3().setFromObject(model);
 const groundY = homeBox.min.y;
 loadingEl.style.display = 'none';
+console.log('Pig loaded:', items.length, 'meshes, clips:', Object.keys(actions));
 
 /* ---------- clips ---------- */
 const mixer = new THREE.AnimationMixer(model), actions = {};
