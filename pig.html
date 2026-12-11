@@ -172,12 +172,16 @@ const model = gltf.scene; scene.add(model); model.updateMatrixWorld(true);
 
 /* ---------- one item per mesh, with its own material copies ---------- */
 const items = [];
+const NODE = /^(Pig_|Organ_|Skeleton_)/;
 model.traverse((o) => {
   if (!o.isMesh) return;
-  const kind = o.name.startsWith('Organ_') ? 'organ' : o.name.startsWith('Skeleton_') ? 'bone' : 'skin';
+  // a mesh with several materials loads as a Group (named like the Blender object) holding child meshes with other names
+  let n = o; while (n.parent && !NODE.test(n.name)) n = n.parent;
+  const node = NODE.test(n.name) ? n : o, name = node.name;
+  const kind = name.startsWith('Organ_') ? 'organ' : name.startsWith('Skeleton_') ? 'bone' : 'skin';
   const arr = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.clone());
   o.material = Array.isArray(o.material) ? arr : arr[0];
-  items.push({ name: o.name, kind, mesh: o, op: 1, top: 1, g: 0, gtop: 0,
+  items.push({ name, kind, node, mesh: o, op: 1, top: 1, g: 0, gtop: 0,
     mats: arr.map((m) => ({ m, op: m.opacity, tr: m.transparent, dw: m.depthWrite, em: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity })) });
 });
 const find = (p) => items.find((i) => i.name.startsWith(p));
@@ -211,12 +215,13 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = groundY - 0.002; scene.add
 
 /* ---------- where the pig's snout reaches when it lowers its head to eat ---------- */
 const mouthU = find('Pig_Mouth_Upper'), body = find('Pig_Body');
-const bodyC = new THREE.Box3().setFromObject(body.mesh).getCenter(new THREE.Vector3());
+if (!body) showErr('Pig_Body not found. Mesh names: ' + items.slice(0, 6).map((i) => i.name).join(', '));
+const bodyC = (body ? new THREE.Box3().setFromObject(body.node) : homeBox).getCenter(new THREE.Vector3());
 let head = 1, pile0 = new THREE.Vector3(homeBox.max.x, groundY, bodyC.z);
 try {
   const a = actions.Eating;
   a.reset().play(); mixer.setTime(a.getClip().duration / 2); model.updateMatrixWorld(true);
-  const mb = new THREE.Box3().setFromObject(mouthU.mesh, true), mc = mb.getCenter(new THREE.Vector3());
+  const mb = new THREE.Box3().setFromObject(mouthU.node, true), mc = mb.getCenter(new THREE.Vector3());
   head = Math.sign(mc.x - bodyC.x) || 1;
   pile0.set(head > 0 ? mb.max.x : mb.min.x, Math.max(groundY, mb.min.y - 0.03), mc.z);
   mixer.stopAllAction();
@@ -249,10 +254,10 @@ buildPile();
 /* ---------- food path for the bolus (inside view only) ---------- */
 let path = null;
 {
-  const ctr = (p) => { const it = find(p); return it ? new THREE.Box3().setFromObject(it.mesh).getCenter(new THREE.Vector3()) : null; };
+  const ctr = (p) => { const it = find(p); return it ? new THREE.Box3().setFromObject(it.node).getCenter(new THREE.Vector3()) : null; };
   const mouth = ctr('Pig_Mouth_Lower'), st = find('Organ_Stomach'), si = ctr('Organ_Small'), li = ctr('Organ_Large');
   if (mouth && st && si && li) {
-    const sb = new THREE.Box3().setFromObject(st.mesh), sc = sb.getCenter(new THREE.Vector3());
+    const sb = new THREE.Box3().setFromObject(st.node), sc = sb.getCenter(new THREE.Vector3());
     const eso = sc.clone(); eso.x = head > 0 ? sb.max.x : sb.min.x;
     path = new THREE.CatmullRomCurve3([mouth, mouth.clone().lerp(eso, 0.5), eso, sc, si, li]);
   }
