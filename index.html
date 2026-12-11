@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trainings | Interactive Veterinary 3D</title>
+<title>Training &amp; Experimental Prototypes</title>
 <style>
 :root{--bg:#f1f6f4;--card:#fff;--line:#d3e0dc;--text:#22313a;--muted:#5a6b73;--g:#3a9d5d}
 *{box-sizing:border-box;margin:0}
@@ -11,7 +11,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:500 1rem system-ui,sans-serif;display:flex;flex-direction:column}
 header{padding:20px 20px 0;text-align:center}
 header h1{font-size:1.9rem;letter-spacing:.01em}
-header p{color:var(--muted);margin-top:4px;font-size:.95rem}
+header p{color:var(--muted);margin:6px auto 0;font-size:.95rem;max-width:760px;line-height:1.45}
 nav{display:flex;gap:8px;justify-content:center;padding:14px 12px 12px;flex-wrap:wrap}
 nav button{font:600 .95rem system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 20px;color:var(--text);cursor:pointer}
 nav button.on{background:var(--g);border-color:var(--g);color:#fff}
@@ -23,17 +23,17 @@ iframe.on{display:block}
 </head>
 <body>
 <header>
-  <h1>Trainings</h1>
-  <p>Interactive 3D veterinary anatomy and disease exercises</p>
+  <h1>Training &amp; Experimental Prototypes</h1>
+  <p>Self-initiated projects developed to explore interactive 3D anatomy, animal welfare visualization, pathological progression, and real-time educational experiences.</p>
 </header>
 <nav>
-  <button class="on" data-t="trachea">Dog trachea</button>
-  <button data-t="pig">Pig</button>
+  <button class="on" data-t="pig">Pig</button>
+  <button data-t="trachea">Dog trachea</button>
   <a id="back" href="#">← Portfolio</a>
 </nav>
 <main>
-  <iframe id="f-trachea" class="on" data-src="trachea.html" title="Canine tracheal collapse" allow="fullscreen"></iframe>
-  <iframe id="f-pig" data-src="pig.html" title="Pig anatomy" allow="fullscreen"></iframe>
+  <iframe id="f-pig" class="on" data-src="pig.html" title="Pig anatomy" allow="fullscreen"></iframe>
+  <iframe id="f-trachea" data-src="trachea.html" title="Canine tracheal collapse" allow="fullscreen"></iframe>
 </main>
 <script>
 document.getElementById('back').href = 'https://emanwaly1.github.io';
@@ -48,7 +48,7 @@ function show(t) {
   history.replaceState(null, '', '#' + t);
 }
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
-show(location.hash === '#pig' ? 'pig' : 'trachea');
+show(location.hash === '#trachea' ? 'trachea' : 'pig');
 </script>
 </body>
 </html>
