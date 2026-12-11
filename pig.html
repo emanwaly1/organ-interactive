@@ -184,11 +184,11 @@ const find = (p) => items.find((i) => i.name.startsWith(p));
 const homeBox = new THREE.Box3().setFromObject(model);
 const groundY = homeBox.min.y;
 loadingEl.style.display = 'none';
-console.log('Pig loaded:', items.length, 'meshes, clips:', Object.keys(actions));
 
 /* ---------- clips ---------- */
 const mixer = new THREE.AnimationMixer(model), actions = {};
 gltf.animations.forEach((c) => { actions[c.name] = mixer.clipAction(c); });
+console.log('Pig loaded:', items.length, 'meshes, clips:', Object.keys(actions));
 let curAct = null;
 function playClip(name, ts = 1) {
   const a = actions[name];
