@@ -223,7 +223,7 @@ try {
   a.reset().play(); mixer.setTime(a.getClip().duration / 2); model.updateMatrixWorld(true);
   const mb = new THREE.Box3().setFromObject(mouthU.node, true), mc = mb.getCenter(new THREE.Vector3());
   head = Math.sign(mc.x - bodyC.x) || 1;
-  pile0.set(head > 0 ? mb.max.x : mb.min.x, Math.max(groundY, mb.min.y - 0.03), mc.z);
+  pile0.set(head > 0 ? mb.max.x : mb.min.x, mb.min.y - groundY < 0.15 ? groundY : mb.min.y - 0.03, mc.z);
   mixer.stopAllAction();
 } catch (e) { console.warn('Could not measure the eating pose, use the Move food buttons', e); }
 

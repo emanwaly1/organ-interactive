@@ -43,7 +43,7 @@ function show(t) {
   document.querySelectorAll('iframe').forEach((f) => {
     const on = f.id === 'f-' + t;
     f.classList.toggle('on', on);
-    if (on && !f.src) f.src = f.dataset.src;   // load each viewer only when its tab opens
+    if (on && !f.src) f.src = f.dataset.src + '?v=' + Date.now();   // load each viewer only when its tab opens
   });
   history.replaceState(null, '', '#' + t);
 }
