@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pig Anatomy | Interactive 3D</title>
+<style>
+:root{--bg:#f1f6f4;--card:#fffe;--line:#d3e0dc;--text:#22313a;--muted:#5a6b73;--c:#3a9d5d}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:500 1rem system-ui,sans-serif;overflow:hidden}
+#viewer{position:absolute;inset:0;touch-action:none}
+#viewer canvas{display:block;width:100%;height:100%}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:1.1rem;text-align:center;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
+button{font:600 .85rem system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--text);cursor:pointer}
+button.on{background:var(--c);border-color:var(--c);color:#fff}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3;flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}
+#info{position:absolute;left:12px;top:60px;width:320px;max-height:calc(100% - 140px);overflow:auto;padding:14px 16px;z-index:3}
+#tag{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#info h2{font-size:1.15rem;color:var(--c);margin-top:2px}
+#info p{font-size:.92rem;line-height:1.5;margin-top:6px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#chips span{font-size:.78rem;padding:4px 10px;border-radius:999px;background:#e6f1ec;color:#2b5d44}
+#nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#cnt{font-size:.8rem;color:var(--muted)}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px;z-index:3;padding:8px 14px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px)}
+@media (max-width:760px){
+ #info{top:auto;bottom:62px;left:8px;right:8px;width:auto;max-height:40%}
+ #top{top:8px}
+}
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<div id="loading">Loading pig model… 0%</div>
+
+<div id="top">
+  <button data-s="overview" class="on">Overview</button>
+  <button data-s="eating">Eating</button>
+  <button data-s="rest">Resting breath</button>
+  <button data-s="exercise">Exercise</button>
+  <button data-s="heat">Hot day</button>
+</div>
+
+<div id="info" class="card">
+  <div id="tag"></div><h2 id="sh"></h2><p id="sp"></p>
+  <div id="chips"></div>
+  <div id="nav"><button id="prev">‹ Prev</button><span id="cnt"></span><button id="next">Next ›</button></div>
+</div>
+
+<div id="bar" class="card">
+  <button id="bSkin">Skin: Ghost</button>
+  <button id="bBone">Skeleton</button>
+  <button id="bRot">Auto rotate</button>
+  <button id="bReset">Reset view</button>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============ SETTINGS ============ */
+const MODEL = './models/pig_animated.glb';
+const GLOW = new THREE.Color(0xff7a45);
+const SKIN_OP = [0.14, 1, 0];                 // Ghost, Solid, Off
+const SKIN_LABEL = ['Ghost', 'Solid', 'Off'];
+
+/* Each step: hi = name prefixes to highlight (null = nothing dimmed), clip = animation,
+   pulse = [prefix, beats per second, amplitude], bolus = [from, to] along the food path (0..1) */
+const SCENARIOS = {
+  overview: { tag: 'Overview', clip: 'Idle', steps: [
+    { h: 'Layered pig anatomy', hi: null,
+      p: 'Skin, skeleton and 13 organ systems in one model. Switch the skin to Ghost or Off, show the skeleton, then pick a situation above to see what the body does.' }
+  ]},
+  eating: { tag: 'Eating', clip: 'Eating', steps: [
+    { h: '1. Chewing', clip: 'Chewing', hi: ['Pig_Mouth', 'Skeleton_Mandible', 'Skeleton_Skull'], bolus: [0, 0.02],
+      p: 'The pig is an omnivore. The jaw grinds the food and saliva moistens it. Salivary amylase starts breaking down starch before the food is even swallowed.',
+      stats: ['Mechanical digestion', 'Saliva'] },
+    { h: '2. Esophagus to stomach', clip: 'Eating', hi: ['Organ_Stomach_Esophagus'], pulse: [['Organ_Stomach_Esophagus', 0.5, 0.035]], bolus: [0.02, 0.5],
+      p: 'The swallowed bolus is pushed down the esophagus by waves of muscle contraction (peristalsis) and enters the stomach. The other organs are dimmed so you can follow the stomach.',
+      stats: ['Peristalsis'] },
+    { h: '3. Stomach digestion', clip: 'Idle', hi: ['Organ_Stomach_Esophagus'], pulse: [['Organ_Stomach_Esophagus', 0.7, 0.05]], bolus: [0.5, 0.5],
+      p: 'The pig has a single simple stomach. Acid and pepsin begin protein digestion while the wall churns the contents into a thick liquid called chyme.',
+      stats: ['Hydrochloric acid', 'Pepsin', 'Churning'] },
+    { h: '4. Liver, pancreas and small intestine', clip: 'Idle', hi: ['Organ_Small_Intestine', 'Organ_Liver', 'Organ_Pancreas'], pulse: [['Organ_Small_Intestine', 0.6, 0.025]], bolus: [0.5, 0.8],
+      p: 'Bile from the liver and gallbladder (fat digestion) and enzymes from the pancreas (protein, starch, fat) meet the chyme here. Most nutrients are absorbed through the wall of the small intestine.',
+      stats: ['Bile', 'Pancreatic enzymes', 'Absorption'] },
+    { h: '5. Large intestine', clip: 'Idle', hi: ['Organ_Large_Intestine'], pulse: [['Organ_Large_Intestine', 0.3, 0.02]], bolus: [0.8, 1],
+      p: 'Water is absorbed and gut bacteria ferment fiber that the pig could not digest itself. What remains is formed into feces.',
+      stats: ['Water absorption', 'Fermentation'] }
+  ]},
+  rest: { tag: 'At rest', clip: 'Idle', steps: [
+    { h: '1. Breathing in', hi: ['Organ_Trachea', 'Organ_Lungs', 'Organ_Diaphragm'], pulse: [['Organ_Lungs', 0.33, 0.06]],
+      p: 'The diaphragm contracts and flattens, the chest expands, and air flows through the larynx and trachea into the lungs. Watch the lungs inflate and deflate.',
+      stats: ['Animation: 20 breaths/min', 'Normal range varies with age'] },
+    { h: '2. Gas exchange', hi: ['Organ_Lungs', 'Organ_Heart'], pulse: [['Organ_Heart', 1.33, 0.05], ['Organ_Lungs', 0.33, 0.04]],
+      p: 'In the alveoli, oxygen passes into the blood and carbon dioxide passes out. The heart pumps the blood to the lungs and then around the body.',
+      stats: ['Animation: 80 beats/min', 'O2 in, CO2 out'] }
+  ]},
+  exercise: { tag: 'Exercise', clip: 'Walking', steps: [
+    { h: 'Walking and running', hi: ['Organ_Heart', 'Organ_Lungs', 'Organ_Diaphragm', 'Organ_Trachea'], pulse: [['Organ_Lungs', 1, 0.07], ['Organ_Heart', 2.4, 0.07]],
+      p: 'Working muscles need more oxygen. Breathing becomes deeper and faster, and the heart beats faster and harder to deliver blood. Compare the pulse of the lungs and heart with the resting scene.',
+      stats: ['Animation: 60 breaths/min', 'Animation: 145 beats/min', 'Oxygen demand up'] }
+  ]},
+  heat: { tag: 'Hot day', clip: 'Idle', steps: [
+    { h: 'Heat stress and panting', hi: ['Organ_Trachea', 'Organ_Lungs', 'Organ_Diaphragm'], pulse: [['Organ_Lungs', 2, 0.03]],
+      p: 'Pigs have no sweat glands that work well for cooling. They lose heat by panting, which is fast, shallow breathing that evaporates water from the airway, and by wallowing in water or mud. Large, fat pigs are the most at risk.',
+      stats: ['Animation: 120 breaths/min', 'Panting', 'Shade and water'] }
+  ]}
+};
+/* ================================== */
+
+const $ = (id) => document.getElementById(id);
+const box = $('viewer'), loadingEl = $('loading');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf1f6f4);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+box.appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd3cd, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(3, 5, 4); scene.add(sun);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.2;
+
+/* ---------- load ---------- */
+let gltf;
+try {
+  gltf = await new Promise((ok, no) => new GLTFLoader().load(MODEL, ok,
+    (e) => { loadingEl.textContent = 'Loading pig model… ' + (e.total ? Math.round(e.loaded / e.total * 100) + '%' : (e.loaded / 1048576).toFixed(1) + ' MB'); },
+    () => no(MODEL)));
+} catch (f) {
+  loadingEl.innerHTML = 'Could not load ' + f + '<br><small>Put pig_animated.glb in the models folder and open this page from a local server.</small>';
+  throw f;
+}
+const model = gltf.scene;
+scene.add(model);
+model.updateMatrixWorld(true);
+
+/* ---------- items: one per mesh, with its own material copies ---------- */
+const items = [];
+const meshes = [];
+model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+meshes.forEach((o) => {
+  const name = o.name;
+  const kind = name.startsWith('Organ_') ? 'organ' : name.startsWith('Skeleton_') ? 'bone' : 'skin';
+  const arr = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => m.clone());
+  o.material = Array.isArray(o.material) ? arr : arr[0];
+  const mats = arr.map((m) => ({ m, op: m.opacity, tr: m.transparent, dw: m.depthWrite, em: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity }));
+  const it = { name, kind, mesh: o, mats, op: 1, top: 1, g: 0, gtop: 0, ps: 1, pivot: null };
+  // organs are not skinned: give each a pivot at its centre so it can pulse in place
+  if (kind === 'organ' && !o.isSkinnedMesh && o.parent) {
+    const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    const pv = new THREE.Group();
+    o.parent.add(pv);
+    pv.position.copy(o.parent.worldToLocal(c));
+    pv.updateMatrixWorld(true);
+    pv.attach(o);
+    it.pivot = pv;
+  }
+  items.push(it);
+});
+const find = (p) => items.find((i) => i.name.startsWith(p));
+const homeBox = new THREE.Box3().setFromObject(model);
+loadingEl.style.display = 'none';
+
+/* ---------- animation clips ---------- */
+const mixer = new THREE.AnimationMixer(model);
+const actions = {};
+gltf.animations.forEach((c) => { actions[c.name] = mixer.clipAction(c); });
+let curAct = null;
+function playClip(name) {
+  const a = actions[name];
+  if (!a) { console.warn('Missing clip', name, Object.keys(actions)); return; }
+  if (a === curAct) return;
+  a.reset().play();
+  if (curAct) curAct.crossFadeTo(a, 0.5, false);
+  curAct = a;
+}
+
+/* ---------- food path (mouth -> esophagus -> stomach -> small -> large intestine) ---------- */
+let path = null;
+{
+  const ctr = (p) => { const it = find(p); return it ? new THREE.Box3().setFromObject(it.mesh).getCenter(new THREE.Vector3()) : null; };
+  const mouth = ctr('Pig_Mouth_Lower') || ctr('Pig_Mouth'), body = ctr('Pig_Body');
+  const st = find('Organ_Stomach'), si = ctr('Organ_Small'), li = ctr('Organ_Large');
+  if (mouth && body && st && si && li) {
+    const sb = new THREE.Box3().setFromObject(st.mesh), sc = sb.getCenter(new THREE.Vector3());
+    const head = Math.sign(mouth.x - body.x) || 1;
+    const eso = sc.clone(); eso.x = head > 0 ? sb.max.x : sb.min.x;
+    path = new THREE.CatmullRomCurve3([mouth, mouth.clone().lerp(eso, 0.5), eso, sc, si, li]);
+  }
+}
+const bolus = new THREE.Mesh(new THREE.SphereGeometry(0.018, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false }));
+bolus.renderOrder = 10; bolus.visible = false; scene.add(bolus);
+
+/* ---------- state, steps, focus ---------- */
+let sc = 'overview', si = 0, skinMode = 0, boneOn = false, fly = null;
+const stepOf = () => SCENARIOS[sc].steps[si];
+const isHi = (it, s) => s.hi && s.hi.some((p) => it.name.startsWith(p));
+
+function retarget() {
+  const s = stepOf();
+  items.forEach((it) => {
+    const hl = isHi(it, s);
+    it.top = hl ? 1
+      : it.kind === 'skin' ? SKIN_OP[skinMode]
+      : it.kind === 'bone' ? (s.hi ? (boneOn ? 0.3 : 0.06) : (boneOn ? 0.9 : 0.1))
+      : (s.hi ? 0.07 : 1);
+    it.gtop = hl ? 0.45 : 0;
+  });
+}
+function home() {
+  const size = homeBox.getSize(new THREE.Vector3()).length();
+  fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: size * 1.25 };
+}
+function focus() {
+  const s = stepOf();
+  const b = new THREE.Box3();
+  items.forEach((it) => { if (isHi(it, s)) b.expandByObject(it.mesh); });
+  if (!s.hi || b.isEmpty()) return home();
+  const size = Math.max(b.getSize(new THREE.Vector3()).length(), 0.2);
+  fly = { target: b.getCenter(new THREE.Vector3()), dist: Math.max(0.45, size * 1.25) };
+}
+function render() {
+  const S = SCENARIOS[sc], s = stepOf();
+  document.querySelectorAll('#top button').forEach((b) => b.classList.toggle('on', b.dataset.s === sc));
+  $('tag').textContent = S.tag; $('sh').textContent = s.h; $('sp').textContent = s.p;
+  $('chips').innerHTML = (s.stats || []).map((t) => '<span>' + t + '</span>').join('');
+  $('cnt').textContent = (si + 1) + ' / ' + S.steps.length;
+  $('nav').style.display = S.steps.length > 1 ? 'flex' : 'none';
+  (s.hi || []).forEach((p) => { if (!find(p)) console.warn('No mesh starts with', p); });
+  playClip(s.clip || S.clip);
+  retarget(); focus();
+}
+function setScenario(k) { sc = k; si = 0; skinMode = 0; $('bSkin').textContent = 'Skin: Ghost'; render(); }
+function step(d) { const n = SCENARIOS[sc].steps.length; si = (si + d + n) % n; render(); }
+
+document.querySelectorAll('#top button').forEach((b) => b.addEventListener('click', () => setScenario(b.dataset.s)));
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('bSkin').addEventListener('click', () => { skinMode = (skinMode + 1) % 3; $('bSkin').textContent = 'Skin: ' + SKIN_LABEL[skinMode]; retarget(); });
+$('bBone').addEventListener('click', (e) => { boneOn = !boneOn; e.target.classList.toggle('on', boneOn); retarget(); });
+$('bRot').addEventListener('click', (e) => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('on', controls.autoRotate); });
+$('bReset').addEventListener('click', focus);
+window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+
+/* ---------- start ---------- */
+function resize() {
+  const w = box.clientWidth, h = box.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+const c0 = homeBox.getCenter(new THREE.Vector3()), d0 = homeBox.getSize(new THREE.Vector3()).length() * 1.25;
+camera.position.copy(c0).add(new THREE.Vector3(0.25, 0.2, 1).normalize().multiplyScalar(d0));
+controls.target.copy(c0);
+render();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6);
+  mixer.update(dt);
+  const s = stepOf(), pu = s.pulse || [];
+  items.forEach((it) => {
+    it.op += (it.top - it.op) * k; it.g += (it.gtop - it.g) * k;
+    it.mesh.visible = it.op > 0.01;
+    const solid = it.op > 0.99;
+    it.mats.forEach((b) => {
+      const m = b.m;
+      m.opacity = b.op * it.op; m.transparent = !solid || b.tr; m.depthWrite = solid ? b.dw : false;
+      if (m.emissive && b.em) { m.emissive.copy(b.em).lerp(GLOW, it.g); m.emissiveIntensity = it.g > 0.01 ? 1 : b.ei; }
+    });
+    if (it.pivot) {
+      const p = pu.find((q) => it.name.startsWith(q[0]));
+      const target = p ? 1 + p[2] * Math.sin(t * 2 * Math.PI * p[1]) : 1;
+      it.ps += (target - it.ps) * 0.25;
+      it.pivot.scale.setScalar(it.ps);
+    }
+  });
+  if (path && s.bolus) {
+    const [a, b] = s.bolus;
+    bolus.position.copy(path.getPoint(a + (b - a) * ((t * 0.3) % 1)));
+    bolus.scale.setScalar(1 + 0.15 * Math.sin(t * 8));
+    bolus.visible = true;
+  } else bolus.visible = false;
+  if (fly) {
+    const dir = new THREE.Vector3(0.25, 0.2, 1).normalize();
+    const dist = fly.dist * (camera.aspect < 1 ? 1.6 : 1);
+    camera.position.lerp(fly.target.clone().add(dir.multiplyScalar(dist)), 0.07);
+    controls.target.lerp(fly.target, 0.07);
+    if (controls.target.distanceTo(fly.target) < 0.003) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
