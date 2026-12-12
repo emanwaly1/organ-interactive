@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pig Anatomy & Pathology | Interactive</title>
+<title>Pig Anatomy & Pathology | Interactive 3D</title>
 <style>
 :root{--bg:#eef4f1;--card:rgba(255,255,255,.88);--line:#d3e0dc;--text:#1f2f38;--muted:#5a6b73;--c:#2f9a5a;--c2:#1f7a45;--warn:#c8561b;--r:16px;--sh:0 8px 28px rgba(20,50,40,.12)}
 *{box-sizing:border-box;margin:0}
@@ -134,6 +134,7 @@ h3{margin-top:14px}
     <button data-s="overview" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Overview</button>
     <button data-s="eating"><svg viewBox="0 0 24 24"><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v5M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 8 0 9v9"/></svg>Eating</button>
     <button data-s="walk"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M8 21l3-7 3 3v4M10 10l2-2 3 3 3 1M11 14l-1-4"/></svg>Walking</button>
+    <button data-s="crowd"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="17" r="3"/></svg>Crowding</button>
     <button data-s="path"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Pathology</button>
   </nav>
   <button id="bLay" class="card">Layers</button>
@@ -181,6 +182,7 @@ addEventListener('unhandledrejection',function(ev){showErr(ev.reason&&ev.reason.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* ============ SETTINGS ============ */
@@ -354,6 +356,9 @@ const SCENARIOS = {
   walk: { tag: 'Walking', clip: 'Walking', steps: [
     { h: 'Walking farm pigs: good or harmful?', hi: null, walk: true,
       p: 'Controlled walking builds muscle and bone, keeps joints and claws healthy, helps sows stay fit and lets pigs explore. But the same walk can injure or kill a pig under the wrong conditions. Change the conditions below.' } ] },
+  crowd: { tag: 'Crowding', clip: 'Idle', steps: [
+    { h: 'Crowding: how much space does a pig need?', hi: null, crowd: true,
+      p: 'Many pigs share one pen and one feeder. Change the pig size and the number of pigs and watch the space per pig, the queue at the feeder and the health risks change.' } ] },
   path: { tag: 'Pathology', clip: 'Idle', steps: PATH_STEPS }
 };
 /* ================================== */
@@ -691,8 +696,9 @@ const skinFx = items.filter((i) => i.name === 'Pig_Body' && i.mats[0] && i.mats[
 const fxSunEl = $('fxSun'), fxHeatEl = $('fxHeat'), fxRainEl = $('fxRain');
 
 function setWorld() {                                  // the big ground, sky overlay and weather bar exist only in the Walking scene
-  const w = sc === 'walk', r = w ? 108 : 8;
-  ground.scale.setScalar(w ? 13.5 : 1); gTex.repeat.set(r, r);
+  const w = sc === 'walk', cr = sc === 'crowd', r = w ? 108 : cr ? 24 : 8;
+  ground.scale.setScalar(w ? 13.5 : cr ? 3 : 1); gTex.repeat.set(r, r);
+  const e = cr ? 3.4 : 2.6; if (sun.shadow.camera.right !== e) { Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sun.shadow.camera.updateProjectionMatrix(); }
   $('wxfx').style.display = w ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none';
 }
 
@@ -751,6 +757,167 @@ function updateWeather(dt) {
   });
 }
 
+/* ============ CROWDING: many copies of the pig in one pen ============ */
+// Real size classes with the EU minimum floor space per pig (Directive 2008/120/EC). s = size of the pig AND of the example pen.
+const STG = { wean: { n: 'Weaner, ~25 kg', s: 0.55, rec: 0.30 }, grow: { n: 'Grower, ~60 kg', s: 0.8, rec: 0.55 }, fin: { n: 'Finisher, ~100 kg', s: 1, rec: 0.65 } };
+const MAXP = 16, PEN = { W: 3.0, D: 2.2, TL: 2.6, SP: 0.38 };               // example pen at finisher size: 3.0 x 2.2 m, feeder 2.6 m long
+const CR = { n: 8, stage: 'fin', S: 1, HX: 1.5, HZ: 1.1, pigs: [], built: false, root: new THREE.Group(), pen: new THREE.Group(), slots: [], clock: 0 };
+CR.root.visible = false; scene.add(CR.root); CR.root.add(CR.pen);
+const CIRC = [-0.27, 0, 0.27], CRAD = 0.15, FEED_Z = -PEN.D / 2 + 0.2, MOUTH = { x: 0.2, z: 0.4 };   // body = 3 circles; where the mouth lands when the pig eats facing the feeder
+const EFX = [
+  ['Enough space', '#3a9d5d', ['Pigs can eat, drink, lie down and move without constant conflict.', 'Resting and dunging areas stay separate, so the floor stays cleaner and drier.']],
+  ['Tight, below the minimum', '#d4a017', ['A few pigs wait for a place at the feeder, so feed intake becomes less even.', 'Stress and fights start to rise. Good ventilation and enrichment (straw, chains) matter more.']],
+  ['Crowded', '#e07b2a', ['Pigs queue at the feeder. Shy and small pigs eat later and less, so the batch grows unevenly.', 'Tail biting and fighting become more likely: some pigs here already have bitten tails.', 'Heat, humidity and ammonia build up, which favors respiratory disease.']],
+  ['Severely crowded', '#cf3a3a', ['Strong feeder competition and constant jostling: weak pigs get pushed away from food and water.', 'Tail biting, wounds, claw and leg injuries and pneumonia become much more likely. Growth falls and deaths can rise.', 'Dirty, wet floors and stale air: heat stress comes sooner on warm days.']]
+];
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const crowdLevel = () => { const st = STG[CR.stage], area = PEN.W * PEN.D * st.s * st.s, sp = area / CR.n, R = sp / st.rec; return { st, area, sp, R, lvl: R >= 1 ? 0 : R >= 0.9 ? 1 : R >= 0.75 ? 2 : 3 }; };
+
+function crowdBuild() {
+  CR.built = true;
+  const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, groundY + y, z); b.castShadow = b.receiveShadow = true; CR.pen.add(b); return b; };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(PEN.W, PEN.D), mat(0xd9dcde, 0.9)); floor.rotation.x = -Math.PI / 2; floor.position.y = groundY + 0.004; floor.receiveShadow = true; CR.pen.add(floor);
+  const wm = mat(0x8fa3b0, 0.6), T = 0.05, H = 0.6;
+  box(PEN.W + T, H, T, 0, H / 2, -PEN.D / 2, wm); box(PEN.W + T, H, T, 0, H / 2, PEN.D / 2, wm);
+  box(T, H, PEN.D, -PEN.W / 2, H / 2, 0, wm); box(T, H, PEN.D, PEN.W / 2, H / 2, 0, wm);
+  box(PEN.TL, 0.14, 0.34, 0, 0.07, FEED_Z, mat(0x5d6b75, 0.5));              // feeder trough along the back wall
+  const feed = new THREE.Mesh(new THREE.PlaneGeometry(PEN.TL - 0.1, 0.22), mat(0xc9a35a, 1)); feed.rotation.x = -Math.PI / 2; feed.position.set(0, groundY + 0.145, FEED_Z); CR.pen.add(feed);
+}
+function makePig() {
+  const root = SkeletonUtils.clone(model), orig = [], cl = [], body = [], tail = [];
+  model.traverse((o) => { if (o.isMesh) orig.push(o); }); root.traverse((o) => { if (o.isMesh) cl.push(o); });
+  cl.forEach((m, k) => {                                                      // keep only the outside of the pig: no organs or bones, so 16 pigs stay light
+    const it = meshItem.get(orig[k]);
+    if (!it || it.kind !== 'skin' || /Ulcer/.test(it.name)) { m.parent.remove(m); return; }
+    m.castShadow = true; m.frustumCulled = false; m.visible = it.name !== 'Pig_Tail_Affected';
+    if (it.aidx !== undefined) { m.morphTargetInfluences[it.aidx] = 0; if (it.name === 'Pig_Body') body.push([m, it.aidx]); if (it.name === 'Pig_Tail_Affected') tail.push([m, it.aidx]); }
+  });
+  const mx = new THREE.AnimationMixer(root), acts = {};
+  ['Idle', 'Walking', 'Eating'].forEach((n) => { acts[n] = mx.clipAction(gltf.animations.find((c) => c.name === n)); });
+  CR.root.add(root);
+  return { root, mixer: mx, acts, cur: null, body, tail, x: 0, z: 0, ang: 0, st: 'idle', timer: 1, slot: -1, tx: 0, tz: 0, stuck: 0 };
+}
+const pigAt = (i) => CR.pigs[i] || (CR.pigs[i] = makePig());
+function setClip(p, name) {
+  const a = p.acts[name]; if (p.cur === a) return;
+  a.reset().play(); a.time = Math.random() * a.getClip().duration; if (p.cur) p.cur.crossFadeTo(a, 0.35, false); p.cur = a;
+}
+function setBite(p, t) { p.body.forEach(([m, k]) => { m.morphTargetInfluences[k] = t; }); p.tail.forEach(([m, k]) => { m.morphTargetInfluences[k] = t; m.visible = t > 0.02; }); }
+
+const _ca = [[0, 0], [0, 0], [0, 0]], _cb = [[0, 0], [0, 0], [0, 0]];
+function circlesOf(p, out) { const S = CR.S, fx = Math.cos(p.ang), fz = -Math.sin(p.ang); for (let c = 0; c < 3; c++) { out[c][0] = p.x + fx * CIRC[c] * S; out[c][1] = p.z + fz * CIRC[c] * S; } }
+function separate(k) {                                                        // pigs cannot walk through each other or through the walls
+  const S = CR.S, n = CR.n, r = CRAD * S;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = CR.pigs[i], b = CR.pigs[j]; if (a.st === 'eat' && b.st === 'eat') continue;
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 1.6 * S) continue;
+    circlesOf(a, _ca); circlesOf(b, _cb);
+    let px = 0, pz = 0;
+    for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) { const dx = _ca[u][0] - _cb[v][0], dz = _ca[u][1] - _cb[v][1], d = Math.hypot(dx, dz) || 1e-4, ov = 2 * r - d; if (ov > 0) { px += dx / d * ov; pz += dz / d * ov; } }
+    if (!px && !pz) continue;
+    const ma = a.st === 'eat' ? 0 : a.st === 'toFeed' ? 0.25 : 0.75, mb = b.st === 'eat' ? 0 : b.st === 'toFeed' ? 0.25 : 0.75, sm = ma + mb;   // pigs at the feeder hold their place, hungry pigs push through
+    const wa = ma / sm, wb = mb / sm;
+    a.x += px * wa * k * 0.5; a.z += pz * wa * k * 0.5; b.x -= px * wb * k * 0.5; b.z -= pz * wb * k * 0.5;
+  }
+  const zmin = -CR.HZ + 0.42 * S + r;
+  for (let i = 0; i < n; i++) { const p = CR.pigs[i]; if (p.st === 'eat') continue; circlesOf(p, _ca);
+    for (let c = 0; c < 3; c++) { const cx = _ca[c][0], cz = _ca[c][1];
+      if (cx < -CR.HX + r) p.x += -CR.HX + r - cx; if (cx > CR.HX - r) p.x -= cx - (CR.HX - r);
+      const nz = p.st === 'toFeed' ? -CR.HZ + r : zmin;                       // pigs on their way to the feeder may enter the feeder zone
+      if (cz < nz) p.z += nz - cz; if (cz > CR.HZ - r) p.z -= cz - (CR.HZ - r); } }
+}
+function place() { for (let i = 0; i < CR.n; i++) { const p = CR.pigs[i]; p.root.position.set(p.x, groundY * (1 - CR.S), p.z); p.root.rotation.y = p.ang; } }
+
+function layout() {
+  const S = CR.S, tight = crowdLevel().R < 1.3;                                // in a tight pen pigs stand roughly side by side, like in real life
+  CR.slots.forEach((s) => { s.owner = -1; });
+  for (let i = 0; i < CR.n; i++) { const p = pigAt(i);
+    p.x = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.z = 0.2 * S + (Math.random() * 2 - 1) * (CR.HZ - 0.5 * S) * 0.75;
+    p.ang = tight ? (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.5 : Math.random() * 6.283; p.st = 'idle'; p.slot = -1; p.timer = 0.5 + Math.random() * 4; setClip(p, 'Idle'); }
+  for (let k = 0; k < 220; k++) separate(1);
+  place();
+}
+function crowdApply(relayout) {
+  const st = STG[CR.stage]; CR.S = st.s; CR.HX = PEN.W / 2 * st.s; CR.HZ = PEN.D / 2 * st.s; CR.pen.scale.setScalar(st.s);
+  const ns = Math.floor(PEN.TL / PEN.SP);
+  CR.slots = Array.from({ length: ns }, (_, k) => ({ x: (k - (ns - 1) / 2) * PEN.SP * st.s, owner: -1 }));
+  for (let i = 0; i < MAXP; i++) { if (i < CR.n) { const p = pigAt(i); p.root.visible = true; p.root.scale.setScalar(st.s); } else if (CR.pigs[i]) CR.pigs[i].root.visible = false; }
+  if (relayout) layout();
+  const nb = [0, 0, 1, 3][crowdLevel().lvl];                                  // some pigs show a bitten tail when the pen is crowded
+  for (let i = 0; i < CR.n; i++) setBite(CR.pigs[i], i < nb ? 0.9 : 0);
+}
+function decide(p) {
+  const S = CR.S, me = CR.pigs.indexOf(p), r = p.hungry ? 0 : Math.random();            // a pig that could not eat keeps trying
+  if (r < 0.55) {
+    const free = CR.slots.map((s, k) => [s, k]).filter(([s]) => s.owner < 0).sort((u, v) => Math.abs(u[0].x - p.x) - Math.abs(v[0].x - p.x))[0];
+    if (free) { free[0].owner = me; p.slot = free[1]; p.tx = free[0].x - MOUTH.x * S; p.tz = FEED_Z * S + MOUTH.z * S; p.st = 'toFeed'; }
+    else { p.tx = (Math.random() * 2 - 1) * PEN.TL / 2 * S; p.tz = (-PEN.D / 2 + 1.75) * S; p.st = 'queue'; p.hungry = true; }    // no free place: wait behind the eaters
+  } else if (r < 0.88) {
+    p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.tz = Math.max((Math.random() * 2 - 1) * (CR.HZ - 0.5 * S), -CR.HZ + 1.1 * S); p.st = 'walk';
+  } else { p.timer = 2 + Math.random() * 4; return; }
+  p.stuck = 0; setClip(p, 'Walking');
+}
+function arrive(p) {
+  const S = CR.S;
+  if (p.st === 'toFeed' && p.slot >= 0 && Math.hypot(p.tx - p.x, p.tz - p.z) < 0.15 * S) {
+    p.x = p.tx; p.z = p.tz; p.ang = Math.PI / 2; p.st = 'eat'; p.hungry = false; p.timer = 8 + Math.random() * 8; setClip(p, 'Eating'); return;
+  }
+  if (p.slot >= 0) { CR.slots[p.slot].owner = -1; p.slot = -1; }              // could not get through the crowd: gave up the place
+  p.st = 'idle'; p.timer = 1 + Math.random() * 2.5; setClip(p, 'Idle');
+}
+function move(p, dt) {
+  const S = CR.S, dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
+  p.stuck += dt;
+  if (d < 0.07 * S || p.stuck > 14) return arrive(p);
+  const diff = wrapA(Math.atan2(-dz, dx) - p.ang);
+  p.ang += Math.max(-2.2 * dt, Math.min(2.2 * dt, diff));
+  const v = Math.cos(diff) > 0.35 ? 0.34 * S : 0;
+  p.x += Math.cos(p.ang) * v * dt; p.z -= Math.sin(p.ang) * v * dt;
+}
+function leaveFeed(p) {                                                       // a pig finishes: the nearest hungry pig takes the free place at once
+  const S = CR.S, k = p.slot, slot = CR.slots[k]; slot.owner = -1; p.slot = -1;
+  p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.tz = (0.3 + Math.random() * 0.5) * CR.HZ; p.st = 'walk'; p.stuck = 0; setClip(p, 'Walking');
+  let best = null, bd = 1e9;
+  for (let i = 0; i < CR.n; i++) { const q = CR.pigs[i]; if (!q.hungry || (q.st !== 'queue' && q.st !== 'idle')) continue; const d = Math.hypot(q.x - slot.x, q.z - FEED_Z * S); if (d < bd) { bd = d; best = q; } }
+  if (best) { slot.owner = CR.pigs.indexOf(best); best.slot = k; best.tx = slot.x - MOUTH.x * S; best.tz = FEED_Z * S + MOUTH.z * S; best.st = 'toFeed'; best.stuck = 0; setClip(best, 'Walking'); }
+}
+function updateCrowd(dt0) {
+  if (sc !== 'crowd' || !CR.built) return;
+  const dt = mixer.timeScale === 0 ? 0 : Math.min(dt0, 0.05);
+  for (let i = 0; i < CR.n; i++) { const p = CR.pigs[i]; p.mixer.update(dt); if (!dt) continue;
+    if (p.st === 'idle') { p.timer -= dt; if (p.timer <= 0) decide(p); }
+    else if (p.st === 'eat') { p.timer -= dt; if (p.timer <= 0) leaveFeed(p); }
+    else move(p, dt); }
+  if (dt) { separate(0.7); separate(0.7); separate(0.7); }
+  place();
+  CR.clock += dt0;
+  if (CR.clock > 0.4) { CR.clock = 0; const el = $('crLive'); if (el) {
+    let e = 0, q = 0; for (let i = 0; i < CR.n; i++) { if (CR.pigs[i].st === 'eat') e++; else if (CR.pigs[i].st === 'queue') q++; }
+    el.textContent = 'Eating now: ' + e + ' of ' + CR.slots.length + ' places. Waiting for a place: ' + q + '.'; } }
+}
+function crowdMode(on) {
+  CR.root.visible = on; model.visible = !on;
+  if (!on) return;
+  if (!CR.built) crowdBuild();
+  crowdApply(true);
+}
+function crowdVerdict() {
+  const L = crowdLevel(), E = EFX[L.lvl], cm = PEN.TL * 100 * L.st.s / CR.n, need = 30 * L.st.s;
+  return '<span class="badge" style="background:' + E[1] + '">' + E[0] + '</span>' +
+    '<div class="mini"><b>' + L.sp.toFixed(2) + ' m² per pig</b> (' + CR.n + ' pigs in ' + L.area.toFixed(1) + ' m²). The EU minimum for this size is ' + L.st.rec.toFixed(2) + ' m², so this pen gives <b>' + Math.round(L.R * 100) + '%</b> of it.</div>' +
+    '<div class="mini">Feeder space: <b>' + Math.round(cm) + ' cm</b> per pig; about ' + Math.round(need) + ' cm each is needed if they eat together. <span id="crLive"></span></div>' + list(E[2]);
+}
+function crowdUI() {
+  return '<h3>Pig size</h3><div class="row">' + Object.keys(STG).map((k) => btn('cstage', k, STG[k].n, CR.stage === k)).join('') + '</div>' +
+    '<h3>Number of pigs in the pen</h3><div class="sev"><input id="crN" type="range" min="4" max="' + MAXP + '" step="1" value="' + CR.n + '" aria-label="Number of pigs in the pen">' +
+    '<div class="sevl"><span>Few</span><b id="crNv">' + CR.n + '</b><span>Many</span></div></div>' +
+    '<div id="crV">' + crowdVerdict() + '</div>' +
+    '<button class="cause" data-a="cpath" data-v="tail">▶ See tail biting in 3D (Pathology)</button>' +
+    '<button class="cause" data-a="cpath" data-v="pneu">▶ See pneumonia in 3D (Pathology)</button>' +
+    '<div class="disc">Floor space follows the EU minimum for fattening pigs (Directive 2008/120/EC): 0.30 m² at 20-30 kg, 0.55 m² at 50-85 kg, 0.65 m² at 85-110 kg. Check your national rules; many welfare schemes require more. The pen and the behavior shown are a teaching example, not a farm design.</div>';
+}
+
 /* ---------- state ---------- */
 let sc = 'overview', si = 0, skinMode = 0, boneOn = false, orgOn = true, fly = null, speed = 1, bgTarget = new THREE.Color(BG.cool);
 let prog = 0, playing = false;       // pathology severity 0..1 and its auto-play
@@ -795,7 +962,9 @@ function applyPath() {
   if (changed) retarget();
 }
 
-function home() { const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
+function home() {
+  if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
+  const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
   const s = stepOf(), b = new THREE.Box3();
   if (s.focus) {
@@ -841,6 +1010,7 @@ function extra() {
       : (FEEDS[ration.feed].warn ? '<b style="color:#cf3a3a">' : '<b>') + FEEDS[ration.feed].n + ':</b> ' + FEEDS[ration.feed].note) + '</div>';
     h += '<h3>Move food</h3><div class="row">' + btn('mv', '-x', '◀') + btn('mv', '+x', '▶') + btn('mv', '+y', '▲') + btn('mv', '-y', '▼') + btn('mv', '-z', '↑') + btn('mv', '+z', '↓') + '</div>';
   }
+  if (s.crowd) h += crowdUI();
   if (s.walk) {
     const grp = [['pig', 'Pig'], ['ground', 'Ground'], ['weather', 'Weather'], ['pace', 'Handling']];
     h += grp.map(([k, t]) => '<h3>' + t + '</h3><div class="row">' + Object.keys(W[k]).map((o) => btn('w:' + k, o, W[k][o].n, wsel[k] === o)).join('') + '</div>').join('');
@@ -875,11 +1045,14 @@ $('extra').addEventListener('click', (ev) => {
   else if (a === 'feed') { ration.feed = ration.feed === v ? null : v; buildPile(); }
   else if (a === 'mv') { const d = 0.02, ax = v[1]; pile.position[ax] += (v[0] === '+' ? d : -d); }
   else if (a.startsWith('w:')) { wsel[a.slice(2)] = v; applyWalk(); }
+  else if (a === 'cstage') { CR.stage = v; crowdApply(true); }
+  else if (a === 'cpath') { sc = 'path'; si = Math.max(0, PATH_STEPS.findIndex((d) => d.id === v)); render(); return; }
   else if (a === 'cause') { Object.assign(wsel, PATH_STEPS[+v].link.set); setScenario('walk'); return; }
   extra();
   if (a.startsWith('w:')) playClip(walkClip(), speed);       // after extra(): the verdict computes the new walking speed
 });
 $('extra').addEventListener('input', (ev) => {
+  if (ev.target.id === 'crN') { CR.n = +ev.target.value; crowdApply(true); $('crNv').textContent = CR.n; $('crV').innerHTML = crowdVerdict(); return; }
   if (ev.target.id !== 'sev') return;
   prog = +ev.target.value / 100; playing = false; syncSev(); applyPath();
 });
@@ -890,7 +1063,7 @@ function syncLayers() {
 }
 function render() {
   const S = SCENARIOS[sc], s = stepOf();
-  setWorld();
+  setWorld(); crowdMode(sc === 'crowd');
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.s === sc));
   $('tag').textContent = s.tag || S.tag; $('tag').classList.toggle('path', sc === 'path');
   $('sh').textContent = s.h; $('sp').textContent = s.p;
@@ -899,12 +1072,12 @@ function render() {
   $('nav').style.display = S.steps.length > 1 ? 'flex' : 'none';
   $('pick').style.display = 'none';
   (s.hi || []).forEach((p) => { if (!items.some((i) => i.name.startsWith(p))) console.warn('No mesh starts with', p); });
-  if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK.soil; setGround(c, r); speed = 1; } else applyWalk();
+  if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK[sc === 'crowd' ? 'concrete' : 'soil']; setGround(c, r); speed = 1; } else applyWalk();
   if (sc === 'walk') verdict();
   if (sc === 'path') {                                   // each condition starts healthy and plays once
     prog = 0; playing = !!s.rule;
     if (s.layers) { skinMode = s.layers.skin; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
-  } else { playing = false; prog = 0; if (sc === 'walk') { skinMode = 0; boneOn = false; orgOn = true; } }   // Walking always starts with a solid pig
+  } else { playing = false; prog = 0; if (sc === 'walk' || sc === 'crowd') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; } }   // Walking always starts with a solid pig
   syncLayers();
   extra();
   applyPath();
@@ -936,7 +1109,7 @@ let down = null, pickTimer = 0;
 const pretty = (n) => n.replace(/^(Pig_|Organ_|Skeleton_)/, '').replace(/_Affected$/, ' (affected)').replace(/_/g, ' ').replace(/([a-z])([LR])$/, '$1 ($2)');
 renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 450) return;
+  if (!down || sc === 'crowd' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 450) return;
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
@@ -961,7 +1134,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6), s = stepOf();
   mixer.update(dt);
-  updateWeather(dt); const walkNow = sc === 'walk';
+  updateWeather(dt); updateCrowd(dt); const walkNow = sc === 'walk';
   if (playing && sc === 'path') {                          // animated lesion: 0 -> 1 over ~4.5 s
     prog = Math.min(1, prog + dt / 4.5);
     if (prog >= 1) playing = false;
