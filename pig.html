@@ -106,6 +106,29 @@ h3{margin-top:14px}
 #wxhud{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:8px;padding:6px 14px;font-size:.82rem;font-weight:600;white-space:nowrap;pointer-events:none}
 #wxhud b{font-size:1.05rem}
 
+/* pens, scorecard, breathing lab */
+#tabs{overflow-x:auto;max-width:calc(100% - 24px);scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{white-space:nowrap}
+#tabs button[data-s=pen].on{background:#9a6a3b}
+#tabs button[data-s=air].on{background:#2f7fc1}
+.dgrid.pen button.on{background:#9a6a3b;border-color:#9a6a3b}
+.score{margin-top:8px;display:grid;gap:7px}
+.sr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;font-size:.84rem;font-weight:600}
+.sr small{grid-column:1/3;color:var(--muted);font-size:.74rem;line-height:1.4;font-weight:500}
+.chip{font-style:normal;font-size:.68rem;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px}
+.chip.g{background:#3a9d5d}.chip.f{background:#d4a017}.chip.p{background:#cf3a3a}
+.sev.cold input[type=range]{background:linear-gradient(90deg,#3b86c9,#3aa86a 38%,#e0b43a 68%,#cf3a3a)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kv div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.kv b{display:block;font-size:1.45rem;line-height:1.1}
+.kv span{font-size:.7rem;color:var(--muted)}
+#fxGas{background:radial-gradient(ellipse at 50% 70%,rgba(214,224,120,0),rgba(196,206,86,.4) 85%)}
+#airhud{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:14px;padding:6px 14px;font-size:.82rem;font-weight:600;white-space:nowrap;pointer-events:none}
+#airhud b{font-size:1.05rem}
+#airTrace{width:150px;height:30px;background:#eef4f1;border-radius:8px}
+@media (max-width:1100px){#brand{display:none}}
+
 @media (max-width:820px){
   #brand{display:none}
   #tabs{margin:0 auto 0 0;overflow:auto;max-width:calc(100% - 70px)}
@@ -123,8 +146,9 @@ h3{margin-top:14px}
 </head>
 <body>
 <div id="viewer"></div>
-<div id="wxfx"><i id="fxHeat"></i><i id="fxSun"></i><i id="fxRain"></i></div>
+<div id="wxfx"><i id="fxHeat"></i><i id="fxSun"></i><i id="fxRain"></i><i id="fxGas"></i></div>
 <div id="wxhud" class="card"></div>
+<div id="airhud" class="card"><span>🌡️ <b id="ahT">20 °C</b></span><span>NH₃ <b id="ahN">5 ppm</b></span><span>🫁 <b id="ahR">28/min</b></span><canvas id="airTrace" width="150" height="30"></canvas></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -135,6 +159,8 @@ h3{margin-top:14px}
     <button data-s="eating"><svg viewBox="0 0 24 24"><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v5M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 8 0 9v9"/></svg>Eating</button>
     <button data-s="walk"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M8 21l3-7 3 3v4M10 10l2-2 3 3 3 1M11 14l-1-4"/></svg>Walking</button>
     <button data-s="crowd"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="17" r="3"/></svg>Crowding</button>
+    <button data-s="pen"><svg viewBox="0 0 24 24"><path d="M3 20V6M9 20V6M15 20V6M21 20V6M3 10h18M3 15h18"/></svg>Pens</button>
+    <button data-s="air"><svg viewBox="0 0 24 24"><path d="M12 3v8M12 11c-2 0-3-1-5-1-3 0-4 4-4 7 0 2 1 3 3 3 3 0 6-3 6-9M12 11c2 0 3-1 5-1 3 0 4 4 4 7 0 2-1 3-3 3-3 0-6-3-6-9"/></svg>Breathing</button>
     <button data-s="path"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Pathology</button>
   </nav>
   <button id="bLay" class="card">Layers</button>
@@ -335,6 +361,57 @@ const PATH_STEPS = [
     control: ['Reduce heat and handling stress', 'Veterinary diagnosis (exam and necropsy findings)'] }
 ];
 
+/* ============ PENS + BREATHING LAB (welfare) ============ */
+// rate() returns the welfare scorecard rows: [name, level (0 good, 1 fair, 2 poor), note]
+const PEN_STEPS = [
+  { id: 'paddock', short: 'Outdoor paddock', sub: 'Wooden fence, hut, wallow', tag: 'Pens · Outdoor', h: 'Outdoor paddock with a wooden fence',
+    p: 'A fenced paddock: post-and-rail wooden fence about 1 m high, a gate, a roofed hut for shade and shelter, a wallow for cooling and hay bales. Pigs can walk, root and wallow, but weather and contact with wild animals have to be managed.',
+    cam: { t: [0, 0.3, 0], d: 9.5, dir: [0.35, 0.6, 1] }, opts: [{ id: 'wallow', label: 'Wallow' }, { id: 'double', label: 'Double fence' }],
+    rate: (o) => [
+      ['Space & movement', 0, 'Room to walk, explore and keep resting, eating and dunging areas apart.'],
+      ['Floor & resting', 0, 'Soft soil or pasture is kind to claws and joints. It turns to mud and gets slippery in heavy rain.'],
+      ['Rooting & enrichment', 0, 'Pigs can root, graze and wallow, so natural behaviour is easy to express.'],
+      ['Shelter & heat', o.wallow ? 0 : 1, o.wallow ? 'The hut gives shade and shelter. The wallow lets pigs cool down, which they cannot do by sweating.' : 'The hut gives shade, but without a wallow, mist or sprinkler pigs cannot cool down well in hot weather.'],
+      ['Air quality', 0, 'Fresh outdoor air, with no ammonia build-up.'],
+      ['Disease protection', o.double ? 1 : 2, o.double ? 'The second fence leaves a gap that stops nose-to-nose contact with wild boar and neighbouring herds. It still needs strict biosecurity.' : 'With one fence, wild boar, rodents and birds can bring in disease such as African swine fever. Many regions require a double fence.']],
+    check: ['Fence about 1 m high, with the lowest rail close to the ground so piglets cannot slip under it', 'Shade, a dry lying area and fresh water at all times', 'A wallow, mist or sprinkler in hot weather (pigs cannot sweat well)', 'Keep feed and bedding out of reach of wild animals and birds'] },
+  { id: 'straw', short: 'Straw-bedded pen', sub: 'Indoor, wooden boards', tag: 'Pens · Indoor', h: 'Indoor pen with deep straw bedding',
+    p: 'An indoor pen of about 3.2 x 2.4 m with wooden board partitions and a deep straw bed. Straw is a soft, warm place to lie and something to root and chew. Walls turn transparent when you look at them from outside.',
+    cam: { t: [0, 0.35, 0], d: 5.4, dir: [0.35, 0.55, 1] }, opts: [{ id: 'dirty', label: 'Wet, dirty bedding' }],
+    rate: (o) => [
+      ['Space & movement', 1, 'The EU minimum for a 100 kg pig is 0.65 m². More floor per pig gives better comfort.'],
+      ['Floor & resting', o.dirty ? 2 : 0, o.dirty ? 'Wet, dirty bedding: the pig lies in damp and cold, and its skin and claws suffer.' : 'Soft, dry bedding is comfortable to lie on and protects joints and claws.'],
+      ['Rooting & enrichment', 0, 'Straw can be rooted, chewed and used for lying, which lowers the risk of tail biting.'],
+      ['Shelter & heat', 0, 'Straw insulates the lying area and the building protects from sun, wind and rain. In hot weather the barn still needs cooling.'],
+      ['Air quality', o.dirty ? 2 : 1, o.dirty ? 'Wet bedding releases ammonia and dust, so coughing and pneumonia become more likely.' : 'Straw dust and some ammonia are possible, so ventilation and regular bedding renewal matter.'],
+      ['Disease protection', 0, 'Indoor housing keeps wild animals out.']],
+    check: ['Renew bedding often: wet, dirty straw raises ammonia and makes the pig lie in damp', 'Pigs keep a separate dunging corner when there is enough room', 'Give fresh straw or other rooting material every day', 'Watch air quality at pig height: coughing points to a ventilation problem'] },
+  { id: 'slat', short: 'Slatted-floor pen', sub: 'Indoor, steel bars', tag: 'Pens · Indoor', h: 'Indoor pen with a fully slatted floor',
+    p: 'An indoor pen with a concrete slatted floor and steel bar partitions. Manure falls through the slots into a pit, which saves labour but gives hard floors, little to do, and gases from the pit. Switch enrichment on to see the difference.',
+    cam: { t: [0, 0.35, 0], d: 5.4, dir: [0.35, 0.55, 1] }, opts: [{ id: 'enrich', label: 'Add chain, rope & wood' }],
+    rate: (o) => [
+      ['Space & movement', 1, 'Often stocked at the legal minimum, so there is little room to move.'],
+      ['Floor & resting', 2, 'Hard, wet slats give poor lying comfort and a higher risk of slips, claw and leg injuries. The slot width must suit the pig size (EU maximum 18 mm for rearing pigs).'],
+      ['Rooting & enrichment', o.enrich ? 1 : 2, o.enrich ? 'A chain, rope and wood block give something to chew and root. Better, but straw is still the best material.' : 'A barren pen leaves nothing to root or chew, a main driver of tail biting. Many regions require rooting material.'],
+      ['Shelter & heat', 1, 'Climate is controlled, but there is no bedding to insulate, so cold floors and draughts matter.'],
+      ['Air quality', 2, 'The manure pit under the floor releases ammonia and other gases. Strong ventilation is essential.'],
+      ['Disease protection', 0, 'Indoor housing keeps wild animals out.']],
+    check: ['Slot width suits the pig size and the slats are at least 80 mm wide for growing pigs', 'Give rooting material (rope, wood, straw rack): barren pens are linked to tail biting', 'Ventilate strongly: gases build up in the slurry pit under the floor', 'Never stir slurry with pigs in the building: hydrogen sulfide can kill within minutes'] },
+  { id: 'farrow', short: 'Farrowing pen', sub: 'Sow, piglets, creep', tag: 'Pens · Sow and piglets', h: 'Farrowing pen with a creep area',
+    p: 'A pen for a sow (the pig in the middle) and her piglets. Piglets have a warm creep area under a heat lamp, and rails along the walls give them a place to escape when the sow lies down. Switch the crate on to see the confined alternative. Rules on crates differ between countries and are changing.',
+    cam: { t: [-0.15, 0.3, 0], d: 4.4, dir: [0.35, 0.6, 1] }, opts: [{ id: 'crate', label: 'Farrowing crate' }],
+    rate: (o) => [
+      ['Sow movement', o.crate ? 2 : 0, o.crate ? 'In the crate the sow can stand up and lie down but cannot turn around or walk.' : 'A free pen of about 5-7 m² lets the sow turn, walk and choose where to lie.'],
+      ['Nest building', o.crate ? 2 : 1, o.crate ? 'She cannot build a nest, a strong natural need before farrowing.' : 'With straw or other material she can build a nest. This needs the right pen design and bedding.'],
+      ['Piglet protection', o.crate ? 0 : 1, o.crate ? 'The bars limit how the sow lies down, which lowers the risk of crushing piglets.' : 'Crushing is the main risk. Rails, sloped walls, a creep area and close watching in the first days help a lot.'],
+      ['Piglet warmth', 0, 'The creep area with a heat lamp or heated mat keeps newborn piglets warm while the sow stays cooler.'],
+      ['Air quality', 1, 'Piglets lie close to the floor where gas and damp collect, so ventilation and dry floors matter.']],
+    check: ['The sow needs room to stand, lie down and (in a free pen) turn, plus nest material before farrowing', 'Piglets need a warm, draught-free creep area, about 30-34 °C in the first days', 'Rails or sloped walls give piglets an escape space when the sow lies down', 'Check litters often in the first days: keep the sow cool and the piglets warm'] }
+];
+const AIR_STEP = { id: 'air', air: true, tag: 'Breathing · Air quality', h: 'Breathing, heat and air quality',
+  p: 'Pigs breathe faster when they are hot and cough when the air is full of ammonia from manure. Pigs cannot sweat well, so panting is one of their main ways to lose heat. Change the temperature and the ammonia level and watch the chest, the lungs (X-ray), the breathing trace and the breaths per minute.',
+  hi: ['Organ_Lung_'], focus: [0.02, 0.48, 0.01], dist: 1.0, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 } };
+
 /* ============ SCENARIOS ============ */
 const SCENARIOS = {
   overview: { tag: 'Overview', clip: 'Idle', steps: [
@@ -359,6 +436,8 @@ const SCENARIOS = {
   crowd: { tag: 'Crowding', clip: 'Idle', steps: [
     { h: 'Crowding: how much space does a pig need?', hi: null, crowd: true,
       p: 'Many pigs share one pen and one feeder. Change the pig size and the number of pigs and watch the space per pig, the queue at the feeder and the health risks change.' } ] },
+  pen: { tag: 'Pens', clip: 'Idle', steps: PEN_STEPS.map((d) => Object.assign({ pen: true, hi: null }, d)) },
+  air: { tag: 'Breathing', clip: 'Idle', steps: [AIR_STEP] },
   path: { tag: 'Pathology', clip: 'Idle', steps: PATH_STEPS }
 };
 /* ================================== */
@@ -381,7 +460,7 @@ Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012;
 scene.fog = new THREE.FogExp2(0xdbecf2, 0);                                              // density is 0 except in the Walking scene
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.1;
+controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.1; controls.maxDistance = 24; controls.maxPolarAngle = Math.PI / 2 - 0.03;
 
 let gltf, lastErr = '';
 for (const url of MODELS) {
@@ -716,15 +795,15 @@ const splashes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(rin
 const skinFx = items.filter((i) => i.name === 'Pig_Body' && i.mats[0] && i.mats[0].m.name === 'Material_0');   // the skin material: flushes in heat, gets wet in rain
 const fxSunEl = $('fxSun'), fxHeatEl = $('fxHeat'), fxRainEl = $('fxRain');
 
-function setWorld() {                                  // the big ground, sky overlay and weather bar exist only in the Walking scene
-  const w = sc === 'walk', cr = sc === 'crowd', r = w ? 108 : cr ? 24 : 8;
-  ground.scale.setScalar(w ? 13.5 : cr ? 3 : 1); gTex.repeat.set(r, r);
+function setWorld() {                                  // ground size, sky overlay and HUDs depend on the scene
+  const w = sc === 'walk', cr = sc === 'crowd', ap = activePen(), out = ap === 'paddock', r = w ? 108 : cr ? 24 : out ? 24 : 8;
+  ground.scale.setScalar(w ? 13.5 : cr ? 3 : out ? 3 : 1); gTex.repeat.set(r, r);
   const e = cr ? 3.4 : 2.6; if (sun.shadow.camera.right !== e) { Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sun.shadow.camera.updateProjectionMatrix(); }
-  $('wxfx').style.display = w ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none';
+  $('wxfx').style.display = w || sc === 'air' ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none'; $('airhud').style.display = sc === 'air' ? 'flex' : 'none';
 }
 
 function updateWeather(dt) {
-  const walk = sc === 'walk', X = walk ? WX[wsel.weather] : WX_OFF, k = Math.min(1, dt * 2.2);
+  const walk = sc === 'walk', X = walk ? WX[wsel.weather] : sc === 'air' ? airFx() : WX_OFF, k = Math.min(1, dt * 2.2);
   NUM.forEach((n) => { wx[n] += (X[n] - wx[n]) * k; });
   wx.top.lerp(tmpC.set(X.top), k); wx.hor.lerp(tmpC.set(X.hor), k); wx.sunC.lerp(tmpC.set(X.sunC), k);
   /* light */
@@ -802,7 +881,7 @@ function crowdBuild() {
   const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
   const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, groundY + y, z); b.castShadow = b.receiveShadow = true; CR.pen.add(b); return b; };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(PEN.W, PEN.D), mat(0xd9dcde, 0.9)); floor.rotation.x = -Math.PI / 2; floor.position.y = groundY + 0.004; floor.receiveShadow = true; CR.pen.add(floor);
-  const wm = mat(0x8fa3b0, 0.6), T = 0.05, H = 0.6;
+  const wm = mat(0xa9794a, 0.85), T = 0.06, H = 0.7;
   box(PEN.W + T, H, T, 0, H / 2, -PEN.D / 2, wm); box(PEN.W + T, H, T, 0, H / 2, PEN.D / 2, wm);
   box(T, H, PEN.D, -PEN.W / 2, H / 2, 0, wm); box(T, H, PEN.D, PEN.W / 2, H / 2, 0, wm);
   box(PEN.TL, 0.07, 0.34, 0, 0.035, FEED_Z, mat(0x5d6b75, 0.5));            // low feeder trough along the back wall (the snout dips into it)
@@ -978,11 +1057,298 @@ function crowdUI() {
     '<div class="disc">Floor space follows the EU minimum for fattening pigs (Directive 2008/120/EC): 0.30 m² at 20-30 kg, 0.55 m² at 50-85 kg, 0.65 m² at 85-110 kg. Check your national rules; many welfare schemes require more. The pen and the behavior shown are a teaching example, not a farm design.</div>';
 }
 
+/* ============ PENS: wooden fences, pen types, welfare scorecards ============ */
+const penRoot = new THREE.Group(); penRoot.visible = false; scene.add(penRoot);
+const penDyn = { walls: [], piglets: [], trough: null, drinker: null, lampGlow: null };
+let penSig = '*', penCtr = 0, penBeh = 'Idle';
+const penOpt = { wallow: true, double: false, dirty: false, enrich: false, crate: false };
+const mkMat = (c, r = 0.85, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o));
+const woodMats = [0x9a6a3b, 0xa8774a, 0x8d5e33, 0xb58553, 0x946238].map((c) => mkMat(c, 0.88));
+const nextWood = () => woodMats[penCtr++ % woodMats.length];
+const PM = { steel: mkMat(0xaab4bb, 0.35, { metalness: 0.7 }), dark: mkMat(0x2c2a26, 1), concrete: mkMat(0xb3b1aa, 0.95), concrete2: mkMat(0xa6a49d, 0.95), mud: mkMat(0x5a4630, 0.15),
+  roof: mkMat(0x6f7f89, 0.55, { metalness: 0.35 }), hay: mkMat(0xd8b858, 1), feed: mkMat(0xc9a35a, 1), rubber: mkMat(0x3b3f44, 0.9), gate: mkMat(0xb8935a, 0.8), plastic: mkMat(0xcf3a3a, 0.5), lamp: mkMat(0x9a2f2f, 0.5, { metalness: 0.4 }) };
+const wallMat = (c) => mkMat(c, 0.9, { transparent: true });
+const effOpt = () => Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
+function activePen() { return sc === 'pen' ? PEN_STEPS[si].id : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
+
+function pbox(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); g.add(b); return b; }
+function pcyl(g, r, h, x, y, z, m, rz = 0) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), m); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
+function pplane(g, w, d, y, m, x = 0, z = 0) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); g.add(p); return p; }
+function regWall(m, x, y, z, nx, nz) { penDyn.walls.push({ m, lc: new THREE.Vector3(x, y, z), ln: new THREE.Vector3(nx, 0, nz), cur: 1, c: new THREE.Vector3(), n: new THREE.Vector3() }); }
+
+/* a fence line from (ax,az) to (bx,bz): style rail (open wooden rails), board (solid wooden boards) or steel (bars) */
+function fenceWall(g, ax, az, bx, bz, o) {
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), grp = new THREE.Group(), h = o.h || 1, st = o.style || 'rail', steel = st === 'steel';
+  grp.position.set((ax + bx) / 2, 0, (az + bz) / 2); grp.rotation.y = -Math.atan2(dz, dx); g.add(grp);
+  const wood = () => o.wm || nextWood(), n = Math.max(1, Math.ceil(L / (o.sp || 1.5)));
+  for (let i = 0; i <= n; i++) pbox(grp, steel ? 0.05 : 0.1, h + 0.1, steel ? 0.05 : 0.1, -L / 2 + L * i / n, (h + 0.1) / 2, 0, steel ? PM.steel : wood());
+  if (st === 'board') { for (let y = 0.03; y + 0.14 <= h + 0.001; y += 0.155) pbox(grp, L, 0.14, 0.03, 0, y + 0.07, 0.065, wood()); }
+  else if (steel) {
+    [0.08, h * 0.5, h - 0.04].forEach((y) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, L, 8), PM.steel); t.rotation.z = Math.PI / 2; t.position.set(0, y, 0); grp.add(t); });
+    const nb = Math.max(2, Math.floor(L / 0.11)), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009, 0.009, h - 0.1, 6), PM.steel, nb), m4 = new THREE.Matrix4();
+    for (let i = 0; i < nb; i++) { m4.makeTranslation(-L / 2 + (i + 0.5) * L / nb, 0.08 + (h - 0.1) / 2, 0); im.setMatrixAt(i, m4); }
+    im.frustumCulled = false; grp.add(im);
+  } else (o.rails || [0.22, 0.46, 0.7, 0.94]).forEach((y) => pbox(grp, L, 0.075, 0.035, 0, y, 0.068, wood()));
+  if (o.wm && o.nrm) regWall(o.wm, (ax + bx) / 2, h / 2, (az + bz) / 2, o.nrm[0], o.nrm[1]);
+  return grp;
+}
+function pgate(g, x, z, w, h) {
+  const grp = new THREE.Group(); grp.position.set(x, 0, z); g.add(grp);
+  [0.2, 0.5, 0.82].forEach((y) => pbox(grp, w, 0.09, 0.04, 0, y, 0, PM.gate));
+  pbox(grp, 0.08, h, 0.05, -w / 2 + 0.04, h / 2 + 0.05, 0, PM.gate); pbox(grp, 0.08, h, 0.05, w / 2 - 0.04, h / 2 + 0.05, 0, PM.gate);
+  const bl = Math.hypot(w - 0.1, 0.62); pbox(grp, bl, 0.07, 0.035, 0, 0.5, 0.01, PM.gate, 0, 0, Math.atan2(0.62, w - 0.1));
+  pbox(grp, 0.06, 0.2, 0.07, w / 2 + 0.02, 0.62, 0, PM.steel);                                  // latch
+}
+function phut(g, x, z) {                                              // A-frame hut with a metal roof, open to +z
+  const grp = new THREE.Group(); grp.position.set(x, 0, z); g.add(grp);
+  const W = 2.0, D = 1.6, Hh = 1.2, half = W / 2, sl = Math.hypot(half, Hh), a = Math.atan2(Hh, half);
+  pbox(grp, sl + 0.1, 0.05, D + 0.2, -half / 2, Hh / 2, 0, PM.roof, 0, 0, a); pbox(grp, sl + 0.1, 0.05, D + 0.2, half / 2, Hh / 2, 0, PM.roof, 0, 0, -a);
+  const sh = new THREE.Shape(); sh.moveTo(-half, 0); sh.lineTo(half, 0); sh.lineTo(0, Hh - 0.04); sh.closePath();
+  const back = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), nextWood()); back.position.z = -D / 2; grp.add(back);
+  pbox(grp, 0.08, 0.5, D, -half + 0.04, 0.25, 0, nextWood()); pbox(grp, 0.08, 0.5, D, half - 0.04, 0.25, 0, nextWood());
+  pbox(grp, W - 0.1, 0.03, D, 0, 0.015, 0, PM.hay);                                             // straw floor
+}
+function pwallow(g, x, z) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), PM.mud); m.rotation.x = -Math.PI / 2; m.scale.set(1.15, 0.8, 1); m.position.set(x, 0.012, z); g.add(m);
+  const r = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 32), mkMat(0x6b5236, 1)); r.rotation.x = -Math.PI / 2; r.scale.set(1.15, 0.8, 1); r.position.set(x, 0.009, z); g.add(r);
+}
+function pbale(g, x, z, ry) { const b = pbox(g, 0.95, 0.5, 0.5, x, 0.25, z, PM.hay, 0, ry); pbox(g, 0.97, 0.03, 0.52, x, 0.17, z, mkMat(0x8a6d2b, 1), 0, ry); pbox(g, 0.97, 0.03, 0.52, x, 0.34, z, mkMat(0x8a6d2b, 1), 0, ry); return b; }
+function strawTex() {
+  if (PM.strawTex) return PM.strawTex;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#d9c273'; g.fillRect(0, 0, 256, 256); g.globalAlpha = 0.6;
+  for (let i = 0; i < 1500; i++) { const x = Math.random() * 256, y = Math.random() * 256, a = Math.random() * Math.PI, l = 10 + Math.random() * 26;
+    g.strokeStyle = ['#c9a850', '#e9d48e', '#b8913f', '#f1e2a6'][i % 4]; g.lineWidth = 1 + Math.random() * 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (PM.strawTex = t);
+}
+function strawFloor(g, w, d, y, dirty, x = 0, z = 0) {
+  const t = strawTex(); t.repeat.set(w / 0.9, d / 0.9);
+  return pplane(g, w, d, y, new THREE.MeshStandardMaterial({ map: t, color: dirty ? 0x8d7a55 : 0xffffff, roughness: 1 }), x, z);
+}
+function enrichment(g, x, z) {                                       // chain with a wood block, a rope and a ball, hung from an arm on the back wall
+  pbox(g, 0.06, 0.06, 0.7, x, 1.15, z + 0.35, PM.steel);
+  pcyl(g, 0.008, 0.62, x, 0.8, z + 0.65, PM.steel); pbox(g, 0.1, 0.1, 0.1, x, 0.46, z + 0.65, nextWood());
+  pcyl(g, 0.014, 0.6, x + 0.2, 0.85, z + 0.5, mkMat(0xd9c9a0, 1)); const k = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mkMat(0xd9c9a0, 1)); k.position.set(x + 0.2, 0.52, z + 0.5); g.add(k);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), PM.plastic); b.position.set(x + 0.55, 0.1, z + 0.9); g.add(b);
+}
+function strawRack(g, x, z) { pbox(g, 0.7, 0.4, 0.1, x, 0.95, z, nextWood()); pbox(g, 0.66, 0.34, 0.07, x, 0.95, z + 0.07, PM.hay); for (let i = -2; i <= 2; i++) pbox(g, 0.015, 0.4, 0.02, x + i * 0.14, 0.95, z + 0.12, PM.steel); }
+
+function buildTrough(g, p) {
+  const t = new THREE.Group(); t.position.set(p.x + 0.04, 0, p.z); g.add(t);
+  const w = 0.36, l = 0.78, hg = 0.085, wm = nextWood();
+  pbox(t, w, 0.03, l, 0, 0.015, 0, wm); pbox(t, 0.025, hg, l, w / 2, hg / 2, 0, wm); pbox(t, 0.025, hg, l, -w / 2, hg / 2, 0, wm);
+  pbox(t, w, hg, 0.025, 0, hg / 2, l / 2, wm); pbox(t, w, hg, 0.025, 0, hg / 2, -l / 2, wm); pbox(t, w - 0.05, 0.03, l - 0.05, 0, 0.045, 0, PM.feed);
+  t.visible = false; penDyn.trough = t;
+}
+function buildDrinker(g, p) {
+  const d = new THREE.Group(); g.add(d); const y = Math.max(0.3, p.y), px = p.x + 0.17;
+  pcyl(d, 0.018, y + 0.35, px, (y + 0.35) / 2, p.z, PM.steel); pcyl(d, 0.011, 0.17, px - 0.085, y, p.z, PM.steel, Math.PI / 2);
+  pbox(d, 0.07, 0.02, 0.07, px - 0.17, y - 0.03, p.z, PM.steel); d.visible = false; penDyn.drinker = d;
+}
+function cloneSkin(S) {                                              // a light copy of the pig (outside only) for the piglets
+  const root = SkeletonUtils.clone(model), orig = [], cl = [];
+  model.traverse((o) => { if (o.isMesh) orig.push(o); }); root.traverse((o) => { if (o.isMesh) cl.push(o); });
+  cl.forEach((m, k) => {
+    const it = meshItem.get(orig[k]);
+    if (!it || it.kind !== 'skin' || /Ulcer|Tail_Affected/.test(it.name)) { m.parent.remove(m); return; }
+    m.frustumCulled = false; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
+    if (m.morphTargetInfluences) m.morphTargetInfluences.fill(0);
+  });
+  root.scale.setScalar(S);
+  const mx = new THREE.AnimationMixer(root), acts = {};
+  ['Idle', 'Lying', 'Walking'].forEach((n) => { const c = gltf.animations.find((x) => x.name === n); if (c) acts[n] = mx.clipAction(c); });
+  return { root, mx, acts };
+}
+function ensurePiglets() {
+  if (penDyn.piglets.length) return;
+  for (let i = 0; i < 6; i++) { const p = cloneSkin(0.3); p.lie = i < 4; const a = p.lie ? p.acts.Lying : p.acts.Idle; if (a) { a.play(); a.time = Math.random() * a.getClip().duration; } penDyn.piglets.push(p); }
+}
+function clearPen() {
+  penDyn.piglets.forEach((p) => { if (p.root.parent) p.root.parent.remove(p.root); });
+  penRoot.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  while (penRoot.children.length) penRoot.remove(penRoot.children[0]);
+  penDyn.walls.length = 0; penDyn.trough = penDyn.drinker = penDyn.lampGlow = null;
+}
+
+function buildPen(id, O) {
+  clearPen(); penCtr = 0;
+  if (!id) return;
+  const H = head > 0 ? 1 : -1, cx = bodyC.x, cz = bodyC.z, g = penRoot;
+  g.position.set(cx, groundY, cz); g.scale.set(H, 1, 1);
+  const Lc = (v) => new THREE.Vector3((v.x - cx) * H, v.y - groundY, v.z - cz);
+  const eat = Lc(POSE.eat || new THREE.Vector3(cx + H * 0.5, groundY + 0.1, cz)), drk = Lc(POSE.drink || new THREE.Vector3(cx + H * 0.62, groundY + 0.7, cz));
+  const bs = new THREE.Box3().setFromObject(body ? body.node : model).getSize(new THREE.Vector3()), hw = Math.max(0.2, bs.z / 2);
+  const lx0 = H > 0 ? homeBox.min.x - cx : cx - homeBox.max.x, lx1 = H > 0 ? homeBox.max.x - cx : cx - homeBox.min.x;
+  const barn = (W, D) => {                                          // concrete barn floor around the pen + a tall wooden back wall
+    pplane(g, 18, 18, -0.004, PM.concrete);
+    const bm = wallMat(0xcdb58c); pbox(g, W + 3.6, 3, 0.1, 0, 1.5, -D / 2 - 0.9, bm); regWall(bm, 0, 1.5, -D / 2 - 0.9, 0, -1);
+  };
+  if (id === 'paddock') {
+    const W = 7.2, D = 5.6, x = W / 2, z = D / 2;
+    fenceWall(g, -x, -z, x, -z, { h: 1 }); fenceWall(g, x, -z, x, z, { h: 1 }); fenceWall(g, -x, -z, -x, z, { h: 1 });
+    fenceWall(g, -x, z, 0.6, z, { h: 1 }); fenceWall(g, 2.0, z, x, z, { h: 1 }); pgate(g, 1.3, z, 1.4, 0.95);
+    phut(g, -2.4, -1.8); pbale(g, 1.2, -2.4, 0.2); pbale(g, 2.2, -2.35, -0.1); pbale(g, 1.6, -2.38, 0.05).position.y = 0.75;
+    if (O.wallow) pwallow(g, 2.4, -0.9);
+    if (O.double) { const o = 1.3, X = x + o, Z = z + o, r = [0.3, 0.6, 0.9, 1.1];
+      fenceWall(g, -X, -Z, X, -Z, { h: 1.15, rails: r }); fenceWall(g, X, -Z, X, Z, { h: 1.15, rails: r }); fenceWall(g, -X, -Z, -X, Z, { h: 1.15, rails: r }); fenceWall(g, -X, Z, X, Z, { h: 1.15, rails: r }); }
+  } else if (id === 'straw') {
+    const W = 3.2, D = 2.4, x = W / 2, z = D / 2; barn(W, D);
+    strawFloor(g, W, D, 0.006, O.dirty);
+    const wm = () => wallMat(O.dirty ? 0x8d7455 : 0xb58553);
+    fenceWall(g, -x, -z, x, -z, { h: 1.05, style: 'board', wm: wm(), nrm: [0, -1] }); fenceWall(g, x, -z, x, z, { h: 1.05, style: 'board', wm: wm(), nrm: [1, 0] });
+    fenceWall(g, -x, -z, -x, z, { h: 1.05, style: 'board', wm: wm(), nrm: [-1, 0] }); fenceWall(g, -x, z, x, z, { h: 1.05, rails: [0.3, 0.65, 1.0] });
+    strawRack(g, -0.6, -z + 0.08); enrichment(g, 0.5, -z + 0.12);
+  } else if (id === 'slat') {
+    const W = 3.2, D = 2.4, x = W / 2, z = D / 2; barn(W, D);
+    pplane(g, W, D, -0.002, PM.dark);
+    const n = Math.floor(W / 0.113), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.095, 0.07, D), PM.concrete2, n), m4 = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) { m4.makeTranslation(-W / 2 + (i + 0.5) * W / n, -0.035, 0); im.setMatrixAt(i, m4); } im.frustumCulled = false; g.add(im);
+    fenceWall(g, -x, -z, x, -z, { h: 1.0, style: 'steel' }); fenceWall(g, x, -z, x, z, { h: 1.0, style: 'steel' }); fenceWall(g, -x, -z, -x, z, { h: 1.0, style: 'steel' }); fenceWall(g, -x, z, x, z, { h: 1.0, style: 'steel' });
+    if (O.enrich) enrichment(g, 0.4, -z + 0.12);
+  } else if (id === 'farrow') {
+    const W = 2.9, D = 2.2, x = W / 2, z = D / 2; barn(W, D);
+    pplane(g, W, D, 0.002, PM.concrete2); strawFloor(g, 1.9, 1.3, 0.008, false, 0.1, 0.1);
+    const wm = () => wallMat(0xb58553);
+    fenceWall(g, -x, -z, x, -z, { h: 1.0, style: 'board', wm: wm(), nrm: [0, -1] }); fenceWall(g, x, -z, x, z, { h: 1.0, style: 'board', wm: wm(), nrm: [1, 0] });
+    fenceWall(g, -x, -z, -x, z, { h: 1.0, style: 'board', wm: wm(), nrm: [-1, 0] }); fenceWall(g, -x, z, x, z, { h: 1.0, rails: [0.3, 0.65, 0.95] });
+    const rl = nextWood();                                           // piglet-saving rails, 20 cm off the walls
+    pbox(g, W - 0.4, 0.06, 0.05, 0, 0.2, -z + 0.2, rl); pbox(g, 0.05, 0.06, D - 0.4, -x + 0.2, 0.2, 0, rl); pbox(g, 0.05, 0.06, D - 0.4, x - 0.2, 0.2, 0, rl);
+    const cpx = lx0 - 0.1, cpz = -z + 0.5;                           // creep area: rubber mat + heat lamp
+    pplane(g, 0.95, 0.6, 0.012, PM.rubber, cpx, cpz);
+    const warm = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.22, depthWrite: false })); warm.rotation.x = -Math.PI / 2; warm.position.set(cpx, 0.016, cpz); g.add(warm);
+    pcyl(g, 0.006, 0.8, cpx, 1.5, cpz, PM.steel); const shade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.14, 16, 1, true), PM.lamp); shade.position.set(cpx, 1.06, cpz); shade.material.side = THREE.DoubleSide; g.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 })); bulb.position.set(cpx, 1.0, cpz); g.add(bulb);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: bolusTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0.8 })); gl.position.set(cpx, 0.98, cpz); gl.scale.setScalar(0.85); g.add(gl); penDyn.lampGlow = gl;
+    if (O.crate) { const zc = hw + 0.13, x0 = lx0 - 0.18, x1 = lx1 - 0.02;
+      fenceWall(g, x0, -zc, x1, -zc, { h: 0.95, style: 'steel', sp: 0.9 }); fenceWall(g, x0, zc, x1, zc, { h: 0.95, style: 'steel', sp: 0.9 }); fenceWall(g, x0, -zc, x0, zc, { h: 0.85, style: 'steel', sp: 0.9 }); }
+    ensurePiglets();
+    const spots = [[cpx - 0.25, cpz - 0.1, 0.4], [cpx - 0.05, cpz + 0.12, 2.2], [cpx + 0.22, cpz - 0.08, 4.0], [cpx + 0.05, cpz - 0.18, 1.1], [0.15, -hw - 0.35, -Math.PI / 2], [0.42, -hw - 0.38, -Math.PI / 2]];
+    penDyn.piglets.forEach((p, i) => { const s = spots[i]; p.root.position.set(s[0], -groundY * 0.3, s[1]); p.root.rotation.y = s[2]; g.add(p.root); });
+  }
+  buildTrough(g, eat); buildDrinker(g, drk);
+  g.updateMatrixWorld(true);
+  penDyn.walls.forEach((w) => { w.c.copy(w.lc).applyMatrix4(g.matrixWorld); w.n.set(w.ln.x * H, 0, w.ln.z); });
+}
+function penMode() {
+  const id = activePen(), O = effOpt(), sig = id ? id + JSON.stringify(O) : '';
+  if (sig !== penSig) { buildPen(id, O); penSig = sig; }
+  penRoot.visible = !!id;
+  const indoor = !!id && id !== 'paddock';
+  ground.visible = !indoor;
+  if (id) { bgTarget.set(indoor ? 0xe6e2d8 : BG.cool); if (!indoor) setGround(0x88a05a, 0.95); }
+}
+function penUI(s) {
+  const o = effOpt();
+  let h = '<h3>Pen type</h3><div class="dgrid pen">' + PEN_STEPS.map((d, i) => '<button data-a="pn" data-v="' + i + '"' + (i === si ? ' class="on"' : '') + '><b>' + d.short + '</b><small>' + d.sub + '</small></button>').join('') + '</div>';
+  h += '<h3>Pig behaviour</h3><div class="row">' + [['Idle', 'Standing'], ['Eating', 'Eating'], ['Drinking', 'Drinking'], ['Lying', 'Resting']].map(([k, t]) => btn('beh', k, t, penBeh === k)).join('') + '</div>';
+  if (s.opts.length) h += '<h3>Try a change</h3><div class="row">' + s.opts.map((x) => btn('popt', x.id, x.label, !!penOpt[x.id])).join('') + '</div>';
+  h += '<h3>Welfare scorecard</h3><div class="score">' + s.rate(o).map(([n, l, t]) => '<div class="sr"><span>' + n + '</span><i class="chip ' + 'gfp'[l] + '">' + ['Good', 'Fair', 'Poor'][l] + '</i><small>' + t + '</small></div>').join('') + '</div>';
+  h += '<h3>What to check</h3>' + list(s.check);
+  h += '<div class="disc">Scorecards are simplified teaching summaries of common welfare guidance (space, floor, rooting material, climate, air, disease protection). Rules differ by country. Judge a real farm by watching the pigs: behaviour, injuries, cleanliness and breathing.</div>';
+  return h;
+}
+
+/* ---------- Walking: a wooden lane that scrolls past at the same speed as the ground ---------- */
+const walkFence = new THREE.Group(); walkFence.visible = false; scene.add(walkFence);
+const WF = { sp: 1.5, off: 0 };
+(function () {
+  const n = 90, len = n * WF.sp, im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), woodMats[0], (n + 1) * 2), m4 = new THREE.Matrix4(); let k = 0;
+  [-3.4, 3.4].forEach((z) => {
+    for (let i = -n / 2; i <= n / 2; i++) { m4.makeTranslation(i * WF.sp, 0.55, z); im.setMatrixAt(k++, m4); }
+    [0.3, 0.65, 1.0].forEach((y, j) => { const r = new THREE.Mesh(new THREE.BoxGeometry(len + 4, 0.08, 0.035), woodMats[1 + j]); r.position.set(0, y, z + 0.07); r.frustumCulled = false; walkFence.add(r); });
+  });
+  im.frustumCulled = false; walkFence.add(im);
+})();
+function updatePens(dt, k) {
+  const walk = sc === 'walk'; walkFence.visible = walk;
+  if (walk) { WF.off -= head * 0.3375 * speed * dt; walkFence.position.x = ((WF.off % WF.sp) + WF.sp) % WF.sp; }
+  if (!penRoot.visible) return;
+  const inPen = sc === 'pen';
+  penDyn.walls.forEach((w) => { const to = tmpV.copy(camera.position).sub(w.c).dot(w.n) > 0.1 ? 0.1 : 1; w.cur += (to - w.cur) * k; w.m.opacity = w.cur; w.m.depthWrite = w.cur > 0.99; });   // walls you look at from outside turn transparent
+  if (penDyn.trough) penDyn.trough.visible = inPen; if (penDyn.drinker) penDyn.drinker.visible = inPen;
+  if (inPen && penDyn.piglets.length) { const pd = dt * mixer.timeScale; penDyn.piglets.forEach((p) => p.mx.update(pd)); }
+  if (penDyn.lampGlow) penDyn.lampGlow.scale.setScalar(0.85 + 0.06 * Math.sin(performance.now() / 120));
+}
+
+/* ============ BREATHING LAB: temperature + ammonia -> breaths per minute, panting, coughing ============ */
+const AIR = { T: 20, N: 5 };
+const AIR_PRESETS = { calm: { T: 20, N: 5 }, hot: { T: 34, N: 8 }, stale: { T: 22, N: 40 }, cold: { T: 5, N: 10 }, worst: { T: 33, N: 35 } };
+const AIR_LABELS = { calm: 'Comfortable barn', hot: 'Hot afternoon', stale: 'Stale air', cold: 'Cold draught', worst: 'Hot and stale' };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function airState() {               // a teaching model, not a measurement: growing pig, resting
+  const T = AIR.T, N = AIR.N, pant = sstep(23, 35, T), cold = sstep(13, 4, T);
+  const rr = Math.round(28 + 80 * pant + 0.3 * Math.max(0, N - 10)), cough = N > 15 ? Math.min(10, (N - 15) * 0.22) : 0;
+  const tl = T >= 33 ? 3 : T >= 28 ? 2 : T >= 23 ? 1 : T >= 12 ? 0 : T >= 8 ? 1 : 2, nl = N >= 35 ? 3 : N >= 25 ? 2 : N >= 11 ? 1 : 0;
+  return { T, N, pant, cold, rr, cough, tl, nl, lvl: Math.max(tl, nl) };
+}
+function airFx() { const a = airState(); return Object.assign({}, WX_OFF, { heat: a.pant, cold: a.cold, hor: new THREE.Color(BG.cool).lerp(new THREE.Color(0xd9d98a), 0.5 * Math.min(1, a.N / 60)).getHex() }); }
+const tempTxt = (T) => T >= 33 ? 'Heat stress: open-mouth panting, red skin, weakness. Pigs can collapse and die. Cool them now: shade, water, sprinklers or mist, more airflow.'
+  : T >= 28 ? 'Hot: pigs pant, eat less and lie stretched out on cool, wet floor. Add airflow, water and cooling.'
+  : T >= 23 ? 'Warm: breathing speeds up a little. Make sure there is shade or cooling and plenty of water.'
+  : T >= 12 ? 'Comfortable temperature for a growing pig (about 12-23 °C).'
+  : T >= 8 ? 'Cool: pigs huddle. They need dry bedding and no draughts.'
+  : 'Cold: pigs shiver and huddle and burn feed to stay warm, and chilling raises pneumonia risk. Give dry bedding and shelter and stop draughts.';
+const nh3Txt = (N) => N >= 35 ? 'Very high: eyes and airways are badly irritated, with coughing, slower growth and more pneumonia. Increase ventilation and remove manure and wet bedding now.'
+  : N >= 25 ? 'High: it damages the lining of the airways, so bacteria and viruses get in more easily. Expect coughing and sneezing. Improve ventilation and cleaning.'
+  : N >= 11 ? 'Above the usual target of 10 ppm. This is an early warning, and many guidelines set about 20 ppm as an upper limit.'
+  : 'Low: good air quality (the usual target is under about 10 ppm).';
+function airVerdict() {
+  const a = airState(), B = [['Comfortable', '#3a9d5d'], ['Borderline', '#d4a017'], ['Poor', '#e07b2a'], ['Dangerous', '#cf3a3a']][a.lvl];
+  const why = [tempTxt(a.T), nh3Txt(a.N)]; if (a.tl > 0 && a.nl > 0) why.push('Heat and ammonia together are worse: a panting pig breathes in far more gas.');
+  const see = [a.rr + ' breaths per minute' + (a.rr > 60 ? ' (panting)' : ' (normal resting range for a growing pig is about 20-40)')];
+  if (a.cough > 0) see.push('Coughing about ' + a.cough.toFixed(0) + ' times a minute'); if (a.cold > 0.4) see.push('Shivering'); if (a.pant > 0.4) see.push('Open mouth and a flushed, red skin');
+  return '<span class="badge" style="background:' + B[1] + '">' + B[0] + '</span><div class="kv"><div><b>' + a.rr + '</b><span>breaths / min</span></div><div><b>' + a.cough.toFixed(0) + '</b><span>coughs / min</span></div></div>' +
+    '<h3>What you see</h3>' + list(see) + '<h3>What it means</h3>' + list(why) +
+    '<div class="mini"><b>Safety:</b> never stir slurry with animals in the building. Hydrogen sulfide from the pit can kill pigs and people within minutes. Dust and carbon dioxide also matter for breathing. Teaching model only: ask your veterinarian about your own barn.</div>';
+}
+function airUI() {
+  return '<h3>Temperature in the pen</h3><div class="sev cold"><input id="airT" type="range" min="5" max="38" step="1" value="' + AIR.T + '" aria-label="Temperature"><div class="sevl"><span>Cold</span><b id="airTv">' + AIR.T + ' °C</b><span>Hot</span></div></div>' +
+    '<h3>Ammonia (NH₃) in the air</h3><div class="sev"><input id="airN" type="range" min="0" max="60" step="1" value="' + AIR.N + '" aria-label="Ammonia"><div class="sevl"><span>Clean</span><b id="airNv">' + AIR.N + ' ppm</b><span>Stale</span></div></div>' +
+    '<h3>Try a situation</h3><div class="row">' + Object.keys(AIR_PRESETS).map((k) => btn('airp', k, AIR_LABELS[k], AIR_PRESETS[k].T === AIR.T && AIR_PRESETS[k].N === AIR.N)).join('') + '</div><div id="airV">' + airVerdict() + '</div>';
+}
+function airRefresh() {
+  const a = airState(), q = (i) => $(i);
+  if (q('airT')) { q('airT').value = AIR.T; q('airN').value = AIR.N; q('airTv').textContent = AIR.T + ' °C'; q('airNv').textContent = AIR.N + ' ppm'; q('airV').innerHTML = airVerdict();
+    document.querySelectorAll('#extra [data-a=airp]').forEach((b) => b.classList.toggle('on', AIR_PRESETS[b.dataset.v].T === AIR.T && AIR_PRESETS[b.dataset.v].N === AIR.N)); }
+  $('ahT').textContent = AIR.T + ' °C'; $('ahN').textContent = AIR.N + ' ppm'; $('ahR').textContent = a.rr + '/min';
+  penMode();                                                      // bedding in the pen turns dirty when ammonia is high
+}
+/* cough: a one-shot additive clip, plays at a random rhythm that follows the ammonia level */
+const coughEnv = (p) => Math.pow(Math.sin(p * Math.PI * 6), 2) * Math.exp(-p * 3);
+const coughA = (() => {
+  const c = new THREE.AnimationClip('Cough', 0.7, [axTrack('Head', ZAX, 0.7, 14, (p) => 13 * D2R * coughEnv(p)), axTrack('Neck_1', ZAX, 0.7, 14, (p) => 6 * D2R * coughEnv(p)),
+    axTrack('Spine_Thoracic_2', ZAX, 0.7, 14, (p) => 3.5 * D2R * coughEnv(p)), axTrack('Jaw', ZAX, 0.7, 14, (p) => 7 * D2R * coughEnv(p))]);
+  const a = mixer.clipAction(c); a.blendMode = THREE.AdditiveAnimationBlendMode; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; return a;
+})();
+const GN = 300, gasPos = new Float32Array(GN * 3), gasV = new Float32Array(GN);
+for (let i = 0; i < GN; i++) { gasPos[3 * i] = (Math.random() * 2 - 1) * 1.5; gasPos[3 * i + 1] = Math.random() * 1.3; gasPos[3 * i + 2] = (Math.random() * 2 - 1) * 1.1; gasV[i] = 0.08 + Math.random() * 0.12; }
+const gasGeo = new THREE.BufferGeometry(); gasGeo.setAttribute('position', new THREE.BufferAttribute(gasPos, 3));
+const gasPts = new THREE.Points(gasGeo, new THREE.PointsMaterial({ size: 0.3, map: glow([[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]), color: 0xcfd77a, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true, fog: false }));
+gasPts.frustumCulled = false; gasPts.visible = false; gasPts.position.set(bodyC.x, groundY, bodyC.z); scene.add(gasPts);
+let breathNow = 0, coughT = 2, trT = 0; const traceBuf = [];
+function updateAir(dt) {
+  const on = sc === 'air'; gasPts.visible = on; $('fxGas').style.opacity = on ? (0.8 * Math.min(1, AIR.N / 60)).toFixed(3) : 0;
+  if (!on) return;
+  const a = airState(), n = Math.round(GN * Math.min(1, AIR.N / 60));
+  gasGeo.setDrawRange(0, n); gasPts.material.opacity = 0.18 + 0.5 * Math.min(1, AIR.N / 60);
+  for (let i = 0; i < n; i++) { gasPos[3 * i + 1] += gasV[i] * dt; gasPos[3 * i] += Math.sin(performance.now() / 900 + i) * 0.03 * dt; if (gasPos[3 * i + 1] > 1.4) gasPos[3 * i + 1] = 0.02; }
+  gasGeo.attributes.position.needsUpdate = true;
+  coughT -= dt;
+  if (coughT <= 0) { if (a.cough > 0 && mixer.timeScale !== 0) { coughA.reset().play(); coughT = (60 / a.cough) * (0.6 + 0.8 * Math.random()); } else coughT = 1; }
+  trT += dt;
+  if (trT > 0.03) { trT = 0; traceBuf.push(breathNow); if (traceBuf.length > 150) traceBuf.shift(); drawTrace(); }
+}
+function drawTrace() {
+  const c = $('airTrace'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.strokeStyle = '#2f7fc1'; g.lineWidth = 2; g.beginPath();
+  traceBuf.forEach((v, i) => { const x = i, y = c.height - 3 - (v / 0.85) * (c.height - 6); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+}
+
 /* ---------- breathing and gut movement, driven by the model's shape keys (Breath, Peristalsis, Churn) ---------- */
 let breathPh = 0;
 function updateShapes(dt, t, s) {
-  const heat = Math.min(1, wx.heat), rate = 0.3 + 2.3 * heat, amp = 0.5 + 0.3 * heat;     // panting in the heat: fast, deeper breaths
-  breathPh += dt * 6.283 * rate; const b = amp * (0.5 - 0.5 * Math.cos(breathPh));
+  const heat = Math.min(1, wx.heat), A = sc === 'air' ? airState() : null;
+  const rate = A ? Math.min(2.2, A.rr / 60) : 0.3 + 2.3 * heat, amp = A ? 0.42 + 0.3 * A.pant : 0.5 + 0.3 * heat;     // panting in the heat: fast, deeper breaths
+  breathPh += dt * 6.283 * rate; const b = amp * (0.5 - 0.5 * Math.cos(breathPh)); breathNow = b;
   const bol = sc === 'eating' && s.bolus ? s.bolus : null, eso = bol && bol[0] === 'pharynx', sto = bol && bol[0] === 'stomach' && bol[1] === 'stomach';
   const tp = eso ? 0.5 + 0.5 * Math.sin(t * 7) : 0, tc = sto ? 0.5 + 0.5 * Math.sin(t * 2.2) : 0, k = Math.min(1, dt * 6);
   items.forEach((it) => {
@@ -1010,7 +1376,7 @@ function retarget() {
     if (it.hide) top = 0;
     it.top = top;
     if (it.snap) { it.op = top; it.snap = false; }          // swapped twins never cross-fade (no overlap)
-    it.gtop = hl && skinMode > 0 && sc !== 'path' ? 0.45 : 0;
+    it.gtop = hl && skinMode > 0 && sc !== 'path' && sc !== 'air' ? 0.45 : 0;
   });
   $('hint').textContent = s.tip ? s.tip : (s.hi && skinMode === 0 && sc !== 'path') ? 'The skin is solid. Set Skin to X-ray or Off to see this part inside the body.' : '';
 }
@@ -1038,6 +1404,7 @@ function applyPath() {
 }
 
 function home() {
+  if (sc === 'pen') { const c = PEN_STEPS[si].cam, H = head > 0 ? 1 : -1; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d, dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
@@ -1086,6 +1453,8 @@ function extra() {
     h += '<h3>Move food</h3><div class="row">' + btn('mv', '-x', '◀') + btn('mv', '+x', '▶') + btn('mv', '+y', '▲') + btn('mv', '-y', '▼') + btn('mv', '-z', '↑') + btn('mv', '+z', '↓') + '</div>';
   }
   if (s.crowd) h += crowdUI();
+  if (s.pen) h += penUI(s);
+  if (s.air) h += airUI();
   if (s.walk) {
     const grp = [['pig', 'Pig'], ['ground', 'Ground'], ['weather', 'Weather'], ['pace', 'Handling']];
     h += grp.map(([k, t]) => '<h3>' + t + '</h3><div class="row">' + Object.keys(W[k]).map((o) => btn('w:' + k, o, W[k][o].n, wsel[k] === o)).join('') + '</div>').join('');
@@ -1121,12 +1490,17 @@ $('extra').addEventListener('click', (ev) => {
   else if (a === 'mv') { const d = 0.02, ax = v[1]; pile.position[ax] += (v[0] === '+' ? d : -d); }
   else if (a.startsWith('w:')) { wsel[a.slice(2)] = v; applyWalk(); }
   else if (a === 'cstage') { CR.stage = v; crowdApply(true); }
+  else if (a === 'pn') { si = +v; render(); return; }
+  else if (a === 'beh') { penBeh = v; playClip(v); }
+  else if (a === 'popt') { penOpt[v] = !penOpt[v]; penMode(); }
+  else if (a === 'airp') { Object.assign(AIR, AIR_PRESETS[v]); airRefresh(); return; }
   else if (a === 'cpath') { sc = 'path'; si = Math.max(0, PATH_STEPS.findIndex((d) => d.id === v)); render(); return; }
   else if (a === 'cause') { Object.assign(wsel, PATH_STEPS[+v].link.set); setScenario('walk'); return; }
   extra();
   if (a.startsWith('w:')) playClip(walkClip(), speed);       // after extra(): the verdict computes the new walking speed
 });
 $('extra').addEventListener('input', (ev) => {
+  if (ev.target.id === 'airT' || ev.target.id === 'airN') { AIR[ev.target.id === 'airT' ? 'T' : 'N'] = +ev.target.value; airRefresh(); return; }
   if (ev.target.id === 'crN') { CR.n = +ev.target.value; crowdApply(true); $('crNv').textContent = CR.n; $('crV').innerHTML = crowdVerdict(); return; }
   if (ev.target.id !== 'sev') return;
   prog = +ev.target.value / 100; playing = false; syncSev(); applyPath();
@@ -1148,15 +1522,18 @@ function render() {
   $('pick').style.display = 'none';
   (s.hi || []).forEach((p) => { if (!items.some((i) => i.name.startsWith(p))) console.warn('No mesh starts with', p); });
   if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK[sc === 'crowd' ? 'concrete' : 'soil']; setGround(c, r); speed = 1; } else applyWalk();
+  penMode();
   if (sc === 'walk') verdict();
   if (sc === 'path') {                                   // each condition starts healthy and plays once
     prog = 0; playing = !!s.rule;
     if (s.layers) { skinMode = s.layers.skin; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
-  } else { playing = false; prog = 0; if (sc === 'walk' || sc === 'crowd') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; } }   // Walking always starts with a solid pig
+  } else { playing = false; prog = 0; if (sc === 'walk' || sc === 'crowd' || sc === 'pen') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; }
+    else if (sc === 'air') { skinMode = 1; boneOn = false; orgOn = true; } }   // Walking always starts with a solid pig
   syncLayers();
   extra();
   applyPath();
-  playClip(sc === 'walk' ? walkClip() : (s.clip || S.clip), sc === 'walk' ? speed : 1);
+  playClip(sc === 'walk' ? walkClip() : sc === 'pen' ? penBeh : (s.clip || S.clip), sc === 'walk' ? speed : 1);
+  if (sc === 'air') airRefresh();
   retarget(); focus();
   $('ibody').scrollTop = 0; $('info').scrollTop = 0;
 }
@@ -1209,7 +1586,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6), s = stepOf();
   mixer.update(dt);
-  updateWeather(dt); updateCrowd(dt); updateShapes(dt, clock.elapsedTime, s); const walkNow = sc === 'walk';
+  updateWeather(dt); updateCrowd(dt); updateShapes(dt, clock.elapsedTime, s); updatePens(dt, k); updateAir(dt); const walkNow = sc === 'walk';
   if (playing && sc === 'path') {                          // animated lesion: 0 -> 1 over ~4.5 s
     prog = Math.min(1, prog + dt / 4.5);
     if (prog >= 1) playing = false;
