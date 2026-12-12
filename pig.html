@@ -96,6 +96,16 @@ h3{margin-top:14px}
 #legend{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;font-size:.74rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 14px;pointer-events:none;white-space:nowrap}
 #axis{position:absolute;right:12px;bottom:12px;z-index:3;font-size:.7rem;color:var(--muted);text-align:right;line-height:1.5;pointer-events:none}
 
+.cause{margin-top:10px;width:100%;border-radius:12px;background:#fff4ec;border-color:#f0c9ad;color:#8a3d0d}
+/* weather overlay + hud */
+#wxfx{position:absolute;inset:0;z-index:2;pointer-events:none;display:none}
+#wxfx i{position:absolute;inset:0;opacity:0}
+#fxSun{background:radial-gradient(circle at var(--sx,76%) var(--sy,18%),rgba(255,238,175,.7),rgba(255,214,120,.2) 26%,transparent 55%)}
+#fxHeat{background:linear-gradient(180deg,rgba(255,170,60,.16),rgba(255,140,40,.05) 55%,rgba(255,110,30,.16))}
+#fxRain{background:linear-gradient(180deg,rgba(66,88,108,.30),rgba(66,88,108,.10))}
+#wxhud{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:8px;padding:6px 14px;font-size:.82rem;font-weight:600;white-space:nowrap;pointer-events:none}
+#wxhud b{font-size:1.05rem}
+
 @media (max-width:820px){
   #brand{display:none}
   #tabs{margin:0 auto 0 0;overflow:auto;max-width:calc(100% - 70px)}
@@ -113,6 +123,8 @@ h3{margin-top:14px}
 </head>
 <body>
 <div id="viewer"></div>
+<div id="wxfx"><i id="fxHeat"></i><i id="fxSun"></i><i id="fxRain"></i></div>
+<div id="wxhud" class="card"></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -176,7 +188,8 @@ const MODELS = ['./pig_animated.glb', './models/pig_animated.glb'];   // tried i
 const GLOW = new THREE.Color(0xff7a45);
 const SKIN_OP = [1, 0.22, 0], SKIN_LABEL = ['Solid', 'X-ray', 'Off'];   // X-ray = transparent 0.22, depthWrite false
 const GROUND_SPEED = 0.45;
-const DIR = [0.25, 0.2, 1];                                              // default camera direction (pig's right side)
+const DIR = [0.25, 0.2, 1];
+const WALK_DIR = [0.28, 0.02, 1];                                        // lower camera in Walking so the sky and sun are in view                                              // default camera direction (pig's right side)
 
 /* feeds */
 const FEEDS = {
@@ -206,20 +219,21 @@ const STAGES = {
 /* walking: lvl 0 fine, 1 mild, 2 caution, 3 serious */
 const W = {
   pig: { healthy: { n: 'Healthy growing pig', lvl: 0, f: 1 },
-    lame: { n: 'Lame pig', lvl: 3, f: 0.55, why: 'A painful limb gets worse with walking. Find the cause first (claw lesion, joint infection, fracture, osteochondrosis), treat it, and rest the pig on soft bedding.' },
+    lame: { n: 'Lame pig', lvl: 3, f: 0.55, see: 'The hurt hind left leg barely swings, the pelvis drops and the head nods with every stride.', why: 'A painful limb gets worse with walking. Find the cause first (claw lesion, joint infection, fracture, osteochondrosis), treat it, and rest the pig on soft bedding.' },
     sow: { n: 'Sow in late pregnancy', lvl: 2, f: 0.7, why: 'Short, calm walks on good footing keep a sow fit, but a heavy sow near farrowing can slip, fall and injure herself or her litter. Never rush her.' },
     heavy: { n: 'Heavy / overweight pig', lvl: 2, f: 0.8, why: 'More load on the joints and a harder time losing heat. Keep walks short and slow, in the cool part of the day.' } },
   ground: { soil: { n: 'Soil / pasture', lvl: 0 },
     concrete: { n: 'Dry concrete', lvl: 1, why: 'A hard, abrasive surface wears the claws and bruises the soles, and every step shocks the joints.' },
     wet: { n: 'Wet / slippery floor', lvl: 3, why: 'High risk of slips, splits, fractures, hip and limb injuries and claw trauma. Do not walk pigs on it.' } },
-  weather: { cool: { n: 'Cool (under ~20 °C)', lvl: 0 },
-    warm: { n: 'Warm (~20-27 °C)', lvl: 1, why: 'Heat builds up faster than the pig can lose it. Keep the walk short and offer water and shade.' },
-    hot: { n: 'Hot (over ~27 °C)', lvl: 3, why: 'Pigs have no sweat glands that cool them well, so they overheat quickly: open-mouth panting, red blotchy skin, weakness, collapse and sudden death. Move them at dawn or evening, with water, shade and a wallow or sprinkler.' } },
+  weather: { cool: { n: 'Cool (under ~20 °C)', lvl: 0, see: 'Calm breathing, relaxed walk.' },
+    warm: { n: 'Warm (~20-27 °C)', lvl: 1, f: 0.92, see: 'Slightly open mouth and a pinker skin.', why: 'Heat builds up faster than the pig can lose it. Keep the walk short and offer water and shade.' },
+    hot: { n: 'Hot, sunny (over ~27 °C)', lvl: 3, f: 0.75, see: 'Open-mouth panting, a flushed red skin and slower, heavier steps.', why: 'Pigs have no sweat glands that cool them well, so they overheat quickly: open-mouth panting, red blotchy skin, weakness, collapse and sudden death. Move them at dawn or evening, with water, shade and a wallow or sprinkler.' },
+    rain: { n: 'Cold rain', lvl: 2, f: 0.9, see: 'A wet, dark coat and shivering, on slippery mud.', why: 'The soaked coat loses heat fast, so the pig chills and gets pneumonia more easily. The ground turns muddy and slippery, with a real risk of slips and claw injuries. Walk only if the pig can then dry off in a sheltered, bedded pen.' } },
   pace: { calm: { n: 'Calm, own pace', lvl: 0, f: 1 },
     fast: { n: 'Driven fast / crowded', lvl: 2, f: 1.35, why: 'Stress and exhaustion: open-mouth breathing, trembling, muscle damage and collapse (fatigued pig syndrome). Stress-susceptible pigs can die suddenly. Do not use electric prods, and give rests.' } }
 };
 const GROUND_LOOK = { soil: [0x8d7352, 0.95], concrete: [0xa9adb0, 0.8], wet: [0x6f7780, 0.12] };
-const BG = { cool: 0xeef4f1, warm: 0xf6f0e2, hot: 0xf8dfcc };
+const BG = { cool: 0xeef4f1, warm: 0xf6f0e2, hot: 0xf8dfcc, rain: 0xcdd5d8 };
 
 /* ============ PATHOLOGY (mesh names come from the GLB cheat sheet) ============ */
 // Mesh names are compared without dots/spaces, because three.js strips "." from node names (Tarsus.L -> TarsusL)
@@ -265,7 +279,7 @@ const PATH_STEPS = [
   { short: 'Healthy reference', sys: 'Baseline', tag: 'Pathology · Baseline', h: 'Start with the healthy pig',
     p: 'Choose a condition to see it develop on the 3D pig. Each one has a severity slider (0 = healthy, 100% = full disease) and the camera flies to the affected area. Use the arrow keys or Next to go through them.',
     hi: null, layers: { skin: 1, bone: 1, org: 1 } },
-  { id: 'pneu', rule: RULES.pneu, short: 'Enzootic pneumonia', sys: 'Respiratory', tag: 'Respiratory · Mycoplasma hyopneumoniae', h: 'Enzootic pneumonia',
+  { id: 'pneu', rule: RULES.pneu, link: { label: 'Try a risk factor: cold, wet weather', set: { pig: 'healthy', ground: 'wet', weather: 'rain', pace: 'calm' } }, short: 'Enzootic pneumonia', sys: 'Respiratory', tag: 'Respiratory · Mycoplasma hyopneumoniae', h: 'Enzootic pneumonia',
     p: 'A chronic lung disease of growing pigs. The seven lung lobes are modeled separately: as severity rises, the front (cranioventral) lobes consolidate and turn plum-purple, while the caudal lobes stay mostly healthy.',
     hi: ['Organ_Lung_'], focus: [0.02, 0.48, 0.01], dist: 0.75, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 },
     see: ['Cranial, middle and accessory lobes shrink, firm up and darken', 'Caudal lobes change only mildly'],
@@ -296,21 +310,21 @@ const PATH_STEPS = [
     signs: ['Raw or crusted sore over the shoulder blade', 'Reluctance to lie on that side', 'Can become infected and deep'],
     causes: ['Thin body condition at farrowing', 'Long lying on hard, abrasive floors'],
     control: ['Soft bedding or rubber mats', 'Good body condition, treat early, move to a soft pen'] },
-  { id: 'claw', rule: RULES.claw, short: 'Claw lesion', sys: 'Locomotor', tag: 'Locomotor · Lameness', h: 'Claw lesion (hind left)',
+  { id: 'claw', rule: RULES.claw, link: { label: 'Try the cause: a hard, abrasive floor', set: { pig: 'healthy', ground: 'concrete', weather: 'cool', pace: 'calm' } }, short: 'Claw lesion', sys: 'Locomotor', tag: 'Locomotor · Lameness', h: 'Claw lesion (hind left)',
     p: 'The claw grows overgrown, cracked and twisted. Cracks let bacteria in and are a common start of lameness.',
     hi: ['Pig_Claw_Hind_Left'], focus: [-0.51, 0.03, -0.12], dist: 0.4, dir: [-0.3, 0.15, -1], layers: { skin: 0, bone: 0, org: 0 },
     see: ['The hind left claw lengthens, cracks and twists'],
     signs: ['Limping, shifting weight off the limb', 'Infection can spread into the joint'],
     causes: ['Rough, wet or poorly designed floors', 'Nutrition (biotin, zinc), injury, genetics'],
     control: ['Dry floors that are not too abrasive', 'Claw care and early treatment of cracks'] },
-  { id: 'tarsus', rule: RULES.tarsus, short: 'Tarsal osteoarthritis', sys: 'Locomotor', tag: 'Locomotor · Joint', h: 'Tarsal joint osteoarthritis',
+  { id: 'tarsus', rule: RULES.tarsus, link: { label: 'Try the cause: a heavy pig on a slippery floor', set: { pig: 'heavy', ground: 'wet', weather: 'cool', pace: 'calm' } }, short: 'Tarsal osteoarthritis', sys: 'Locomotor', tag: 'Locomotor · Joint', h: 'Tarsal joint osteoarthritis',
     p: 'The hock (tarsal) joint swells and grows bony spurs (osteophytes). The healthy bone model is swapped for the affected one as the disease appears.',
     hi: ['Skeleton_Hindfoot_Tarsus'], focus: [-0.55, 0.21, -0.11], dist: 0.45, dir: [-0.3, 0.15, -1], layers: { skin: 1, bone: 1, org: 0 },
     see: ['A swollen hock joint', 'Osteophytes (bony spurs) around the tarsus'],
     signs: ['Chronic stiffness and lameness', 'Difficulty getting up, reluctance to move'],
     causes: ['Osteochondrosis in fast-growing pigs', 'Trauma, slippery floors, heavy body weight, genetics'],
     control: ['Non-slip floors and moderate growth rate', 'Veterinary pain control and culling decisions'] },
-  { id: 'cardio', rule: RULES.cardio, short: 'Pulmonary congestion', sys: 'Cardiovascular', tag: 'Cardiovascular · Lungs', h: 'Cardiovascular / pulmonary congestion',
+  { id: 'cardio', rule: RULES.cardio, link: { label: 'Try the cause: heat and rough handling', set: { pig: 'heavy', ground: 'soil', weather: 'hot', pace: 'fast' } }, short: 'Pulmonary congestion', sys: 'Cardiovascular', tag: 'Cardiovascular · Lungs', h: 'Cardiovascular / pulmonary congestion',
     p: 'The vessels around the heart dilate (about 10% thicker) and the lungs expand because of congestion. The seven individual lobes are swapped for the single expanded lung model.',
     hi: ['Organ_Heart_Vessels', 'Organ_Lungs'], focus: [0.05, 0.44, 0.01], dist: 0.7, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 },
     see: ['Thicker heart vessels', 'Gently expanded lungs'],
@@ -354,8 +368,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 box.appendChild(renderer.domElement);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd3cd, 0.8));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 4); scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xbfd3cd, 0.8); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 4); scene.add(sun); scene.add(sun.target);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;      // the pig casts a real shadow in the Walking scene
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 0.5, far: 16 }); sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012;
+scene.fog = new THREE.FogExp2(0xdbecf2, 0);                                              // density is 0 except in the Walking scene
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.1;
 
@@ -395,7 +414,7 @@ model.traverse((o) => {
   o.frustumCulled = false;                                                                      // morphs can move vertices outside the bind-pose bounds
   const aidx = o.morphTargetDictionary ? o.morphTargetDictionary['Affected'] : undefined;
   items.push({ name, key: keyOf(name), kind, node, mesh: o, aidx, op: 1, top: 1, g: 0, gtop: 0, hide: false, snap: false, tinted: false,
-    mats: arr.map((m) => ({ m, op: m.opacity, tr: m.transparent, dw: m.depthWrite, col: m.color ? m.color.clone() : null, em: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity })) });
+    mats: arr.map((m) => ({ m, op: m.opacity, tr: m.transparent, dw: m.depthWrite, col: m.color ? m.color.clone() : null, em: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity, rg: m.roughness })) });
 });
 const meshItem = new Map(items.map((i) => [i.mesh, i]));
 const find = (p) => items.find((i) => i.name.startsWith(p) && !i.key.endsWith('_Affected'));
@@ -416,7 +435,7 @@ function playClip(name, ts = 1) {
   a.timeScale = ts;
   if (a === curAct) return;
   a.reset().play();
-  if (curAct) curAct.crossFadeTo(a, 0.5, false);
+  if (curAct) { if (curAct.getClip().duration === a.getClip().duration) a.time = curAct.time; curAct.crossFadeTo(a, 0.5, false); }
   curAct = a;
 }
 
@@ -428,6 +447,9 @@ const gTex = new THREE.CanvasTexture(cv); gTex.wrapS = gTex.wrapT = THREE.Repeat
 const gMat = new THREE.MeshStandardMaterial({ map: gTex, color: GROUND_LOOK.soil[0], roughness: 0.95 });
 const ground = new THREE.Mesh(new THREE.CircleGeometry(3, 64), gMat);
 ground.rotation.x = -Math.PI / 2; ground.position.y = groundY - 0.002; scene.add(ground);
+ground.receiveShadow = true; gTex.anisotropy = 8;
+const gBase = { c: new THREE.Color(GROUND_LOOK.soil[0]), r: GROUND_LOOK.soil[1] };      // the chosen floor; rain darkens it on top of this
+function setGround(c, r) { gBase.c.set(c); gBase.r = r; }
 
 /* ---------- where the pig's snout reaches when it lowers its head to eat ---------- */
 const mouthU = find('Pig_Mouth_Upper'), body = find('Pig_Body');
@@ -481,6 +503,172 @@ let path = null;
 const bolus = new THREE.Mesh(new THREE.SphereGeometry(0.018, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false }));
 bolus.renderOrder = 10; bolus.visible = false; scene.add(bolus);
 
+/* ---------- procedural clips: panting, shivering (additive) and a lame walk built from the normal Walking clip ---------- */
+const D2R = Math.PI / 180, ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
+function axTrack(bone, ax, T, n, fn) {
+  const times = [], vals = [], q = new THREE.Quaternion();
+  for (let i = 0; i <= n; i++) { const p = i / n; times.push(p * T); q.setFromAxisAngle(ax, fn(p)); vals.push(q.x, q.y, q.z, q.w); }
+  return new THREE.QuaternionKeyframeTrack(bone + '.quaternion', times, vals);
+}
+function addExtra(name, tracks, T) {            // additive: added on top of whatever clip is playing, weight set from the weather
+  const c = new THREE.AnimationClip(name, T, tracks), a = mixer.clipAction(c);
+  a.blendMode = THREE.AdditiveAnimationBlendMode; a.setEffectiveWeight(0); a.play(); return a;
+}
+const bump = (p) => 0.5 - 0.5 * Math.cos(p * 2 * Math.PI);
+const pantA = addExtra('Pant', [                 // open-mouth panting: jaw opens (+Z) and the chest heaves
+  axTrack('Jaw', ZAX, 0.34, 8, (p) => 9 * D2R * bump(p)),
+  axTrack('Spine_Thoracic_2', ZAX, 0.34, 8, (p) => 1.6 * D2R * bump(p))], 0.34);
+const shvA = addExtra('Shiver', [                // fast small tremor of the trunk and head
+  axTrack('Spine_Lumbar_2', YAX, 0.13, 8, (p) => 1.4 * D2R * Math.sin(p * 2 * Math.PI)),
+  axTrack('Spine_Thoracic_2', ZAX, 0.13, 8, (p) => 1.2 * D2R * Math.sin(p * 2 * Math.PI + 1)),
+  axTrack('Head', ZAX, 0.13, 8, (p) => 1.6 * D2R * Math.sin(p * 2 * Math.PI + 2))], 0.13);
+
+(function buildLame() {                          // hurt hind-left limb swings little, pelvis drops, head nods once per stride
+  if (actions.Walking_Lame) return;              // a hand-keyed clip named Walking_Lame in the GLB wins
+  const base = gltf.animations.find((c) => c.name === 'Walking'); if (!base) return;
+  const T = base.duration, tr = base.tracks.map((t) => t.clone()), idx = (n) => tr.findIndex((t) => t.name === n);
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ref = new THREE.Quaternion();
+  ['FemurL', 'TibiaL', 'MetatarsusL'].forEach((b) => {
+    const i = idx(b + '.quaternion'); if (i < 0) return;
+    const v = tr[i].values, n = v.length / 4; ref.set(v[0], v[1], v[2], v[3]);
+    let sx = 0, sy = 0, sz = 0, sw = 0;
+    for (let k = 0; k < n; k++) { qa.set(v[4 * k], v[4 * k + 1], v[4 * k + 2], v[4 * k + 3]); if (qa.dot(ref) < 0) qa.set(-qa.x, -qa.y, -qa.z, -qa.w); sx += qa.x; sy += qa.y; sz += qa.z; sw += qa.w; }
+    const mean = new THREE.Quaternion(sx, sy, sz, sw).normalize();
+    for (let k = 0; k < n; k++) { qa.set(v[4 * k], v[4 * k + 1], v[4 * k + 2], v[4 * k + 3]); qb.copy(mean).slerp(qa, 0.3); v[4 * k] = qb.x; v[4 * k + 1] = qb.y; v[4 * k + 2] = qb.z; v[4 * k + 3] = qb.w; }
+  });
+  const fi = idx('FemurL.quaternion'); if (fi < 0) return;
+  const times = Array.from(tr[fi].times);
+  const nk = idx('Neck_1.quaternion');
+  if (nk >= 0) { const v0 = tr[nk].values, q0 = new THREE.Quaternion(v0[0], v0[1], v0[2], v0[3]), vals = [];
+    times.forEach((t) => { qa.copy(q0).multiply(qb.setFromAxisAngle(ZAX, (4 + 4 * Math.sin(2 * Math.PI * t / T)) * D2R)); vals.push(qa.x, qa.y, qa.z, qa.w); });
+    tr[nk] = new THREE.QuaternionKeyframeTrack('Neck_1.quaternion', times, vals); }
+  const pk = idx('Root_Pelvis.position');
+  if (pk >= 0) { const v0 = tr[pk].values, vals = [];
+    times.forEach((t) => { const d = bump(t / T); vals.push(v0[0], v0[1] - 0.012 * d, v0[2] - 0.008 * d); });
+    tr[pk] = new THREE.VectorKeyframeTrack('Root_Pelvis.position', times, vals); }
+  const lame = new THREE.AnimationClip('Walking_Lame', T, tr);
+  gltf.animations.push(lame); actions.Walking_Lame = mixer.clipAction(lame);
+})();
+
+const walkClip = () => (wsel.pig === 'lame' && actions.Walking_Lame ? 'Walking_Lame' : 'Walking');
+
+/* ============ WEATHER: sky, sun, clouds, rain, and what they do to the pig ============ */
+// top / hor = sky colours, sun = sun visibility, elev = sun height (deg), cloud, rain, fog = density, sunI/hemi = light, heat/wet/cold = effect on the pig
+const WX = {
+  cool: { top: 0x86bde8, hor: 0xdbecf2, sunC: 0xfff4e0, sun: 0.55, elev: 9, cloud: 0.35, rain: 0, fog: 0.012, sunI: 1.5, hemi: 0.85, heat: 0, wet: 0, cold: 0, temp: '16 °C', ico: '🌤️', n: 'Cool' },
+  warm: { top: 0x6aaae6, hor: 0xf1ead0, sunC: 0xffe6b8, sun: 0.85, elev: 13, cloud: 0.18, rain: 0, fog: 0.018, sunI: 2.0, hemi: 0.85, heat: 0.3, wet: 0, cold: 0, temp: '24 °C', ico: '🌞', n: 'Warm' },
+  hot:  { top: 0x4a96e0, hor: 0xf8e0b0, sunC: 0xffd59a, sun: 1, elev: 17, cloud: 0, rain: 0, fog: 0.024, sunI: 2.8, hemi: 0.9, heat: 1, wet: 0, cold: 0, temp: '35 °C', ico: '☀️', n: 'Hot sun' },
+  rain: { top: 0x5f6b76, hor: 0xa9b3b9, sunC: 0xcdd8e4, sun: 0, elev: 40, cloud: 1, rain: 1, fog: 0.06, sunI: 0.45, hemi: 0.9, heat: 0, wet: 1, cold: 1, temp: '11 °C', ico: '🌧️', n: 'Cold rain' }
+};
+const WX_OFF = { top: BG.cool, hor: BG.cool, sunC: 0xffffff, sun: 0, elev: 50, cloud: 0, rain: 0, fog: 0, sunI: 1.6, hemi: 0.8, heat: 0, wet: 0, cold: 0 };
+const NUM = ['sun', 'elev', 'cloud', 'rain', 'fog', 'sunI', 'hemi', 'heat', 'wet', 'cold'];
+const wx = { sun: 0, elev: 50, cloud: 0, rain: 0, fog: 0, sunI: 1.6, hemi: 0.8, heat: 0, wet: 0, cold: 0, top: new THREE.Color(BG.cool), hor: new THREE.Color(BG.cool), sunC: new THREE.Color(0xffffff) };
+const wc = homeBox.getCenter(new THREE.Vector3());
+sun.target.position.copy(wc);
+const tmpC = new THREE.Color(), tmpV = new THREE.Vector3(), tmpD = new THREE.Vector3(), sunDir = new THREE.Vector3(3, 5, 4).normalize();
+const SUN_H = new THREE.Vector3(0.4, 0, -1).normalize();                                // the sun sits behind the pig, a little to the right of the default view
+const WHITE = new THREE.Color(0xffffff), CLOUD_RAIN = new THREE.Color(0x6e7a86), FLUSH = new THREE.Color(0xff8f86);
+
+const sky = new THREE.Group(); sky.visible = false; scene.add(sky);                    // follows the camera, so it never has parallax
+const skyU = { cTop: { value: new THREE.Color() }, cHor: { value: new THREE.Color() } };
+const dome = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false,
+  vertexShader: 'varying float vY;\nvoid main(){ vY = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 cTop; uniform vec3 cHor; varying float vY;\nvoid main(){ gl_FragColor = vec4(mix(cHor, cTop, pow(clamp(vY, 0.0, 1.0), 0.55)), 1.0);\n#include <colorspace_fragment>\n}' }));
+dome.renderOrder = -10; dome.frustumCulled = false; sky.add(dome);
+
+const glow = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  stops.forEach(([o, col]) => r.addColorStop(o, col)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const spriteMat = (map, extra) => new THREE.SpriteMaterial(Object.assign({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }, extra));
+const sunHalo = new THREE.Sprite(spriteMat(glow([[0, 'rgba(255,246,210,1)'], [0.2, 'rgba(255,228,150,.6)'], [0.55, 'rgba(255,200,110,.16)'], [1, 'rgba(255,190,100,0)']]), { blending: THREE.AdditiveBlending }));
+const sunDisc = new THREE.Sprite(spriteMat(glow([[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,252,235,1)'], [0.58, 'rgba(255,245,200,0)'], [1, 'rgba(255,245,200,0)']])));
+sunHalo.scale.set(38, 38, 1); sunDisc.scale.set(5.5, 5.5, 1); sky.add(sunHalo, sunDisc);
+
+const cloudTex = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 16; i++) { const x = 50 + Math.random() * 156, y = 50 + Math.random() * 30, r = 20 + Math.random() * 28, rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; });
+const cloudG = new THREE.Group(); sky.add(cloudG);
+const NC = 14, clouds = [];
+for (let i = 0; i < NC; i++) {
+  const m = spriteMat(cloudTex[i % 3]), sp = new THREE.Sprite(m), az = Math.random() * 6.2832, el = (7 + Math.random() * 38) * D2R, d = 58;
+  sp.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
+  sp.scale.set(26 + Math.random() * 22, 10 + Math.random() * 7, 1); m.opacity = 0; cloudG.add(sp); clouds.push({ m, base: 0.6 + Math.random() * 0.4, r: i / NC });
+}
+
+const RN = 1600, RB = { x: 3.4, y: 3.2, z: 3.4 };                                      // rain: line segments in a box around the pig
+const rp = new Float32Array(RN * 6), rx = new Float32Array(RN), ry = new Float32Array(RN), rz = new Float32Array(RN), rv = new Float32Array(RN);
+for (let i = 0; i < RN; i++) { rx[i] = wc.x + (Math.random() * 2 - 1) * RB.x; rz[i] = wc.z + (Math.random() * 2 - 1) * RB.z; ry[i] = groundY + Math.random() * RB.y; rv[i] = 7 + Math.random() * 2.5; }
+const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xdfeaf2, transparent: true, opacity: 0, depthWrite: false }));
+rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+const ringG = new THREE.RingGeometry(0.7, 1, 20); ringG.rotateX(-Math.PI / 2);
+const splashes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0, depthWrite: false }));
+  m.userData.t = Math.random(); m.visible = false; scene.add(m); return m; });
+
+const skinFx = items.filter((i) => i.name === 'Pig_Body' && i.mats[0] && i.mats[0].m.name === 'Material_0');   // the skin material: flushes in heat, gets wet in rain
+const fxSunEl = $('fxSun'), fxHeatEl = $('fxHeat'), fxRainEl = $('fxRain');
+
+function setWorld() {                                  // the big ground, sky overlay and weather bar exist only in the Walking scene
+  const w = sc === 'walk', r = w ? 108 : 8;
+  ground.scale.setScalar(w ? 13.5 : 1); gTex.repeat.set(r, r);
+  $('wxfx').style.display = w ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none';
+}
+
+function updateWeather(dt) {
+  const walk = sc === 'walk', X = walk ? WX[wsel.weather] : WX_OFF, k = Math.min(1, dt * 2.2);
+  NUM.forEach((n) => { wx[n] += (X[n] - wx[n]) * k; });
+  wx.top.lerp(tmpC.set(X.top), k); wx.hor.lerp(tmpC.set(X.hor), k); wx.sunC.lerp(tmpC.set(X.sunC), k);
+  /* light */
+  if (walk) { const e = wx.elev * D2R; sunDir.set(SUN_H.x * Math.cos(e), Math.sin(e), SUN_H.z * Math.cos(e)); } else sunDir.set(3, 5, 4).normalize();
+  sun.color.copy(wx.sunC); sun.intensity = wx.sunI; hemi.intensity = wx.hemi;
+  sun.position.copy(wc).addScaledVector(sunDir, 6.5);
+  scene.fog.color.copy(wx.hor); scene.fog.density = wx.fog;
+  /* ground gets darker and glossier in the rain */
+  const wf = wx.wet * 0.8;
+  gMat.color.copy(gBase.c).multiplyScalar(1 - 0.4 * wf); gMat.roughness = gBase.r + (0.2 - gBase.r) * wf;
+  /* pig: flushed skin in heat, dark glossy coat when wet, panting and shivering */
+  skinFx.forEach((it) => { const b = it.mats[0], m = b.m;
+    m.color.copy(b.col).lerp(FLUSH, 0.45 * wx.heat).multiplyScalar(1 - 0.38 * wx.wet); if (b.rg !== undefined) m.roughness = b.rg + (0.32 - b.rg) * wx.wet; });
+  pantA.setEffectiveWeight(Math.min(1, wx.heat)); pantA.timeScale = 0.9 + 0.5 * wx.heat;
+  shvA.setEffectiveWeight(Math.min(1, wx.cold * 0.9));
+  fxHeatEl.style.opacity = (0.9 * wx.heat).toFixed(3); fxRainEl.style.opacity = (0.9 * wx.wet).toFixed(3);
+  /* sky */
+  sky.visible = walk;
+  if (walk) {
+    sky.position.copy(camera.position);
+    skyU.cTop.value.copy(wx.top); skyU.cHor.value.copy(wx.hor);
+    const vis = wx.sun * (1 - 0.92 * wx.cloud);
+    sunHalo.position.copy(sunDir).multiplyScalar(60); sunDisc.position.copy(sunHalo.position);
+    sunHalo.material.opacity = 0.9 * vis; sunDisc.material.opacity = vis;
+    cloudG.rotation.y += dt * 0.012;
+    const cc = tmpC.copy(WHITE).lerp(CLOUD_RAIN, wx.rain);
+    clouds.forEach((c) => { c.m.color.copy(cc); c.m.opacity = c.base * Math.min(1, Math.max(0, (wx.cloud - c.r) * 4)) * (0.55 + 0.4 * wx.cloud); });
+    /* screen glare follows the real sun position */
+    tmpV.copy(sunHalo.position).add(camera.position).project(camera);
+    const front = camera.getWorldDirection(tmpD).dot(sunDir) > 0.05;
+    fxSunEl.style.setProperty('--sx', front ? ((tmpV.x * 0.5 + 0.5) * 100).toFixed(1) + '%' : '50%');
+    fxSunEl.style.setProperty('--sy', front ? ((-tmpV.y * 0.5 + 0.5) * 100).toFixed(1) + '%' : '-12%');
+    fxSunEl.style.opacity = (Math.min(1, vis) * (front ? 0.85 : 0.3)).toFixed(3);
+  } else fxSunEl.style.opacity = 0;
+  /* rain */
+  const R = wx.rain; rain.visible = walk && R > 0.02;
+  if (rain.visible) {
+    rain.material.opacity = 0.5 * R;
+    for (let i = 0; i < RN; i++) {
+      ry[i] -= rv[i] * dt; rx[i] += 1.0 * dt;
+      if (ry[i] < groundY) { ry[i] = groundY + RB.y; rx[i] = wc.x + (Math.random() * 2 - 1) * RB.x; rz[i] = wc.z + (Math.random() * 2 - 1) * RB.z; }
+      const j = i * 6; rp[j] = rx[i]; rp[j + 1] = ry[i]; rp[j + 2] = rz[i]; rp[j + 3] = rx[i] - 0.012; rp[j + 4] = ry[i] + 0.1; rp[j + 5] = rz[i];
+    }
+    rainG.attributes.position.needsUpdate = true;
+  }
+  splashes.forEach((m) => {
+    m.visible = rain.visible; if (!m.visible) return;
+    m.userData.t += dt * 2.2;
+    if (m.userData.t > 1) { m.userData.t = 0; const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 1.8; m.position.set(wc.x + Math.cos(a) * r, groundY + 0.004, wc.z + Math.sin(a) * r); }
+    const u = m.userData.t; m.scale.setScalar(0.01 + 0.06 * u); m.material.opacity = (1 - u) * 0.5 * R;
+  });
+}
+
 /* ---------- state ---------- */
 let sc = 'overview', si = 0, skinMode = 0, boneOn = false, orgOn = true, fly = null, speed = 1, bgTarget = new THREE.Color(BG.cool);
 let prog = 0, playing = false;       // pathology severity 0..1 and its auto-play
@@ -525,7 +713,7 @@ function applyPath() {
   if (changed) retarget();
 }
 
-function home() { fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * 1.25, dir: DIR }; }
+function home() { const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
   const s = stepOf(), b = new THREE.Box3();
   if (s.focus) {
@@ -546,13 +734,15 @@ function verdict() {
   const lvl = max === 3 || sum >= 4 ? 2 : sum >= 2 ? 1 : 0;
   const B = [['Good to walk', '#3a9d5d'], ['Walk only with care', '#d4a017'], ['Do not walk now', '#cf3a3a']][lvl];
   const why = picks.filter((p) => p.why).map((p) => '<li><b>' + p.n + ':</b> ' + p.why + '</li>').join('');
+  const seen = [W.pig[wsel.pig].see, W.weather[wsel.weather].see].filter(Boolean), seeHtml = seen.length ? '<div class="mini"><b>On the pig:</b> ' + seen.join(' ') + '</div>' : '';
   return '<span class="badge" style="background:' + B[1] + '">' + B[0] + '</span><ul>' +
-    (why || '<li>Good conditions: walking here builds muscle and bone strength, wears the claws naturally and keeps the pig fit and calm.</li>') + '</ul>' +
+    (why || '<li>Good conditions: walking here builds muscle and bone strength, wears the claws naturally and keeps the pig fit and calm.</li>') + '</ul>' + seeHtml +
     '<div class="mini"><b>Stop and rest if</b> you see open-mouth panting, red blotchy skin, trembling, limping or a pig that lies down. Give shade and water and never force it. General educational guidance: adjust it to your herd with your veterinarian.</div>';
 }
 function applyWalk() {
   bgTarget.set(BG[wsel.weather]);
-  const [c, r] = GROUND_LOOK[wsel.ground]; gMat.color.set(c); gMat.roughness = r;
+  const [c, r] = GROUND_LOOK[wsel.ground]; setGround(c, r);
+  const X = WX[wsel.weather]; $('wxhud').innerHTML = X.ico + ' <b>' + X.temp + '</b> ' + X.n;
 }
 
 /* ---------- panels ---------- */
@@ -583,7 +773,7 @@ function extra() {
         '<button id="bPlay" data-a="play">' + playLabel() + '</button></div>';
       if (s.note) h += '<div class="mini">' + s.note + '</div>';
       h += '<h3>What you see in 3D</h3>' + list(s.see) + '<h3>Signs on the farm</h3>' + list(s.signs) +
-        '<h3>Common causes</h3>' + list(s.causes) + '<h3>Prevention and control</h3>' + list(s.control) +
+        '<h3>Common causes</h3>' + list(s.causes) + (s.link ? '<button class="cause" data-a="cause" data-v="' + si + '">▶ ' + s.link.label + '</button>' : '') + '<h3>Prevention and control</h3>' + list(s.control) +
         '<div class="disc">Educational material. Diagnosis and treatment of real animals need a veterinarian.</div>';
     }
   }
@@ -602,8 +792,10 @@ $('extra').addEventListener('click', (ev) => {
   if (a === 'stage') { ration.stage = v; ration.feed = null; buildPile(); }
   else if (a === 'feed') { ration.feed = ration.feed === v ? null : v; buildPile(); }
   else if (a === 'mv') { const d = 0.02, ax = v[1]; pile.position[ax] += (v[0] === '+' ? d : -d); }
-  else if (a.startsWith('w:')) { wsel[a.slice(2)] = v; applyWalk(); if (curAct) curAct.timeScale = speed; }
+  else if (a.startsWith('w:')) { wsel[a.slice(2)] = v; applyWalk(); }
+  else if (a === 'cause') { Object.assign(wsel, PATH_STEPS[+v].link.set); setScenario('walk'); return; }
   extra();
+  if (a.startsWith('w:')) playClip(walkClip(), speed);       // after extra(): the verdict computes the new walking speed
 });
 $('extra').addEventListener('input', (ev) => {
   if (ev.target.id !== 'sev') return;
@@ -616,6 +808,7 @@ function syncLayers() {
 }
 function render() {
   const S = SCENARIOS[sc], s = stepOf();
+  setWorld();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.s === sc));
   $('tag').textContent = s.tag || S.tag; $('tag').classList.toggle('path', sc === 'path');
   $('sh').textContent = s.h; $('sp').textContent = s.p;
@@ -624,16 +817,16 @@ function render() {
   $('nav').style.display = S.steps.length > 1 ? 'flex' : 'none';
   $('pick').style.display = 'none';
   (s.hi || []).forEach((p) => { if (!items.some((i) => i.name.startsWith(p))) console.warn('No mesh starts with', p); });
-  if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK.soil; gMat.color.set(c); gMat.roughness = r; speed = 1; } else applyWalk();
+  if (sc !== 'walk') { bgTarget.set(BG.cool); const [c, r] = GROUND_LOOK.soil; setGround(c, r); speed = 1; } else applyWalk();
   if (sc === 'walk') verdict();
   if (sc === 'path') {                                   // each condition starts healthy and plays once
     prog = 0; playing = !!s.rule;
     if (s.layers) { skinMode = s.layers.skin; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
-  } else { playing = false; prog = 0; }
+  } else { playing = false; prog = 0; if (sc === 'walk') { skinMode = 0; boneOn = false; orgOn = true; } }   // Walking always starts with a solid pig
   syncLayers();
   extra();
   applyPath();
-  playClip(s.clip || S.clip, sc === 'walk' ? speed : 1);
+  playClip(sc === 'walk' ? walkClip() : (s.clip || S.clip), sc === 'walk' ? speed : 1);
   retarget(); focus();
   $('ibody').scrollTop = 0; $('info').scrollTop = 0;
 }
@@ -686,6 +879,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6), s = stepOf();
   mixer.update(dt);
+  updateWeather(dt); const walkNow = sc === 'walk';
   if (playing && sc === 'path') {                          // animated lesion: 0 -> 1 over ~4.5 s
     prog = Math.min(1, prog + dt / 4.5);
     if (prog >= 1) playing = false;
@@ -694,6 +888,7 @@ renderer.setAnimationLoop(() => {
   items.forEach((it) => {
     it.op += (it.top - it.op) * k; it.g += (it.gtop - it.g) * k;
     it.mesh.visible = !it.hide && it.op > 0.01;
+    const cs = walkNow && it.kind === 'skin' && it.op > 0.6; if (it.mesh.castShadow !== cs) it.mesh.castShadow = cs;
     const solid = it.op > 0.99;
     it.mats.forEach((b) => {
       const m = b.m;
