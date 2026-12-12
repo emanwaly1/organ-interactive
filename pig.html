@@ -341,15 +341,15 @@ const SCENARIOS = {
   eating: { tag: 'Eating', clip: 'Eating', steps: [
     { h: '1. Choose the ration', hi: null, ration: true,
       p: 'The pig lowers its head and eats from the ground. Pick the growth stage to see an example ration, or pick one feed to see it on its own. The pile in front of the pig changes with your choice.' },
-    { h: '2. Chewing', clip: 'Chewing', hi: ['Pig_Mouth', 'Skeleton_Mandible', 'Skeleton_Skull'], bolus: [0, 0.02],
+    { h: '2. Chewing', clip: 'Chewing', hi: ['Pig_Mouth', 'Skeleton_Mandible', 'Skeleton_Skull'], bolus: ['mouth', 'mouth'],
       p: 'The pig is an omnivore. The jaw grinds the food and saliva moistens it. Salivary amylase starts breaking down starch before the food is even swallowed.', stats: ['Mechanical digestion', 'Saliva'] },
-    { h: '3. Esophagus to stomach', hi: ['Organ_Stomach_Esophagus'], bolus: [0.02, 0.5],
+    { h: '3. Esophagus to stomach', hi: ['Organ_Stomach_Esophagus'], bolus: ['pharynx', 'stomach'],
       p: 'The swallowed bolus is pushed down the esophagus by waves of muscle contraction (peristalsis) and enters the stomach.', stats: ['Peristalsis'] },
-    { h: '4. Stomach digestion', clip: 'Idle', hi: ['Organ_Stomach_Esophagus'], bolus: [0.5, 0.5],
+    { h: '4. Stomach digestion', clip: 'Idle', hi: ['Organ_Stomach_Esophagus'], bolus: ['stomach', 'stomach'],
       p: 'The pig has a single simple stomach. Acid and pepsin begin protein digestion while the wall churns the contents into a thick liquid called chyme.', stats: ['Hydrochloric acid', 'Pepsin'] },
-    { h: '5. Liver, pancreas, small intestine', clip: 'Idle', hi: ['Organ_Small_Intestine', 'Organ_Liver', 'Organ_Pancreas'], bolus: [0.5, 0.8],
+    { h: '5. Liver, pancreas, small intestine', clip: 'Idle', hi: ['Organ_Small_Intestine', 'Organ_Liver', 'Organ_Pancreas'], bolus: ['stomach', 'siEnd'],
       p: 'Bile from the liver and gallbladder (fat digestion) and enzymes from the pancreas (protein, starch, fat) meet the chyme. Most nutrients are absorbed through the wall of the small intestine.', stats: ['Bile', 'Pancreatic enzymes', 'Absorption'] },
-    { h: '6. Large intestine', clip: 'Idle', hi: ['Organ_Large_Intestine'], bolus: [0.8, 1],
+    { h: '6. Large intestine', clip: 'Idle', hi: ['Organ_Large_Intestine'], bolus: ['siEnd', 'end'],
       p: 'Water is absorbed and gut bacteria ferment fiber the pig could not digest itself. What remains is formed into feces.', stats: ['Water absorption', 'Fermentation'] } ] },
   walk: { tag: 'Walking', clip: 'Walking', steps: [
     { h: 'Walking farm pigs: good or harmful?', hi: null, walk: true,
@@ -420,6 +420,76 @@ const meshItem = new Map(items.map((i) => [i.mesh, i]));
 const find = (p) => items.find((i) => i.name.startsWith(p) && !i.key.endsWith('_Affected'));
 const homeBox = new THREE.Box3().setFromObject(model);
 const groundY = homeBox.min.y;
+/* ---------- food path: built from the real organ meshes, and re-measured every frame so it follows the skeleton ---------- */
+function buildFoodPath() {
+  model.updateMatrixWorld(true);                                              // the model is still in its rest pose here
+  const V = new THREE.Vector3(), part = (it, idx) => ({ mesh: it.mesh, idx });
+  const world = (mesh, i, out) => mesh.getVertexPosition(i, out).applyMatrix4(mesh.matrixWorld);
+  const allOf = (its) => its.map((it) => { const n = it.mesh.geometry.attributes.position.count, a = []; for (let i = 0; i < n; i++) a.push(i); return { it, a }; });
+  const pick = (idxs, max) => { const st = Math.max(1, Math.ceil(idxs.length / max)), o = []; for (let i = 0; i < idxs.length; i += st) o.push(idxs[i]); return Int32Array.from(o); };
+  const stm = items.find((i) => i.name === 'Organ_Stomach_Esophagus'), si = items.filter((i) => i.name === 'Organ_Small_Intestine'),
+    li = items.filter((i) => i.name === 'Organ_Large_Intestine'), mo = items.filter((i) => i.name.startsWith('Pig_Mouth'));
+  if (!stm || !si.length || !li.length || !mo.length) return null;
+  const rest = (it) => { const m = it.mesh, n = m.geometry.attributes.position.count, P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { world(m, i, V); P[3 * i] = V.x; P[3 * i + 1] = V.y; P[3 * i + 2] = V.z; } return P; };
+  const mk = (parts, P) => ({ parts, rad: P });                               // a waypoint = a bunch of mesh vertices; its position is their centre
+  const wps = [], LM = {};
+  const cen = (P, idxs) => { const c = new THREE.Vector3(); idxs.forEach((i) => c.add(V.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]))); return c.divideScalar(idxs.length || 1); };
+  const rms = (P, idxs, c) => { let s = 0; idxs.forEach((i) => { s += V.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).distanceToSquared(c); }); return Math.sqrt(s / (idxs.length || 1)); };
+
+  /* 1) mouth: the centre of the mouth meshes */
+  const mouthParts = []; let mp = [];
+  mo.forEach((it) => { const P = rest(it), n = P.length / 3, all = Array.from({ length: n }, (_, i) => i), idx = pick(all, 20); mouthParts.push(part(it, idx)); });
+  wps.push({ parts: mouthParts, r: 0.012 }); LM.mouth = 0;
+  wps.push({ derived: true, a: 0, b: 2, f: 0.6, r: 0.008 }); LM.pharynx = 1;     // throat: between the mouth and the top of the esophagus
+
+  /* 2) esophagus: slices of the esophagus tube, from the throat down to the stomach */
+  const P = rest(stm), n = P.length / 3, C = new THREE.Vector3(); for (let i = 0; i < n; i++) C.add(V.set(P[3 * i], P[3 * i + 1], P[3 * i + 2])); C.divideScalar(n);
+  let tip = null, far = -1; for (let i = 0; i < n; i++) { V.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]); const d = V.distanceToSquared(C); if (d > far) { far = d; tip = V.clone(); } }
+  const ax = tip.clone().sub(C).normalize(), BW = 0.035, bins = new Map();
+  for (let i = 0; i < n; i++) { V.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]); const s = tip.clone().sub(V).dot(ax), b = Math.max(0, Math.floor(s / BW)); if (!bins.has(b)) bins.set(b, []); bins.get(b).push(i); }
+  const keys = Array.from(bins.keys()).sort((x, y) => x - y); let stomachFrom = keys[keys.length - 1] + 1;
+  for (const k of keys) { const ids = bins.get(k), c = cen(P, ids); if (ids.length > 5 && rms(P, ids, c) > 0.03) { stomachFrom = k; break; } }
+  keys.forEach((k) => { if (k >= stomachFrom) return; const ids = bins.get(k); if (ids.length < 3) return; const c = cen(P, ids);
+    wps.push({ parts: [part(stm, pick(ids, 16))], r: Math.max(0.004, 0.7 * rms(P, ids, c)) }); });
+  /* 3) stomach: the middle of the stomach sac */
+  const sIds = []; keys.forEach((k) => { if (k >= stomachFrom) bins.get(k).forEach((i) => sIds.push(i)); });
+  const sC = cen(P, sIds); wps.push({ parts: [part(stm, pick(sIds, 40))], r: 0.02 }); LM.stomach = wps.length - 1;
+
+  /* 4) intestines: a few chambers inside each organ, visited from the stomach side outwards */
+  const kmeans = (its, K) => { const pts = [], own = []; its.forEach((it) => { const Q = rest(it); for (let i = 0; i < Q.length / 3; i += 2) { pts.push(new THREE.Vector3(Q[3 * i], Q[3 * i + 1], Q[3 * i + 2])); own.push([it, i]); } });
+    const cs = []; for (let k = 0; k < K; k++) cs.push(pts[Math.floor((k + 0.5) * pts.length / K)].clone()); const lab = new Int32Array(pts.length);
+    for (let it = 0; it < 10; it++) { const sum = cs.map(() => new THREE.Vector3()), cnt = cs.map(() => 0);
+      pts.forEach((p, i) => { let bk = 0, bd = 1e9; cs.forEach((c, k) => { const d = p.distanceToSquared(c); if (d < bd) { bd = d; bk = k; } }); lab[i] = bk; sum[bk].add(p); cnt[bk]++; });
+      cs.forEach((c, k) => { if (cnt[k]) c.copy(sum[k]).divideScalar(cnt[k]); }); }
+    return cs.map((c, k) => { const mem = []; let s = 0; pts.forEach((p, i) => { if (lab[i] === k) { mem.push(own[i]); s += p.distanceToSquared(c); } });
+      return { c, mem, r: Math.sqrt(s / (mem.length || 1)) }; }).filter((g) => g.mem.length > 5); };
+  const ordered = (groups, from) => { const out = [], left = groups.slice(); let cur = from.clone();
+    while (left.length) { let bi = 0, bd = 1e9; left.forEach((g, i) => { const d = g.c.distanceToSquared(cur); if (d < bd) { bd = d; bi = i; } }); const g = left.splice(bi, 1)[0]; out.push(g); cur = g.c; } return out; };
+  const addGroups = (gs) => gs.forEach((g) => { const byMesh = new Map(); g.mem.forEach(([it, i]) => { if (!byMesh.has(it)) byMesh.set(it, []); byMesh.get(it).push(i); });
+    wps.push({ parts: Array.from(byMesh, ([it, ids]) => part(it, pick(ids, 30))), r: Math.min(0.016, Math.max(0.008, 0.45 * g.r)) }); });
+  const siG = ordered(kmeans(si, 4), sC); addGroups(siG); LM.siEnd = wps.length - 1;
+  const liG = ordered(kmeans(li, 5), siG[siG.length - 1].c); addGroups(liG);
+  { const lowest = []; let mn = 1e9; li.forEach((it) => { const Q = rest(it); for (let i = 0; i < Q.length / 3; i++) mn = Math.min(mn, Q[3 * i]); });          // rectum: the most caudal end of the colon
+    li.forEach((it) => { const Q = rest(it), ids = []; for (let i = 0; i < Q.length / 3; i++) if (Q[3 * i] < mn + 0.025) ids.push(i); if (ids.length) lowest.push(part(it, pick(ids, 12))); });
+    if (lowest.length) wps.push({ parts: lowest, r: 0.01 }); }
+  const N = wps.length; LM.end = N - 1;
+  Object.keys(LM).forEach((k) => { LM[k] = LM[k] / (N - 1); });
+  const pts = wps.map(() => new THREE.Vector3()), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const tmp = new THREE.Vector3();
+  const update = () => {                                                       // re-measure every waypoint from the animated meshes
+    model.updateMatrixWorld(true);
+    wps.forEach((w, i) => { if (w.derived) return; pts[i].set(0, 0, 0); let c = 0;
+      w.parts.forEach((p) => { const m = p.mesh; for (let k = 0; k < p.idx.length; k++) { world(m, p.idx[k], tmp); pts[i].add(tmp); c++; } }); pts[i].divideScalar(c); });
+    wps.forEach((w, i) => { if (w.derived) pts[i].lerpVectors(pts[w.a], pts[w.b], w.f); });
+  };
+  update();
+  const radiusAt = (u) => { const f = Math.min(N - 1, Math.max(0, u * (N - 1))), i = Math.floor(f), j = Math.min(N - 1, i + 1); return wps[i].r + (wps[j].r - wps[i].r) * (f - i); };
+  return { curve, pts, update, LM, N, radiusAt, wps };
+}
+
+let FOOD = null;
+try { FOOD = buildFoodPath(); } catch (e) { console.warn('Could not build the food path', e); }
 loadingEl.style.display = 'none';
 
 /* ---------- clips ---------- */
@@ -489,19 +559,31 @@ function buildPile() {
 }
 buildPile();
 
-/* ---------- food path for the bolus (inside view only) ---------- */
-let path = null;
-{
-  const ctr = (p) => { const it = find(p); return it ? new THREE.Box3().setFromObject(it.node).getCenter(new THREE.Vector3()) : null; };
-  const mouth = ctr('Pig_Mouth_Lower'), st = find('Organ_Stomach'), si = ctr('Organ_Small'), li = ctr('Organ_Large');
-  if (mouth && st && si && li) {
-    const sb = new THREE.Box3().setFromObject(st.node), sc = sb.getCenter(new THREE.Vector3());
-    const eso = sc.clone(); eso.x = head > 0 ? sb.max.x : sb.min.x;
-    path = new THREE.CatmullRomCurve3([mouth, mouth.clone().lerp(eso, 0.5), eso, sc, si, li]);
-  }
+/* ---------- the food bolus: a glowing ball that travels through the real esophagus and organs ---------- */
+const path = FOOD;
+const bolusTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,230,170,1)'); r.addColorStop(0.35, 'rgba(255,160,60,.55)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const bolusCore = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, depthTest: false, fog: false }));
+const bolusGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: bolusTex, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+bolusCore.renderOrder = 10; bolusGlow.renderOrder = 11;
+const bolus = new THREE.Group(); bolus.add(bolusCore, bolusGlow); bolus.visible = false; scene.add(bolus);
+const bTmp = new THREE.Vector3(), bTan = new THREE.Vector3();
+function updateBolus(t, s) {
+  if (!path || !s.bolus || skinMode === 0) { bolus.visible = false; return; }
+  path.update();                                                              // re-measure the organs: they move with the skeleton
+  const L = path.LM, [a, b] = s.bolus.map((k) => (typeof k === 'string' ? L[k] : k));
+  const cyc = (t * 0.3) % 1, moving = b > a, u = moving ? a + (b - a) * cyc : a;
+  const fade = moving ? Math.min(1, cyc * 8, (1 - cyc) * 8) : 1;               // fades in and out at the ends of its trip
+  const r = Math.max(0.004, path.radiusAt(u)) * (1 + 0.12 * Math.sin(t * 8)) * (0.35 + 0.65 * fade);
+  path.curve.getPoint(u, bolus.position);
+  if (!moving) { const q = Math.max(0.004, path.radiusAt(u)) * (u < L.pharynx ? 0.5 : 0.6);   // stays put: gentle churning inside the mouth or stomach
+    bolus.position.add(bTmp.set(Math.cos(t * (u < L.pharynx ? 9 : 3)) * q, Math.sin(t * 2.3) * q * 0.7, Math.sin(t * 3.7) * q)); }
+  const eso = moving && u > L.pharynx && u < L.stomach;                        // squeezed and stretched by peristalsis in the esophagus
+  path.curve.getTangent(Math.min(0.999, u), bTan); bolus.lookAt(bTmp.copy(bolus.position).add(bTan));
+  bolusCore.scale.set(r, r, r * (eso ? 1.9 : 1)); bolusGlow.scale.setScalar(r * 5 * (1 + 0.15 * Math.sin(t * 6)));
+  bolusGlow.material.opacity = 0.9 * fade; bolusCore.material.opacity = fade; bolus.visible = true;
 }
-const bolus = new THREE.Mesh(new THREE.SphereGeometry(0.018, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false }));
-bolus.renderOrder = 10; bolus.visible = false; scene.add(bolus);
 
 /* ---------- procedural clips: panting, shivering (additive) and a lame walk built from the normal Walking clip ---------- */
 const D2R = Math.PI / 180, ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
@@ -899,11 +981,7 @@ renderer.setAnimationLoop(() => {
   pile.visible = sc === 'eating';
   if (sc === 'walk') gTex.offset.x += head * GROUND_SPEED * speed * dt;
   scene.background.lerp(bgTarget, 0.05);
-  if (path && s.bolus && skinMode > 0) {
-    const [a, b] = s.bolus;
-    bolus.position.copy(path.getPoint(a + (b - a) * ((t * 0.3) % 1)));
-    bolus.scale.setScalar(1 + 0.15 * Math.sin(t * 8)); bolus.visible = true;
-  } else bolus.visible = false;
+  updateBolus(t, s);
   if (fly) {
     const dist = fly.dist * (camera.aspect < 1 ? 1.6 : 1);
     const d = new THREE.Vector3(...(fly.dir || DIR)).normalize().multiplyScalar(dist);
