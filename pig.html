@@ -207,6 +207,31 @@ body:not(.gameon) #ptoast{display:none!important}
 .gameon.herd #pherd{display:none}
 .gameon.herd.showherd #pherd{display:block}
 #phH{display:none}.herd #phH{display:inline-block}
+/* phones */
+html,body{overscroll-behavior:none}
+.gameon,.gameon button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gameon #gmsg,.gameon #pherd{touch-action:pan-y}
+#top{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){
+  .gameon #top{display:none}
+  .gameon #playhud{top:calc(8px + env(safe-area-inset-top));gap:8px;font-size:.72rem;padding:5px 10px;max-width:calc(100% - 12px)}
+  .gameon #playhud b{font-size:.95rem}
+  .gameon #playhud button{min-width:40px;min-height:40px;padding:4px}
+  .gameon #pmeters{top:calc(66px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));width:118px;padding:6px 8px;font-size:.68rem}
+  .gameon #pmeters .pm-h span,.gameon #pmeters .pm-t,.gameon #pmeters .pm-r span,.gameon #pmStage{display:none}
+  .gameon #pmeters .pm-r{grid-template-columns:12px 1fr;margin:3px 0}
+  .gameon #pherd{top:calc(66px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+  .gameon #ptoast{top:calc(66px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));left:auto;transform:none;max-width:calc(100% - 150px)}
+  .gameon #pad{padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+  .gameon #pad button{width:74px;height:74px}
+  .gameon #pushBtn{width:74px;height:74px;padding:0;border-radius:50%;font-size:.75rem;right:calc(12px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom))}
+}
+@media (pointer:coarse) and (max-height:500px){
+  .gameon #pad button,.gameon #pushBtn{width:62px;height:62px}
+  .gameon #pushBtn{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .gameon #pherd{max-height:calc(100% - 160px);overflow:auto}
+}
+@media (max-width:560px){.gameon #playhud{left:6px;right:6px;transform:none;max-width:none;justify-content:center;gap:6px}.gameon #playhud .hi:nth-child(2),.gameon #playhud .hi:nth-child(5){display:none}}
 </style>
 </head>
 <body>
@@ -217,7 +242,7 @@ body:not(.gameon) #ptoast{display:none!important}
 <div id="pmeters" class="card"><div class="pm-h"><span>Pig status</span><b id="pmW">15 kg</b></div><div class="pm-stage" id="pmStage">Weaner</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/></svg><span>Health</span><div class="bar"><i id="mbH"></i></div></div><div class="pm-t">Nutrition</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Energy</span><div class="bar"><i id="mbE"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg><span>Protein</span><div class="bar"><i id="mbP"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14ZM5 19l8-8"/></svg><span>Fibre</span><div class="bar"><i id="mbF"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="m6 4-3 6 9 10 9-10-3-6zM3 10h18M9 4l3 6 3-6"/></svg><span>Vit &amp; min</span><div class="bar"><i id="mbM"></i></div></div><div id="pmChips"></div><div id="pmAlert"></div></div>
 <div id="ptoast" class="card"></div>
 <div id="pherd" class="card"><div class="pm-h"><span>Herd weights (kg)</span><b id="phCv">0%</b></div><div class="pm-stage">Weight spread, lower = more even</div><div id="phRows"></div></div>
-<button id="pushBtn" aria-label="Push the pig away">🐽 Push (E)</button>
+<button id="pushBtn" aria-label="Push the pig away">🐽 Push</button>
 <div id="pops"></div>
 <div id="gmsg" class="card"></div>
 <div id="speedfx"></div>
@@ -579,7 +604,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG.cool);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.5 : 2));      // lighter on phones
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 box.appendChild(renderer.domElement);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -1812,7 +1837,7 @@ function updatePlay(dt) {
   /* the pig runs faster and the screen shows it */
   const clip = P.speed > 0.3 ? 'Walking' : 'Idle';
   playClip(clip, clip === 'Walking' ? Math.min(5.5, 1.8 + (P.speed - 3) * 0.5) : 1, 0.2);
-  const tf = 46 + 12 * Math.min(1, P.boost) + Math.max(0, P.speed - 3.5) * 0.7; camera.fov += (tf - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix();
+  const tf = 46 + 12 * Math.min(1, P.boost) + Math.max(0, P.speed - 3.5) * 0.7; camera.fov += (tf + Math.max(0, 1 - camera.aspect) * 24 - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix();
   $('speedfx').style.opacity = live ? Math.min(0.8, 0.5 * Math.min(1, P.boost) + Math.max(0, P.speed - 6) * 0.06).toFixed(3) : 0;
   chase(false, dt); P.uiT += dt; if (P.uiT > 0.1) { P.uiT = 0; hud(false); }
 }
