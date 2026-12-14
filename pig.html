@@ -177,10 +177,12 @@ body:not(.gameon) #ptoast{display:none!important}
 .reps{margin-top:10px;text-align:left}.rep{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;margin:6px 0;font-size:.82rem;font-weight:600}.rep small{grid-column:1/4;color:var(--muted);font-weight:500;font-size:.72rem;margin-top:-4px}.rep b{text-align:right}
 
 /* stage 2: the herd */
+#pushBtn{position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:7;display:none;padding:14px 20px;font-size:1rem;background:#e0245e;border-color:#fff;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gameon.herd #pushBtn{display:block}
 .hr .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;border:1px solid #0004}
 #pherd{position:absolute;right:12px;top:118px;width:210px;z-index:4;display:none;padding:10px 12px;font-size:.72rem}
 .gameon.herd #pherd{display:block}
-.herd #ptoast{top:auto;bottom:100px;right:50%;transform:translateX(50%);width:min(430px,calc(100% - 24px))}
+.herd #ptoast{top:auto;bottom:160px;right:50%;transform:translateX(50%);width:min(430px,calc(100% - 24px))}
 .hr{display:grid;grid-template-columns:68px 1fr 30px;gap:6px;align-items:center;margin:3px 0;font-weight:600}.hr b{text-align:right;font-variant-numeric:tabular-nums}.hr.me span{color:var(--c2)}
 @media (max-width:820px){#pherd{top:112px;width:140px;padding:7px 8px}.hr{grid-template-columns:42px 1fr 24px;gap:4px}}
 @media (max-width:1100px){#brand{display:none}}
@@ -208,6 +210,7 @@ body:not(.gameon) #ptoast{display:none!important}
 <div id="pmeters" class="card"><div class="pm-h"><span>Pig status</span><b id="pmW">15 kg</b></div><div class="pm-stage" id="pmStage">Weaner</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/></svg><span>Health</span><div class="bar"><i id="mbH"></i></div></div><div class="pm-t">Nutrition</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Energy</span><div class="bar"><i id="mbE"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg><span>Protein</span><div class="bar"><i id="mbP"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14ZM5 19l8-8"/></svg><span>Fibre</span><div class="bar"><i id="mbF"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="m6 4-3 6 9 10 9-10-3-6zM3 10h18M9 4l3 6 3-6"/></svg><span>Vit &amp; min</span><div class="bar"><i id="mbM"></i></div></div><div id="pmChips"></div><div id="pmAlert"></div></div>
 <div id="ptoast" class="card"></div>
 <div id="pherd" class="card"><div class="pm-h"><span>Herd weights (kg)</span><b id="phCv">0%</b></div><div class="pm-stage">Weight spread, lower = more even</div><div id="phRows"></div></div>
+<button id="pushBtn" aria-label="Push the pig away">🐽 Push (E)</button>
 <div id="pops"></div>
 <div id="gmsg" class="card"></div>
 <div id="speedfx"></div>
@@ -1736,8 +1739,20 @@ function playLeave() {
   document.body.classList.remove('gameon'); $('gmsg').style.display = 'none'; $('ptoast').style.display = 'none'; PLAY.st = 'ready'; sunFocus.copy(wc); ground.position.x = 0; gTex.offset.x = 0;
   camera.fov = 45; camera.updateProjectionMatrix(); $('speedfx').style.opacity = 0;
 }
+function herdPush() {                                  // the player shoves close pen mates out of the way
+  const H = HERD, P = PLAY; if (!H.on || H.pcd > 0) return;
+  const near = H.pigs.filter((p) => p.st !== 'lie' && p.x - P.x > -0.8 && p.x - P.x < 3.5 && Math.abs(p.z - P.z) < 1.2);
+  if (!near.length) { popText('No pig close', '#6b7a76'); return; }
+  near.forEach((p) => {
+    let dir = p.z > P.z + 0.05 ? 1 : p.z < P.z - 0.05 ? -1 : P.z > 0 ? -1 : 1;
+    if (Math.abs(p.z + dir * 0.8) > 1.95) dir = -dir;                  // no room by the wall: shove to the other side
+    p.shoveZ = clamp(P.z + dir * 1.5, -1.9, 1.9); p.shove = p.flinch = 1.3; p.tgt = null;
+  });
+  H.pcd = 2.5; SFX.squeak(); popText('Push!', '#e0245e');
+}
 function act(a) {
   if (sc !== 'play' || PLAY.st !== 'live') return;
+  if (a === 'push') { herdPush(); return; }
   if (a === 'left') PLAY.lane = Math.max(0, PLAY.lane - 1); else if (a === 'right') PLAY.lane = Math.min(2, PLAY.lane + 1);
   else if (a === 'jump' && PLAY.y <= 0.02 && PLAY.stumble <= 0) { PLAY.vy = 6.2; beep(300, 520, 0.12, 'sine', 0.035); }
 }
@@ -1804,11 +1819,13 @@ function playUI() {
 const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump' };
 window.addEventListener('keydown', (e) => {
   if (sc !== 'play') return;
-  const k = KEYMAP[e.key];
+  const k = e.code === 'KeyE' ? 'push' : KEYMAP[e.key];
   if (k) { e.preventDefault(); if (!e.repeat) act(k); } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (PLAY.st === 'live') pauseGame(); else resumeGame(); }
 });
 window.addEventListener('blur', () => { if (sc === 'play') pauseGame(); });
 document.querySelectorAll('#pad button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); act(b.dataset.k); setTimeout(() => b.classList.remove('on'), 120); }));
+$('pushBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); act('push'); });
+$('pushBtn').addEventListener('click', (e) => { if (e.detail === 0) act('push'); });
 let swipe = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { swipe = { x: e.clientX, y: e.clientY }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
@@ -1918,7 +1935,7 @@ function herdUpdate(dt, live) {
   const H = HERD, P = PLAY; if (!H.on) return;
   const vc = Math.max(2.4, P.base * 0.92), S = H.stats;
   if (live) {
-    H.t += dt; H.cd = Math.max(0, H.cd - dt);
+    H.t += dt; H.cd = Math.max(0, H.cd - dt); H.pcd = Math.max(0, H.pcd - dt); $('pushBtn').style.opacity = H.pcd > 0 ? 0.45 : 1;
     /* a big food starts a rush: every hungry pig nearby runs for it */
     P.items.forEach((it) => { if (it.bad || it.rushed || it.gone || FOODS[it.key].pts < 12) return;
       const near = H.pigs.filter((p) => p.st !== 'lie' && p.hunger > 0.3 && it.x - p.x > 0.5 && it.x - p.x < 12);
@@ -1945,7 +1962,7 @@ function herdUpdate(dt, live) {
   }
   /* each pig */
   H.pigs.forEach((p) => {
-    p.flinch = Math.max(0, p.flinch - dt); p.eatT = Math.max(0, p.eatT - dt); p.rush = Math.max(0, p.rush - dt); p.bcd = Math.max(0, p.bcd - dt);
+    p.flinch = Math.max(0, p.flinch - dt); p.eatT = Math.max(0, p.eatT - dt); p.rush = Math.max(0, p.rush - dt); p.bcd = Math.max(0, p.bcd - dt); p.shove = Math.max(0, (p.shove || 0) - dt);
     if (live) {
       p.hunger = Math.min(1, p.hunger + 0.055 * dt);
       if (p.hunger > 0.8) p.cond = Math.max(10, p.cond - 1.2 * dt); else if (p.hunger < 0.5) p.cond = Math.min(100, p.cond + 0.6 * dt);
@@ -1959,7 +1976,7 @@ function herdUpdate(dt, live) {
         if (p.eatT > 0) want = vc * 0.55; if (p.flinch > 0) want = vc * 0.3;
         if (p.x < P.x - 4) want = Math.max(want, vc + 3.2); if (p.x > P.x + 11 && p !== H.lead) want = Math.min(want, vc * 0.8);
         want = clamp(want, 0.5, 13); p.vx += (want - p.vx) * Math.min(1, dt * 3.5); p.x += p.vx * dt;
-        const tz = p.tgt ? p.tgt.z : LANES[p.i % 3] * 1.3, dz = tz - p.z, step = 2.4 * dt * p.pr.spd, mv = Math.sign(dz) * Math.min(Math.abs(dz), step); p.z += mv; p.yaw += (clamp(-mv / Math.max(dt, 1e-4) * 0.2, -0.4, 0.4) - p.yaw) * Math.min(1, dt * 8);
+        const tz = p.shove > 0 ? p.shoveZ : p.tgt ? p.tgt.z : LANES[p.i % 3] * 1.3, dz = tz - p.z, step = (p.shove > 0 ? 5 : 2.4 * p.pr.spd) * dt, mv = Math.sign(dz) * Math.min(Math.abs(dz), step); p.z += mv; p.yaw += (clamp(-mv / Math.max(dt, 1e-4) * 0.2, -0.4, 0.4) - p.yaw) * Math.min(1, dt * 8);
       }
     }
   });
@@ -1997,13 +2014,13 @@ function herdHud(force) {
 }
 function herdIntro() {
   return '<h2>Stage 2: The herd</h2><div class="mini">Group housing · ' + HERD.rules.pigs + ' pen mates</div>' +
-    '<p>Your pig now shares the feed with a group. Each pen mate has its own hunger and personality: bold, dominant, shy or small. <b>The first pig to reach a food item takes it.</b> A big feed such as the vitamin mix starts a rush.</p>' +
+    '<p>Your pig now shares the feed with a group. Each pen mate has its own hunger and personality: bold, dominant, shy or small. <b>The first pig to reach a food item takes it.</b> Press <b>E</b> or the <b>Push</b> button to shove a close pig out of your way. A big feed such as the vitamin mix starts a rush.</p>' +
     '<p>You can grab everything for a higher score, or leave food behind for the smaller pigs. Both are valid choices, and the report shows what each one does to the weight of the whole group.</p>' +
     '<p>The panel on the right shows every pig\'s weight and how much the weights differ (the spread). A pig that lies down and does not eat may be ill: run through its lane to check it.</p>' +
     '<div class="btns"><button class="on" data-a="pherdgo">Start Stage 2</button></div>';
 }
 function beginHerd() {
-  const P = PLAY, H = HERD; H.on = true; H.done = false; H.t = 0; H.stats = herdStats(); H.ill = null; H.lead = null; H.illAt = 30 + Math.random() * 12; H.cd = 5; H.sig = ''; H.bt = 0.5; H.endScore = 0; P.base = Math.min(P.base, HERD_VMAX);
+  const P = PLAY, H = HERD; H.on = true; H.done = false; H.t = 0; H.stats = herdStats(); H.ill = null; H.lead = null; H.illAt = 30 + Math.random() * 12; H.cd = 5; H.pcd = 0; $('pushBtn').style.opacity = 1; H.sig = ''; H.bt = 0.5; H.endScore = 0; P.base = Math.min(P.base, HERD_VMAX);
   herdSpawn(); H.on = true; clearItems(); P.streak = { lane: 0, left: 0 }; P.nextRow = P.x + 9; fillRows(); H.stats.cv0 = herdCV();
   document.body.classList.add('herd'); $('gmsg').style.display = 'none'; P.st = 'live'; P.combo = 1; P.last = null; herdHud(true); musicStart();
   toast('Stage 2: the herd', 'Pen mates share the feed. First to reach a food item takes it.', 6000);
