@@ -1689,7 +1689,7 @@ function reportCard() {
 /* ---------- game flow ---------- */
 function resetRun() {
   herdClear(); const d = DIFF[PLAY.diff];
-  Object.assign(PLAY, { x: 0, lane: 1, z: 0, y: 0, vy: 0, base: d.v0, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, shake: 0, health: 100, nut: { e: 60, p: 60, f: 60, m: 60 }, weight: W0, stumble: 0, invuln: 0, nextMs: 100, stage1Done: false, eats: 0, glowHold: 0, lastHarm: null, stats: newStats() });
+  Object.assign(PLAY, { x: 0, lane: 1, z: 0, y: 0, vy: 0, launch: 0, base: d.v0, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, shake: 0, health: 100, nut: { e: 60, p: 60, f: 60, m: 60 }, weight: W0, stumble: 0, invuln: 0, nextMs: 100, stage1Done: false, eats: 0, glowHold: 0, lastHarm: null, stats: newStats() });
   PLAY.sym = { appetite: 0, thirst: 0, tremor: 0, fever: 0, weak: 0 }; PLAY.scale = Math.cbrt(W0 / 100); playGlow = 0; playFlush = 0; placeTrack(); resetItems(); $('ptoast').style.display = 'none';
 }
 function startGame() { resetRun(); PLAY.st = 'live'; document.body.classList.add('gameon'); $('gmsg').style.display = 'none'; hud(true); chase(true, 0.016); audio(); beep(440, 880, 0.12); beep(660, 1320, 0.16, 'sine', 0.08, 0.12); musicStart(); }
@@ -1720,6 +1720,10 @@ function eatItem(it) {
   P.boost = Math.min(1.4, P.boost + (0.35 + f.pts * 0.05) * (P.sym.tremor > 0 ? 0.5 : 1));       // ...and a bigger food gives a bigger surge
   glowCol.set(TIER[t].col); playGlow = 0.85; burst(it.x, it.z, TIER[t].col, 0.9 + 0.35 * t);
   popup(it, pts, P.combo); chime(f.pts, P.combo); if (P.eats % 3 === 0) SFX.grunt(); try { navigator.vibrate && navigator.vibrate(8 + 8 * t); } catch (e) { /* no vibration */ }
+  if (HERD.on && it.key === 'maize') {                 // the highest-energy food launches the player forward and up
+    P.vy = 8.5; P.launch = 1.5; P.boost = 1.4; P.invuln = Math.max(P.invuln, 1.8); P.shake = 0.3;
+    popText('⚡ Energy launch!', '#e8a200'); beep(260, 1040, 0.35, 'triangle', 0.07);
+  }
   dropItem(it);
   if (P.score >= P.nextMs) milestone();
 }
@@ -1781,7 +1785,7 @@ function updatePlay(dt) {
     /* speed */
     P.base = Math.min(HERD.on ? HERD_VMAX : d.vmax, P.base + d.ramp * dt); P.boost = Math.max(0, P.boost - dt / 1.2);
     let mult = 1; if (P.stumble > 0) mult *= 0.25 + 0.75 * (1 - P.stumble / P.stumbleMax); if (S.fever > 0) mult *= 0.9; if (S.weak > 0) mult *= 0.8; if (S.thirst > 0) mult *= 0.95; if (P.nut.e < 20) mult *= 0.9;
-    P.speed = P.base * (1 + 0.3 * Math.min(1.4, P.boost)) * mult; P.x += P.speed * dt;
+    P.launch = Math.max(0, (P.launch || 0) - dt); P.speed = P.base * (1 + 0.3 * Math.min(1.4, P.boost)) * mult * (P.launch > 0 ? 1.8 : 1); P.x += P.speed * dt;
     if (P.y > 0 || P.vy > 0) { P.vy -= 15 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
   } else P.speed = 0;
   /* growth: the pig's size follows its weight; the body looks duller when the health is low */
@@ -2029,7 +2033,7 @@ function herdIntro() {
     '<div class="btns"><button class="on" data-a="pherdgo">Start Stage 2</button></div>';
 }
 function beginHerd() {
-  const P = PLAY, H = HERD; H.on = true; H.done = false; H.t = 0; H.stats = herdStats(); H.ill = null; H.lead = null; H.illAt = 30 + Math.random() * 12; H.cd = 5; H.pcd = 0; $('pushBtn').style.opacity = 1; H.sig = ''; H.bt = 0.5; H.endScore = 0; P.base = Math.min(P.base, HERD_VMAX);
+  const P = PLAY, H = HERD; H.on = true; H.done = false; H.t = 0; H.stats = herdStats(); H.ill = null; H.lead = null; H.illAt = 30 + Math.random() * 12; P.launch = 0; H.cd = 5; H.pcd = 0; $('pushBtn').style.opacity = 1; H.sig = ''; H.bt = 0.5; H.endScore = 0; P.base = Math.min(P.base, HERD_VMAX);
   herdSpawn(); H.on = true; clearItems(); P.streak = { lane: 0, left: 0 }; P.nextRow = P.x + 9; fillRows(); H.stats.cv0 = herdCV();
   document.body.classList.add('herd'); $('gmsg').style.display = 'none'; P.st = 'live'; P.combo = 1; P.last = null; herdHud(true); musicStart();
   toast('Stage 2: the herd', 'Pen mates share the feed. First to reach a food item takes it.', 6000);
