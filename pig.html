@@ -200,13 +200,20 @@ body:not(.gameon) #ptoast{display:none!important}
   #layers.open{display:block}
   #legend,#axis{display:none}
 }
+/* during play: messages are a small strip at the top, the herd table opens only on request */
+.gameon #ptoast{top:112px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:min(340px,calc(100% - 16px));padding:4px 12px;border-radius:999px;font-size:.74rem;text-align:center;pointer-events:none}
+.gameon #ptoast b{margin:0}
+@media (max-width:820px){.gameon #ptoast{left:auto;right:8px;transform:none;max-width:calc(100% - 184px);border-radius:10px}}
+.gameon.herd #pherd{display:none}
+.gameon.herd.showherd #pherd{display:block}
+#phH{display:none}.herd #phH{display:inline-block}
 </style>
 </head>
 <body>
 <div id="viewer"></div>
 <div id="wxfx"><i id="fxHeat"></i><i id="fxSun"></i><i id="fxRain"></i><i id="fxGas"></i></div>
 <div id="wxhud" class="card"></div>
-<div id="playhud" class="card"><div class="hi"><small>Score</small><b id="phS">0</b></div><div class="hi"><small>Distance m</small><b id="phT">0</b></div><div class="hi"><small>Speed km/h</small><b id="phV">0</b></div><div class="hi"><small>Variety</small><b id="phC">x1</b></div><div class="hi"><small>Best</small><b id="phB">0</b></div><button id="phU" aria-label="Music">🎵</button><button id="phM" aria-label="Sound">🔊</button><button id="phP" aria-label="Pause">⏸</button></div>
+<div id="playhud" class="card"><div class="hi"><small>Score</small><b id="phS">0</b></div><div class="hi"><small>Distance m</small><b id="phT">0</b></div><div class="hi"><small>Speed km/h</small><b id="phV">0</b></div><div class="hi"><small>Variety</small><b id="phC">x1</b></div><div class="hi"><small>Best</small><b id="phB">0</b></div><button id="phH" aria-label="Show herd weights">📊</button><button id="phU" aria-label="Music">🎵</button><button id="phM" aria-label="Sound">🔊</button><button id="phP" aria-label="Pause">⏸</button></div>
 <div id="pmeters" class="card"><div class="pm-h"><span>Pig status</span><b id="pmW">15 kg</b></div><div class="pm-stage" id="pmStage">Weaner</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/></svg><span>Health</span><div class="bar"><i id="mbH"></i></div></div><div class="pm-t">Nutrition</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Energy</span><div class="bar"><i id="mbE"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg><span>Protein</span><div class="bar"><i id="mbP"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14ZM5 19l8-8"/></svg><span>Fibre</span><div class="bar"><i id="mbF"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="m6 4-3 6 9 10 9-10-3-6zM3 10h18M9 4l3 6 3-6"/></svg><span>Vit &amp; min</span><div class="bar"><i id="mbM"></i></div></div><div id="pmChips"></div><div id="pmAlert"></div></div>
 <div id="ptoast" class="card"></div>
 <div id="pherd" class="card"><div class="pm-h"><span>Herd weights (kg)</span><b id="phCv">0%</b></div><div class="pm-stage">Weight spread, lower = more even</div><div id="phRows"></div></div>
@@ -1656,7 +1663,8 @@ function hud(force) {
 }
 let toastT = 0;
 function toast(title, text, ms = 7000) {
-  $('ptoast').innerHTML = '<b>' + title + '</b><span>' + text + '</span>'; $('ptoast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { $('ptoast').style.display = 'none'; }, ms);
+  const ill = title === HERD_TXT.ill.t;                 // title only, so the view stays clear
+  $('ptoast').innerHTML = '<b>' + title + (ill ? ': run through its lane' : '') + '</b>'; $('ptoast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { $('ptoast').style.display = 'none'; }, Math.min(ms, ill ? 4000 : 2000));
 }
 function saveBest() { if (PLAY.score > (PLAY.best[PLAY.diff] || 0)) { PLAY.best[PLAY.diff] = PLAY.score; try { localStorage.setItem('pigPlayBest', JSON.stringify(PLAY.best)); } catch (e) { /* private mode */ } } }
 const iconSvg = (k, w = 30) => '<svg viewBox="0 0 40 30" width="' + w + '" height="' + Math.round(w * 0.75) + '" style="vertical-align:middle">' + svgOf(k) + '</svg>';
@@ -1834,6 +1842,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'right' : 'left'); else if (dy < -40) act('jump');
 });
 $('phP').addEventListener('click', pauseGame);
+$('phH').addEventListener('click', (e) => { document.body.classList.toggle('showherd'); e.currentTarget.blur(); });
 $('phM').addEventListener('click', () => { sndOn = !sndOn; hud(true); });
 $('phU').addEventListener('click', () => { musOn = !musOn; if (musOn) { if (PLAY.st === 'live') musicStart(); } else musicStop(); hud(true); });
 $('gmsg').addEventListener('click', (e) => {
@@ -2016,7 +2025,7 @@ function herdIntro() {
   return '<h2>Stage 2: The herd</h2><div class="mini">Group housing · ' + HERD.rules.pigs + ' pen mates</div>' +
     '<p>Your pig now shares the feed with a group. Each pen mate has its own hunger and personality: bold, dominant, shy or small. <b>The first pig to reach a food item takes it.</b> Press <b>E</b> or the <b>Push</b> button to shove a close pig out of your way. A big feed such as the vitamin mix starts a rush.</p>' +
     '<p>You can grab everything for a higher score, or leave food behind for the smaller pigs. Both are valid choices, and the report shows what each one does to the weight of the whole group.</p>' +
-    '<p>The panel on the right shows every pig\'s weight and how much the weights differ (the spread). A pig that lies down and does not eat may be ill: run through its lane to check it.</p>' +
+    '<p>Press <b>📊</b> to show every pig\'s weight and how much the weights differ (the spread). A pig that lies down and does not eat may be ill: run through its lane to check it.</p>' +
     '<div class="btns"><button class="on" data-a="pherdgo">Start Stage 2</button></div>';
 }
 function beginHerd() {
