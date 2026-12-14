@@ -1842,7 +1842,7 @@ const herdWeights = () => [PLAY.weight].concat(HERD.pigs.map((p) => p.w));
 function herdCV() { const w = herdWeights(), m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) * (b - m), 0) / w.length); return m ? sd / m : 0; }
 
 // one fixed skin colour per pen mate (the player keeps the natural pink)
-const HERD_COLS = ['#2f6bff', '#2fa83f', '#ffd000', '#8e44d6', '#ff6a00', '#00b8c4', '#4a4f57', '#f5f5f5'];
+const HERD_COLS = ['#f2e8da', '#45403e', '#b96a35', '#6b4432', '#99948f', '#d8b07a', '#843c24', '#b09a86'];
 function paintSkin(m, hex) {                 // turn the pink skin texture to grey, then colour it, so every colour stays clear
   m.color.set(hex);
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
