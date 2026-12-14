@@ -156,7 +156,24 @@ h3{margin-top:14px}
 .gameon #playhud{display:flex}
 @media (pointer:coarse),(max-width:820px){.gameon #pad{display:flex}}
 @media (max-width:820px){#playhud{gap:10px;font-size:.75rem;padding:6px 10px}}
-@media (max-width:560px){#playhud span:nth-child(5){display:none}}
+@media (max-width:560px){#playhud .hi:nth-child(5){display:none}}
+@media (max-width:820px){#pmeters{top:112px;width:158px;padding:8px 9px}.pm-r{grid-template-columns:12px 54px 1fr}}
+
+/* status panel, cards and report */
+.hi{display:flex;flex-direction:column;align-items:center;line-height:1.1}.hi small{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#pmeters{position:absolute;left:12px;top:118px;width:210px;z-index:4;display:none;padding:10px 12px;font-size:.74rem}
+.gameon #pmeters{display:block}
+.pm-h{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.pm-h span{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.pm-h b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.pm-stage{color:var(--muted);font-size:.72rem;margin-bottom:6px}
+.pm-t{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 3px}
+.pm-r{display:grid;grid-template-columns:14px 68px 1fr;gap:6px;align-items:center;margin:4px 0;font-weight:600}
+.pm-r .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.bar{height:7px;background:#e1ebe7;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:6px;transition:width .15s,background .2s}
+#pmChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#pmChips span{background:#fbeede;color:#9a4a12;border-radius:6px;padding:2px 6px;font-size:.66rem;font-weight:700}
+#pmAlert{color:#c8561b;font-weight:700;margin-top:6px;font-size:.72rem}
+#ptoast{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;width:min(430px,calc(100% - 28px));padding:12px 14px;display:none;font-size:.82rem;line-height:1.45}
+#ptoast b{display:block;margin-bottom:2px;color:var(--c2)}
+.reps{margin-top:10px;text-align:left}.rep{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;margin:6px 0;font-size:.82rem;font-weight:600}.rep small{grid-column:1/4;color:var(--muted);font-weight:500;font-size:.72rem;margin-top:-4px}.rep b{text-align:right}
 
 @media (max-width:1100px){#brand{display:none}}
 
@@ -179,11 +196,11 @@ h3{margin-top:14px}
 <div id="viewer"></div>
 <div id="wxfx"><i id="fxHeat"></i><i id="fxSun"></i><i id="fxRain"></i><i id="fxGas"></i></div>
 <div id="wxhud" class="card"></div>
-<div id="playhud" class="card"><span>⭐ <b id="phS">0</b></span><span>📏 <b id="phT">0</b> m</span><span>⚡ <b id="phV">0</b> km/h</span><span>Variety <b id="phC">x1</b></span><span>Best <b id="phB">0</b></span><button id="phM" aria-label="Sound">🔊</button><button id="phP" aria-label="Pause">⏸</button></div>
+<div id="playhud" class="card"><div class="hi"><small>Score</small><b id="phS">0</b></div><div class="hi"><small>Distance m</small><b id="phT">0</b></div><div class="hi"><small>Speed km/h</small><b id="phV">0</b></div><div class="hi"><small>Variety</small><b id="phC">x1</b></div><div class="hi"><small>Best</small><b id="phB">0</b></div><button id="phU" aria-label="Music">🎵</button><button id="phM" aria-label="Sound">🔊</button><button id="phP" aria-label="Pause">⏸</button></div>
+<div id="pmeters" class="card"><div class="pm-h"><span>Pig status</span><b id="pmW">15 kg</b></div><div class="pm-stage" id="pmStage">Weaner</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/></svg><span>Health</span><div class="bar"><i id="mbH"></i></div></div><div class="pm-t">Nutrition</div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Energy</span><div class="bar"><i id="mbE"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg><span>Protein</span><div class="bar"><i id="mbP"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14ZM5 19l8-8"/></svg><span>Fibre</span><div class="bar"><i id="mbF"></i></div></div><div class="pm-r"><svg class="ic" viewBox="0 0 24 24"><path d="m6 4-3 6 9 10 9-10-3-6zM3 10h18M9 4l3 6 3-6"/></svg><span>Vit &amp; min</span><div class="bar"><i id="mbM"></i></div></div><div id="pmChips"></div><div id="pmAlert"></div></div>
+<div id="ptoast" class="card"></div>
 <div id="pops"></div>
 <div id="gmsg" class="card"></div>
-<div id="speedfx"></div>
-<div id="pad"><div class="g"><button data-k="left" aria-label="Lane left">◀</button><button data-k="right" aria-label="Lane right">▶</button></div><div class="g"><button data-k="jump" aria-label="Jump">⤒</button></div></div>
 <div id="airhud" class="card"><span>🌡️ <b id="ahT">20 °C</b></span><span>NH₃ <b id="ahN">5 ppm</b></span><span>🫁 <b id="ahR">28/min</b></span><canvas id="airTrace" width="150" height="30"></canvas></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
@@ -450,16 +467,33 @@ const AIR_STEP = { id: 'air', air: true, tag: 'Breathing · Air quality', h: 'Br
   hi: ['Organ_Lung_'], focus: [0.02, 0.48, 0.01], dist: 1.0, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 } };
 
 /* ============ PLAY: Pig Feed Run (food data) ============ */
+// nut = what a food adds to the four nutrition meters: e energy, p protein, f fibre, m minerals and vitamins
 const FOODS = {
-  pellet: { n: 'Pellets', pts: 10, w: 3, cat: 'complete' }, maize: { n: 'Maize', pts: 6, w: 3, cat: 'energy' }, soy: { n: 'Soy meal', pts: 8, w: 2, cat: 'protein' },
-  bran: { n: 'Bran / barley', pts: 5, w: 2, cat: 'fibre' }, green: { n: 'Green fodder', pts: 6, w: 2, cat: 'greens' }, carrot: { n: 'Carrot', pts: 7, w: 2, cat: 'veg' }, premix: { n: 'Vitamin mix', pts: 12, w: 0.7, cat: 'minerals' }
+  pellet: { n: 'Pellets', pts: 10, w: 3, nut: { e: 10, p: 10, f: 6, m: 8 }, tag: 'E P F M' }, maize: { n: 'Maize', pts: 6, w: 3, nut: { e: 20 }, tag: 'E' }, soy: { n: 'Soy meal', pts: 8, w: 2, nut: { p: 22 }, tag: 'P' },
+  bran: { n: 'Bran / barley', pts: 5, w: 2, nut: { f: 18, e: 4 }, tag: 'F E' }, green: { n: 'Green fodder', pts: 6, w: 2, nut: { f: 10, m: 8 }, tag: 'F M' }, carrot: { n: 'Carrot', pts: 7, w: 2, nut: { m: 10, f: 4 }, tag: 'M F' },
+  premix: { n: 'Vitamin mix', pts: 12, w: 0.7, nut: { m: 30 }, tag: 'M' }, water: { n: 'Clean water', pts: 3, w: 1.1, nut: {}, tag: 'Health' }
 };
+// dmg = health lost, sym = the symptom that follows, dur = how long it lasts (seconds)
 const BAD = {
-  mold: { n: 'Moldy grain', short: 'mycotoxins', why: 'Moldy feed carries mycotoxins. They cut feed intake and cause vomiting, liver damage and reproductive problems, and severe poisoning can kill. Store feed dry and throw moldy feed away.' },
-  salt: { n: 'Salty snacks', short: 'salt poisoning', why: 'Salty snacks can cause salt poisoning, especially when water is limited: thirst, tremors, seizures and death. Pigs need only small, measured amounts of salt in the ration.' },
-  choc: { n: 'Chocolate', short: 'theobromine', why: 'Chocolate contains theobromine and caffeine. Pigs are sensitive to these stimulants: restlessness, fast heartbeat, tremors and seizures. Sweets and baked goods are not pig feed.' },
-  swill: { n: 'Raw kitchen scraps', short: 'African swine fever risk', why: 'Raw meat and kitchen scraps can carry African swine fever virus and other diseases. Feeding swill or food waste with meat is banned in many countries.' },
-  bait: { n: 'Rat bait', short: 'poison', why: 'Rodent bait contains poison (often an anticoagulant): internal bleeding, weakness and death. Keep baits where pigs can never reach them.' }
+  mold: { n: 'Moldy grain', short: 'mycotoxins', dmg: 16, sym: 'appetite', dur: 7, stumble: 1.3, why: 'Moldy feed carries mycotoxins.',
+    case: 'Mycotoxicosis. Mould in feed produces toxins. Some (for example deoxynivalenol, DON) make pigs refuse feed and vomit; others (for example zearalenone) disturb reproduction. Management: buy tested grain, keep feed dry, clean bins and feeders, and never feed visibly mouldy feed.' },
+  salt: { n: 'Salty snacks', short: 'salt toxicity', dmg: 14, sym: 'thirst', dur: 9, stumble: 1.3, why: 'Too much salt with too little water.',
+    case: 'Salt toxicity (water deprivation). The danger is too much salt together with too little water: thirst, tremor, circling and seizures. Management: check every drinker and its flow, avoid salty by-products in feed, and restore water carefully under veterinary guidance.' },
+  choc: { n: 'Chocolate', short: 'theobromine', dmg: 14, sym: 'tremor', dur: 5, stumble: 1.3, why: 'Chocolate contains theobromine and caffeine.',
+    case: 'Methylxanthine toxicity. Chocolate contains theobromine and caffeine. Signs include restlessness, a fast heart rate, tremor and seizures. Management: keep human food away from pigs and out of the feed store.' },
+  swill: { n: 'Raw kitchen scraps', short: 'African swine fever risk', dmg: 20, sym: 'fever', dur: 8, stumble: 1.3, why: 'Raw meat scraps can carry swine diseases.',
+    case: 'Swill feeding and African swine fever. Raw or undercooked pork products can carry African swine fever and other diseases. Feeding catering waste or food scraps that contain meat is banned in many countries. Management: approved feed only, no kitchen waste, strict biosecurity.' },
+  bait: { n: 'Rat bait', short: 'anticoagulant', dmg: 26, sym: 'weak', dur: 8, stumble: 1.8, why: 'Rodent bait is an anticoagulant poison.',
+    case: 'Anticoagulant rodenticide poisoning. These baits stop blood from clotting properly. Signs such as weakness, pale gums, bruising and bleeding can appear days later. Management: bait stations out of reach, locked storage, and call the vet at once (vitamin K1 is the antidote).' }
+};
+const SYM = { appetite: 'Appetite loss: food gives half value', thirst: 'Thirst: drink clean water', tremor: 'Tremor', fever: 'Fever: fast breathing', weak: 'Weakness: slower' };
+const NUTM = [['e', 'Energy'], ['p', 'Protein'], ['f', 'Fibre'], ['m', 'Minerals & vitamins']];
+const MILESTONES = {
+  100: { t: 'Weaning transition', x: 'Piglets are usually weaned at 3 to 4 weeks. Their gut and immune system are still maturing, so feed changes are made gradually: an abrupt change can cause post-weaning diarrhoea.' },
+  200: { t: 'Protein for growth', x: 'Young pigs need more protein (especially the amino acid lysine) than older pigs. Rations are changed in phases as the pig grows ("phase feeding") to match this.' },
+  300: { t: 'Fibre and gut health', x: 'Fibre supports gut function and helps pigs feel full. This matters for welfare, especially in feed-restricted sows.' },
+  400: { t: 'Water comes first', x: 'Pigs drink roughly two to three times as much water as dry feed, and less water means less feed eaten. Check drinkers every day.' },
+  any: { t: 'Finisher phase', x: 'Heavier pigs eat more but gain less per kilogram of feed. Ration, space and slaughter weight are planned together.' }
 };
 const DIFF = {
   easy: { n: 'Easy', v0: 3.2, vmax: 8, ramp: 0.05, bad: 0.18, ring: true, note: 'Slower start, fewer harmful foods, and a ring on the ground: green = good, red = harmful.' },
@@ -1398,19 +1432,24 @@ function drawTrace() {
   traceBuf.forEach((v, i) => { const x = i, y = c.height - 3 - (v / 0.85) * (c.height - 6); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
 }
 
-/* ============ PLAY: Pig Feed Run (game) ============ */
+/* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
 const sunFocus = wc.clone();                                           // the sun (and its shadow) follows the pig
 const LANES = [-1.25, 0, 1.25], TILE = 6, NT = 12;                      // three lanes; the fence is built from 12 tiles that are recycled ahead of the pig
-const PLAY = { on: false, st: 'ready', diff: 'normal', x: 0, lane: 1, z: 0, y: 0, vy: 0, base: 3.8, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, items: [], fx: [], nextRow: 0, streak: { lane: 0, left: 0 }, lost: null, best: {}, hud: '', shake: 0 };
-let playGlow = 0; const glowCol = new THREE.Color(0x4bd37b);
+const W0 = 15;                                                         // starting weight (kg): a weaner
+const newStats = () => ({ t: 0, nutSum: 0, balT: 0, healthSum: 0, vet: 0, harm: {}, foods: {}, low: { e: 0, p: 0, f: 0, m: 0 }, kg: 0, potKg: 0 });
+const PLAY = { on: false, st: 'ready', diff: 'normal', x: 0, lane: 1, z: 0, y: 0, vy: 0, base: 3.8, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, items: [], fx: [], nextRow: 0, streak: { lane: 0, left: 0 }, best: {}, hud: '', shake: 0,
+  health: 100, nut: { e: 60, p: 60, f: 60, m: 60 }, weight: W0, scale: Math.cbrt(W0 / 100), stumble: 0, stumbleMax: 1.3, sym: { appetite: 0, thirst: 0, tremor: 0, fever: 0, weak: 0 }, invuln: 0, nextMs: 100, stage1Done: false, eats: 0, glowHold: 0, lastHarm: null, stats: newStats(), uiT: 0 };
+let playGlow = 0, playFlush = 0; const glowCol = new THREE.Color(0x4bd37b), flushCol = new THREE.Color(0xd94a3a), DULL = new THREE.Color(0.72, 0.7, 0.7);
 const playRoot = new THREE.Group(); playRoot.visible = false; scene.add(playRoot);
-let playBuilt = false, sndOn = true, actx = null;
+let playBuilt = false;
 const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
 try { PLAY.best = JSON.parse(localStorage.getItem('pigPlayBest') || '{}'); } catch (e) { PLAY.best = {}; }
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const SVG_X = {
   carrot: '<path d="M6 11Q24 8 36 17Q22 25 6 21Z" fill="#f08a24"/><path d="M6 11l-3-5 5 2 1-5 2 6z" fill="#4f9d3a"/><path d="M13 13l4 1M19 15l4 1M14 18l4 .5" stroke="#c96d12"/>',
+  water: '<path d="M20 2C15 10 11 14 11 19a9 9 0 0 0 18 0C29 14 25 10 20 2Z" fill="#4fb3e6"/><path d="M15 20a5 5 0 0 0 4 5" stroke="#fff" stroke-width="1.6" fill="none"/>',
   mold: '<ellipse cx="20" cy="18" rx="14" ry="8" fill="#c9b98a"/><circle cx="14" cy="15" r="4" fill="#6d8f5a"/><circle cx="23" cy="13" r="5" fill="#8aa874"/><circle cx="27" cy="19" r="3.5" fill="#55785a"/><circle cx="17" cy="20" r="2.5" fill="#9bb887"/>',
   salt: '<path d="M10 5h20l2 21H8Z" fill="#d94a3d"/><path d="M10 5h20" stroke="#a83428" stroke-width="2"/><circle cx="20" cy="14" r="4.5" fill="#fff"/><circle cx="14" cy="22" r="1.3" fill="#fff"/><circle cx="26" cy="22" r="1.3" fill="#fff"/><circle cx="20" cy="23" r="1.3" fill="#fff"/>',
   choc: '<rect x="8" y="6" width="24" height="17" rx="2" fill="#5a3320"/><path d="M16 6v17M24 6v17M8 12h24M8 18h24" stroke="#3b2013"/><rect x="8" y="22" width="24" height="5" fill="#cfd6da"/>',
@@ -1429,35 +1468,73 @@ function iconTex(key, label) {                                        // a round
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" width="160" height="120">' + svgOf(key) + '</svg>'); }
   return (ICON[key] = t);
 }
-function beep(f1, f2, dur, type = 'sine', vol = 0.08, at = 0) {
-  if (!sndOn) return;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at;
-    o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(actx.destination); o.start(); o.stop(t0 + dur); } catch (e) { /* no sound */ }
+
+/* ---------- sound: everything is synthesized, so there are no audio files ---------- */
+let actx = null, bus = null, musBus = null, sndOn = true, musOn = true, musTimer = 0, musStep = 0, musNext = 0;
+function audio() {
+  try { if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); bus = actx.createGain(); bus.gain.value = 0.9; bus.connect(actx.destination); musBus = actx.createGain(); musBus.gain.value = 0.55; musBus.connect(actx.destination); }
+    if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; }
 }
-
-
-/* value of a food = how loud, how bright and how big the number is: 3 tiers */
-const tierOf = (pts) => pts >= 10 ? 2 : pts >= 7 ? 1 : 0;
-const TIER = [{ col: 0x4bd37b, css: '#2f9a5a', n: 'small' }, { col: 0xffc83d, css: '#d99a0b', n: 'medium' }, { col: 0x4fe0ff, css: '#1a9fc4', n: 'big' }];
+function voice(f0, f1, dur, o = {}) {                                 // one sound: a pitch glide, with an optional low-pass filter (grunts) and vibrato
+  if (!(o.music ? musOn : sndOn)) return;
+  const c = audio(); if (!c) return;
+  try { const t0 = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain(); let node = osc;
+    osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f0, t0); osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.value = (o.vibd || 0.04) * f0; l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + dur + 0.02); }
+    if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; node.connect(f); node = f; }
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || 0.08, t0 + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    node.connect(g); g.connect(o.music ? musBus : bus); osc.start(t0); osc.stop(t0 + dur + 0.03); } catch (e) { /* no sound */ }
+}
+const beep = (f1, f2, dur, type = 'sine', vol = 0.08, at = 0) => voice(f1, f2, dur, { type, vol, at });
+const SFX = {                                                         // short, warm and a little funny: never loud
+  grunt() { voice(110, 82, 0.16, { type: 'sawtooth', vol: 0.05, lp: 520 }); voice(98, 74, 0.14, { type: 'sawtooth', vol: 0.04, lp: 480, at: 0.17 }); },
+  squeal() { voice(700, 1150, 0.22, { vol: 0.04, vib: 22, vibd: 0.03 }); },
+  happy() { voice(620, 1000, 0.16, { vol: 0.04, vib: 18, vibd: 0.03 }); voice(760, 1200, 0.14, { vol: 0.04, vib: 18, vibd: 0.03, at: 0.18 }); },
+  bonk() { voice(240, 80, 0.14, { type: 'triangle', vol: 0.1 }); },
+  whistle() { voice(900, 280, 0.38, { vol: 0.035, vib: 9, vibd: 0.02, at: 0.05 }); },
+  blech() { voice(180, 110, 0.32, { type: 'sawtooth', vol: 0.06, lp: 380, vib: 14, vibd: 0.08, at: 0.1 }); },
+  glug() { [0, 0.1, 0.2].forEach((a, i) => voice(420 - i * 60, 220 - i * 30, 0.09, { vol: 0.05, at: 0.1 + a })); },
+  tremor() { voice(520, 500, 0.5, { vol: 0.035, vib: 28, vibd: 0.05, at: 0.1 }); },
+  thud() { voice(140, 50, 0.3, { vol: 0.1 }); }
+};
 function chime(pts, combo) {                                          // low = one soft note, medium = two notes, high = a sparkling arpeggio; every variety step is higher
   const m = Math.pow(2, (combo - 1) * 2 / 12), t = tierOf(pts), n = (f) => f * m;
   if (t === 0) beep(n(523), n(660), 0.14, 'sine', 0.07);
   else if (t === 1) { beep(n(587), n(700), 0.11, 'sine', 0.08); beep(n(740), n(990), 0.15, 'sine', 0.08, 0.08); }
   else { beep(n(659), n(700), 0.1, 'triangle', 0.09); beep(n(784), n(830), 0.1, 'triangle', 0.09, 0.07); beep(n(1047), n(1100), 0.12, 'triangle', 0.09, 0.14); beep(n(1568), n(2093), 0.3, 'sine', 0.05, 0.2); }
-  beep(220, 700, 0.18, 'sawtooth', 0.025);                           // a small whoosh: the pig speeds up
+  beep(220, 700, 0.18, 'sawtooth', 0.02);                            // a small whoosh: the pig speeds up
 }
+const BAD_SFX = { mold: () => { SFX.bonk(); SFX.blech(); }, salt: () => { SFX.bonk(); SFX.glug(); SFX.whistle(); }, choc: () => { SFX.bonk(); SFX.tremor(); }, swill: () => { SFX.bonk(); SFX.blech(); SFX.squeal(); }, bait: () => { SFX.thud(); SFX.whistle(); } };
+/* gentle adaptive music: a pentatonic pluck pattern; it speeds up with the pig and gets a second voice with the variety bonus */
+const PENT = [0, 2, 4, 7, 9], PAT = [0, 2, 4, 2, 3, 2, 1, 2, 4, 3, 2, 1, 0, 1, 2, -1], BASS = [0, 3, 1, 2];
+function musicStart() { if (!musOn || !audio()) return; clearInterval(musTimer); musStep = 0; musNext = actx.currentTime + 0.1; musTimer = setInterval(musicTick, 90); }
+function musicStop() { clearInterval(musTimer); musTimer = 0; }
+function musicTick() {
+  if (!actx || PLAY.st !== 'live' || !musOn) return;
+  const step = 60 / (92 + Math.min(40, PLAY.speed * 3.2)) / 2;          // eighth notes
+  while (musNext < actx.currentTime + 0.25) {
+    const s = musStep % 16, d = PAT[s], at = Math.max(0, musNext - actx.currentTime);
+    if (d >= 0) voice(261.63 * Math.pow(2, PENT[d % 5] / 12), 261.63 * Math.pow(2, PENT[d % 5] / 12) * 0.995, 0.3, { type: 'triangle', vol: 0.04, at, music: true });
+    if (s % 4 === 0) voice(130.81 * Math.pow(2, PENT[BASS[(musStep / 4 | 0) % 4]] / 12), 128, 0.5, { vol: 0.05, at, music: true });
+    if (PLAY.combo >= 2 && s % 2 === 1 && d >= 0) voice(523.25 * Math.pow(2, PENT[(d + 2) % 5] / 12), 520, 0.18, { type: 'sine', vol: 0.025, at, music: true });
+    musStep++; musNext += step;
+  }
+}
+
+/* value of a food = how loud, how bright and how big the number is: 3 tiers */
+const tierOf = (pts) => pts >= 10 ? 2 : pts >= 7 ? 1 : 0;
+const TIER = [{ col: 0x4bd37b, css: '#2f9a5a', n: 'small' }, { col: 0xffc83d, css: '#d99a0b', n: 'medium' }, { col: 0x4fe0ff, css: '#1a9fc4', n: 'big' }];
 const glowTex = glow([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]);
 function burst(x, z, col, size) {                                     // a glow flash and an expanding ring where the food was
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false })); sp.position.set(x, 0.55, z); sp.scale.setScalar(0.5);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.03, z);
   playRoot.add(sp); playRoot.add(ring); PLAY.fx.push({ sp, ring, age: 0, size });
 }
-function updateFx(dt) {
+function updateFx(dt, tt) {
   PLAY.fx.slice().forEach((f) => { f.age += dt; const t = f.age / 0.55;
     if (t >= 1) { playRoot.remove(f.sp); playRoot.remove(f.ring); f.sp.material.dispose(); f.ring.geometry.dispose(); f.ring.material.dispose(); PLAY.fx.splice(PLAY.fx.indexOf(f), 1); return; }
     f.sp.scale.setScalar((0.5 + 2.2 * t) * f.size); f.sp.material.opacity = (1 - t) * 0.95; f.ring.scale.setScalar(1 + 3 * t); f.ring.material.opacity = (1 - t) * 0.85; });
-  playGlow = Math.max(0, playGlow - dt * 2.2);
+  if (PLAY.glowHold > 0) { PLAY.glowHold -= dt; playGlow = Math.max(playGlow, 0.55 + 0.3 * Math.sin(tt * 9)); } else playGlow = Math.max(0, playGlow - dt * 2.2);
 }
 
 /* the lane: wooden fence on both sides (recycled tiles), dashed lane lines, hay bales and bushes */
@@ -1483,7 +1560,14 @@ function updateTrack() {
   ground.position.x = PLAY.x; gTex.offset.x = PLAY.x / 0.75;           // the ground follows the pig; the texture slides under it
 }
 
-const pickKey = (tbl) => { const ks = Object.keys(tbl); let u = Math.random() * ks.reduce((a, k) => a + tbl[k].w, 0); for (const k of ks) { if (u < tbl[k].w) return k; u -= tbl[k].w; } return ks[0]; };
+/* food spawns: foods that fill the lowest meter (and water when the pig is thirsty or unwell) show up more often, so a careful player can always recover */
+function foodWeights() {
+  const P = PLAY, def = {}; ['e', 'p', 'f', 'm'].forEach((k) => { def[k] = clamp01((45 - P.nut[k]) / 45); });
+  const sick = P.sym.thirst > 0 || P.sym.fever > 0 || P.health < 55, w = {};
+  Object.keys(FOODS).forEach((k) => { const f = FOODS[k]; let need = Object.keys(f.nut).reduce((a, m) => Math.max(a, def[m] || 0), 0); if (k === 'water' && sick) need = 1; w[k] = f.w * (1 + 2 * need); });
+  return w;
+}
+const pickWeighted = (w) => { const ks = Object.keys(w); let u = Math.random() * ks.reduce((a, k) => a + w[k], 0); for (const k of ks) { if (u < w[k]) return k; u -= w[k]; } return ks[0]; };
 function makeItem(key, bad, x, z) {
   const info = bad ? BAD[key] : FOODS[key], g = new THREE.Group();
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex(key, info.n), transparent: true, depthWrite: false, fog: true })); sp.scale.set(0.85, 0.85, 1); sp.position.y = 0.6; g.add(sp);
@@ -1494,115 +1578,185 @@ function makeItem(key, bad, x, z) {
   return { key, bad, x, z, g, sp, ring, ph: Math.random() * 6.28 };
 }
 function spawnRow(x) {                                                // one row = up to 3 items across the lanes; never 3 harmful at once
-  const d = DIFF[PLAY.diff]; let bads = 0;
+  const d = DIFF[PLAY.diff], W = foodWeights(); let bads = 0;
   const kinds = [0, 1, 2].map(() => { const r = Math.random(); if (r < d.bad && bads < 2) { bads++; return 'bad'; } return r < d.bad + 0.45 ? 'good' : null; });
   const S = PLAY.streak;
   if (S.left > 0) { kinds[S.lane] = 'good'; S.left--; } else if (Math.random() < 0.22) { const l = (Math.random() * 3) | 0; S.lane = l; S.left = 2 + ((Math.random() * 3) | 0); kinds[l] = 'good'; }
-  kinds.forEach((k, i) => { if (!k) return; const bad = k === 'bad'; PLAY.items.push(makeItem(bad ? Object.keys(BAD)[(Math.random() * 5) | 0] : pickKey(FOODS), bad, x, LANES[i])); });
+  kinds.forEach((k, i) => { if (!k) return; const bad = k === 'bad'; PLAY.items.push(makeItem(bad ? Object.keys(BAD)[(Math.random() * 5) | 0] : pickWeighted(W), bad, x, LANES[i])); });
 }
 function fillRows() { while (PLAY.nextRow < PLAY.x + 36) { spawnRow(PLAY.nextRow); PLAY.nextRow += Math.max(3.4, 3.4 + (PLAY.speed - 3.5) * 0.35); } }
 function dropItem(it) { playRoot.remove(it.g); it.sp.material.dispose(); if (it.ring) { it.ring.geometry.dispose(); it.ring.material.dispose(); } PLAY.items.splice(PLAY.items.indexOf(it), 1); }
 function clearItems() { PLAY.items.slice().forEach(dropItem); PLAY.fx.slice().forEach((f) => { playRoot.remove(f.sp); playRoot.remove(f.ring); }); PLAY.fx.length = 0; }
 function resetItems() { clearItems(); PLAY.streak = { lane: 0, left: 0 }; PLAY.nextRow = PLAY.x + 9; fillRows(); }
 
+/* ---------- HUD, status panel, cards ---------- */
 function popup(it, pts, combo) {                                      // the number, the food name and the variety step, right where the food was
   const v = tmpV.set(it.x, 0.9, it.z).project(camera), d = document.createElement('div'), tc = TIER[tierOf(pts)].css; d.className = 'pop'; d.style.color = tc;
   d.innerHTML = '<b>+' + pts + '</b><small>' + FOODS[it.key].n + '</small>' + (combo > 1 ? '<i>Variety x' + combo + '</i>' : '');
   d.style.left = ((v.x * 0.5 + 0.5) * box.clientWidth) + 'px'; d.style.top = ((-v.y * 0.5 + 0.5) * box.clientHeight - 20) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1000);
 }
+function popText(txt, color) {                                        // a short message above the pig (for example "-16 health")
+  const v = tmpV.set(PLAY.x, 1.2, PLAY.z).project(camera), d = document.createElement('div'); d.className = 'pop'; d.style.color = color; d.innerHTML = '<b style="font-size:1.5rem">' + txt + '</b>';
+  d.style.left = ((v.x * 0.5 + 0.5) * box.clientWidth) + 'px'; d.style.top = ((-v.y * 0.5 + 0.5) * box.clientHeight - 30) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+const stageName = (w) => w < 25 ? 'Weaner' : w < 60 ? 'Grower' : 'Finisher';
+const barCol = (v) => v < 30 ? '#c8561b' : v < 55 ? '#d4a017' : '#2f7f86';
 function hud(force) {
-  const s = [PLAY.score, Math.floor(PLAY.x), Math.round(PLAY.speed * 3.6), PLAY.combo, PLAY.best[PLAY.diff] || 0, sndOn].join('|');
-  if (!force && s === PLAY.hud) return;
-  const bump = PLAY.hud && +PLAY.hud.split('|')[0] !== PLAY.score; PLAY.hud = s;
-  $('phS').textContent = PLAY.score; $('phT').textContent = Math.floor(PLAY.x); $('phV').textContent = Math.round(PLAY.speed * 3.6); $('phC').textContent = 'x' + PLAY.combo; $('phB').textContent = PLAY.best[PLAY.diff] || 0; $('phM').textContent = sndOn ? '🔊' : '🔇';
+  const P = PLAY, mins = Math.min(P.nut.e, P.nut.p, P.nut.f, P.nut.m);
+  const sig = [P.score, Math.floor(P.x), Math.round(P.speed * 3.6), P.combo, P.best[P.diff] || 0, sndOn, musOn, Math.round(P.health), Math.round(P.nut.e), Math.round(P.nut.p), Math.round(P.nut.f), Math.round(P.nut.m), P.weight.toFixed(1), Object.keys(P.sym).filter((k) => P.sym[k] > 0).join(',')].join('|');
+  if (!force && sig === P.hud) return;
+  const bump = P.hud && +P.hud.split('|')[0] !== P.score; P.hud = sig;
+  $('phS').textContent = P.score; $('phT').textContent = Math.floor(P.x); $('phV').textContent = Math.round(P.speed * 3.6); $('phC').textContent = 'x' + P.combo; $('phB').textContent = P.best[P.diff] || 0; $('phM').textContent = sndOn ? '🔊' : '🔇'; $('phU').textContent = musOn ? '🎵' : '🎵̸';
   if (bump) { const e = $('phS'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+  const setBar = (id, v) => { const e = $(id); e.style.width = Math.round(v) + '%'; e.style.background = barCol(v); };
+  setBar('mbH', P.health); setBar('mbE', P.nut.e); setBar('mbP', P.nut.p); setBar('mbF', P.nut.f); setBar('mbM', P.nut.m);
+  $('pmW').textContent = P.weight.toFixed(1) + ' kg'; $('pmStage').textContent = stageName(P.weight);
+  $('pmChips').innerHTML = Object.keys(P.sym).filter((k) => P.sym[k] > 0).map((k) => '<span>' + SYM[k] + '</span>').join('');
+  let al = ''; if (mins < 30) { const lo = NUTM.reduce((a, m) => (P.nut[m[0]] < P.nut[a[0]] ? m : a)); al = 'Low ' + lo[1].toLowerCase() + ': growth slows'; } else if (P.health < 40) al = 'Health low: eat well and drink water';
+  $('pmAlert').textContent = al;
+}
+let toastT = 0;
+function toast(title, text, ms = 7000) {
+  $('ptoast').innerHTML = '<b>' + title + '</b><span>' + text + '</span>'; $('ptoast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { $('ptoast').style.display = 'none'; }, ms);
 }
 function saveBest() { if (PLAY.score > (PLAY.best[PLAY.diff] || 0)) { PLAY.best[PLAY.diff] = PLAY.score; try { localStorage.setItem('pigPlayBest', JSON.stringify(PLAY.best)); } catch (e) { /* private mode */ } } }
 const iconSvg = (k, w = 30) => '<svg viewBox="0 0 40 30" width="' + w + '" height="' + Math.round(w * 0.75) + '" style="vertical-align:middle">' + svgOf(k) + '</svg>';
-function showMsg() {
-  const d = DIFF[PLAY.diff], best = PLAY.best[PLAY.diff] || 0;
-  $('gmsg').innerHTML = '<h2 style="color:#cf3a3a">Game over</h2><div style="margin-top:8px">' + iconSvg(PLAY.lost, 96) + '</div><div style="font-weight:700;margin-top:4px">' + BAD[PLAY.lost].n + '</div><p>' + BAD[PLAY.lost].why + '</p>' +
-    '<div class="big">' + PLAY.score + ' points</div><div class="mini">' + Math.floor(PLAY.x) + ' m · ' + PLAY.collected + ' good foods · Best (' + d.n + '): ' + best + '</div>' +
-    '<div class="btns"><button class="on" data-a="pagain">↺ Play again</button><button data-a="pmenu">Menu</button></div>';
-  $('gmsg').style.display = 'block';
+function showCard(h) { $('gmsg').innerHTML = h; $('gmsg').style.display = 'block'; }
+function vetCard() {
+  const k = PLAY.lastHarm, c = BAD[k];
+  showCard('<h2 style="color:#c8561b">Needs a vet</h2><div style="margin-top:8px">' + iconSvg(k, 84) + '</div><div style="font-weight:700;margin-top:4px">Case notes: ' + c.n + '</div><p>' + c.case + '</p>' +
+    '<div class="mini">After treatment the pig is back to 40% health. Treatment costs 50 points.</div><div class="btns"><button class="on" data-a="pcont">Continue</button></div>');
 }
-function endGame(key) {
-  PLAY.st = 'over'; PLAY.lost = key; document.body.classList.remove('gameon'); saveBest(); hud(true); showMsg(); extra();
-  beep(180, 50, 0.6, 'sawtooth', 0.13); beep(90, 40, 0.7, 'square', 0.09, 0.05); try { navigator.vibrate && navigator.vibrate([60, 40, 90]); } catch (e) { /* no vibration */ }
+function reportCard() {
+  const P = PLAY, S = P.stats, t = Math.max(1, S.t), nutAvg = S.nutSum / t, nut = Math.round(100 * (0.5 * S.balT / t + 0.5 * clamp01(nutAvg / 75))), hl = Math.round(clamp01((S.healthSum / t - 10 * S.vet) / 100) * 100), mood = Math.round((nut + hl) / 2);
+  const row = (n, v, note) => '<div class="rep"><span>' + n + '</span><div class="bar"><i style="width:' + (v === null ? 0 : v) + '%;background:' + (v === null ? '#cfd6d3' : barCol(v)) + '"></i></div><b>' + (v === null ? '–' : v) + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>';
+  const harm = Object.keys(S.harm).map((k) => BAD[k].n + ' x' + S.harm[k]).join(', '), worst = NUTM.map((m) => [m, S.low[m[0]] / t]).sort((a, b) => b[1] - a[1])[0];
+  const notes = [];
+  if (worst[1] > 0.25) notes.push(worst[0][1] + ' was low for ' + Math.round(worst[1] * 100) + '% of the run, so growth was slower than it could have been (' + S.kg.toFixed(1) + ' kg gained, ' + S.potKg.toFixed(1) + ' kg possible).'); else notes.push('The four nutrition meters stayed balanced, so the pig grew close to its potential (' + S.kg.toFixed(1) + ' of ' + S.potKg.toFixed(1) + ' kg).');
+  notes.push(harm ? 'Harmful foods eaten: ' + harm + '. Vet visits: ' + S.vet + '.' : 'No harmful food was eaten.');
+  showCard('<h2>Stage 1 report</h2><div class="mini">' + P.score + ' points · ' + P.weight.toFixed(1) + ' kg · ' + Math.floor(P.x) + ' m</div>' +
+    '<div class="reps">' + row('Nutrition', nut) + row('Health', hl) + row('Overall state (indicative)', mood) + row('Environment', null, 'See the Pens and Breathing tabs') + row('Behavioural interactions', null, 'Assessed in the herd stage') + '</div>' +
+    '<p>' + notes.join(' ') + '</p><div class="btns"><button class="on" data-a="pcont">Keep running</button><button data-a="pmenu">Menu</button></div>');
 }
+
+/* ---------- game flow ---------- */
 function resetRun() {
   const d = DIFF[PLAY.diff];
-  Object.assign(PLAY, { x: 0, lane: 1, z: 0, y: 0, vy: 0, base: d.v0, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, lost: null, shake: 0 });
-  playGlow = 0; placeTrack(); resetItems();
+  Object.assign(PLAY, { x: 0, lane: 1, z: 0, y: 0, vy: 0, base: d.v0, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, shake: 0, health: 100, nut: { e: 60, p: 60, f: 60, m: 60 }, weight: W0, stumble: 0, invuln: 0, nextMs: 100, stage1Done: false, eats: 0, glowHold: 0, lastHarm: null, stats: newStats() });
+  PLAY.sym = { appetite: 0, thirst: 0, tremor: 0, fever: 0, weak: 0 }; PLAY.scale = Math.cbrt(W0 / 100); playGlow = 0; playFlush = 0; placeTrack(); resetItems(); $('ptoast').style.display = 'none';
 }
-function startGame() { resetRun(); PLAY.st = 'live'; document.body.classList.add('gameon'); $('gmsg').style.display = 'none'; hud(true); chase(true, 0.016); beep(440, 880, 0.12); beep(660, 1320, 0.16, 'sine', 0.08, 0.12); }
-function pauseGame() { if (PLAY.st !== 'live') return; PLAY.st = 'paused'; document.body.classList.remove('gameon'); extra(); }
-function resumeGame() { if (PLAY.st !== 'paused') return; PLAY.st = 'live'; document.body.classList.add('gameon'); }
+function startGame() { resetRun(); PLAY.st = 'live'; document.body.classList.add('gameon'); $('gmsg').style.display = 'none'; hud(true); chase(true, 0.016); audio(); beep(440, 880, 0.12); beep(660, 1320, 0.16, 'sine', 0.08, 0.12); musicStart(); }
+function pauseGame() { if (PLAY.st !== 'live') return; PLAY.st = 'paused'; document.body.classList.remove('gameon'); musicStop(); extra(); }
+function resumeGame() { if (PLAY.st !== 'paused') return; PLAY.st = 'live'; document.body.classList.add('gameon'); musicStart(); }
+function toCard(fn) { PLAY.st = 'card'; musicStop(); fn(); }
+function continueGame() {                                             // after a vet visit or the report
+  if (PLAY.st !== 'card') return; $('gmsg').style.display = 'none';
+  if (PLAY.health <= 0) { PLAY.health = 40; PLAY.score = Math.max(0, PLAY.score - 50); PLAY.invuln = 3; PLAY.stats.vet++; PLAY.sym = { appetite: 0, thirst: 0, tremor: 0, fever: 0, weak: 0 }; PLAY.combo = 1; PLAY.last = null; hud(true); }
+  PLAY.st = 'live'; musicStart();
+}
+function milestone() {
+  const P = PLAY, ms = P.nextMs; P.nextMs += 100; P.glowHold = 1.4; glowCol.set(0xffe08a); beep(523, 660, 0.12, 'triangle', 0.08); beep(659, 830, 0.12, 'triangle', 0.08, 0.1); beep(784, 1050, 0.14, 'triangle', 0.08, 0.2); beep(1047, 1568, 0.3, 'sine', 0.06, 0.3); SFX.happy();
+  if (ms === 500 && !P.stage1Done) { P.stage1Done = true; saveBest(); toCard(reportCard); return; }
+  const c = MILESTONES[ms] || MILESTONES.any; toast(ms + ' points: ' + c.t + ' (' + P.weight.toFixed(0) + ' kg, ' + stageName(P.weight) + ')', c.x, 9000);
+}
 function eatItem(it) {
-  if (it.bad) { burst(it.x, it.z, 0xff3030, 1.6); playGlow = 1; glowCol.set(0xff2020); PLAY.shake = 0.35; dropItem(it); endGame(it.key); return; }
-  const f = FOODS[it.key], t = tierOf(f.pts), d = DIFF[PLAY.diff];
-  PLAY.combo = PLAY.last && PLAY.last !== it.key ? Math.min(3, PLAY.combo + 1) : 1; PLAY.last = it.key;
-  const pts = f.pts * PLAY.combo; PLAY.score += pts; PLAY.collected++;
-  PLAY.base = Math.min(d.vmax, PLAY.base + 0.1);                     // every good food makes the pig faster
-  PLAY.boost = Math.min(1.4, PLAY.boost + 0.35 + f.pts * 0.05);       // ...and a bigger food gives a bigger surge
+  if (it.bad) return hitBad(it);
+  const P = PLAY, f = FOODS[it.key], t = tierOf(f.pts), d = DIFF[P.diff], ap = P.sym.appetite > 0 ? 0.5 : 1;
+  P.combo = P.last && P.last !== it.key ? Math.min(3, P.combo + 1) : 1; P.last = it.key;
+  const pts = Math.max(1, Math.round(f.pts * P.combo * ap)); P.score += pts; P.collected++; P.eats++; P.stats.foods[it.key] = (P.stats.foods[it.key] || 0) + 1;
+  Object.keys(f.nut).forEach((k) => { P.nut[k] = Math.min(100, P.nut[k] + f.nut[k] * ap); });
+  if (it.key === 'water') { P.sym.thirst = 0; P.sym.fever *= 0.5; P.health = Math.min(100, P.health + 6); } else P.health = Math.min(100, P.health + 1);
+  const gf = 0.4 + 0.6 * clamp01(Math.min(P.nut.e, P.nut.p, P.nut.f, P.nut.m) / 40), kg = pts * 0.07;      // any low nutrient slows growth
+  P.weight += kg * gf; P.stats.kg += kg * gf; P.stats.potKg += kg;
+  P.base = Math.min(d.vmax, P.base + 0.1);                           // every good food makes the pig faster
+  P.boost = Math.min(1.4, P.boost + (0.35 + f.pts * 0.05) * (P.sym.tremor > 0 ? 0.5 : 1));       // ...and a bigger food gives a bigger surge
   glowCol.set(TIER[t].col); playGlow = 0.85; burst(it.x, it.z, TIER[t].col, 0.9 + 0.35 * t);
-  popup(it, pts, PLAY.combo); chime(f.pts, PLAY.combo); try { navigator.vibrate && navigator.vibrate(8 + 8 * t); } catch (e) { /* no vibration */ }
+  popup(it, pts, P.combo); chime(f.pts, P.combo); if (P.eats % 3 === 0) SFX.grunt(); try { navigator.vibrate && navigator.vibrate(8 + 8 * t); } catch (e) { /* no vibration */ }
   dropItem(it);
+  if (P.score >= P.nextMs) milestone();
+}
+function hitBad(it) {                                                 // harmful food: the pig stumbles, loses health and gets a symptom (no game over)
+  const P = PLAY, b = BAD[it.key];
+  if (P.invuln > 0) { dropItem(it); return; }
+  P.health = Math.max(0, P.health - b.dmg); P.stumble = P.stumbleMax = b.stumble; P.sym[b.sym] = b.dur; P.combo = 1; P.last = null; P.shake = 0.3; P.lastHarm = it.key; P.stats.harm[it.key] = (P.stats.harm[it.key] || 0) + 1;
+  burst(it.x, it.z, 0xff5a3a, 1.3); playGlow = 0.8; glowCol.set(0xff5a3a); popText('-' + b.dmg + ' health', '#c8561b'); BAD_SFX[it.key](); try { navigator.vibrate && navigator.vibrate([40, 30, 60]); } catch (e) { /* no vibration */ }
+  toast(b.n, b.why + ' ' + SYM[b.sym] + '.', 4500); dropItem(it);
+  if (P.health <= 0) { SFX.whistle(); toCard(vetCard); }
 }
 function chase(snap, dt) {                                           // third-person camera behind the pig, looking down the lane
-  const n = camera.aspect < 1 ? 1.35 : 1, sh = PLAY.shake > 0 ? (Math.random() - 0.5) * PLAY.shake : 0;
-  const want = tmpV.set(PLAY.x - 3.5 * n, groundY + 1.55 * Math.sqrt(n) + sh * 0.5, PLAY.z * 0.7 + sh), look = tmpD.set(PLAY.x + 4.5, groundY + 0.45, PLAY.z * 0.5);
+  const n = camera.aspect < 1 ? 1.35 : 1, sc2 = PLAY.scale, sh = PLAY.shake > 0 ? (Math.random() - 0.5) * PLAY.shake : 0;
+  const want = tmpV.set(PLAY.x - (2.2 + 1.5 * sc2) * n, groundY + (1.05 + 0.6 * sc2) * Math.sqrt(n) + sh * 0.5, PLAY.z * 0.7 + sh), look = tmpD.set(PLAY.x + 4.5, groundY + 0.25 + 0.3 * sc2, PLAY.z * 0.5);
   if (snap) { camera.position.copy(want); controls.target.copy(look); } else { const k = Math.min(1, dt * 10); camera.position.lerp(want, k); controls.target.lerp(look, k); }
 }
+function setDull(v) { items.forEach((it) => { if (it.kind === 'skin') it.mats.forEach((b) => { if (b.m.color && b.col) b.m.color.copy(b.col).lerp(DULL, v); }); }); }
 function playEnter() {
   buildTrack(); PLAY.on = true; playRoot.visible = true; controls.enabled = false; controls.autoRotate = false; $('bRot').classList.remove('on');
-  PLAY.st = 'ready'; resetRun(); setGround(0x7fa24f, 0.95); $('gmsg').style.display = 'none'; model.position.set(0, 0, 0); model.rotation.y = head > 0 ? 0 : Math.PI;
+  PLAY.st = 'ready'; resetRun(); setGround(0x7fa24f, 0.95); $('gmsg').style.display = 'none'; model.position.set(0, 0, 0); model.rotation.set(0, head > 0 ? 0 : Math.PI, 0); model.scale.setScalar(PLAY.scale);
   chase(true, 0.016); hud(true); extra();
 }
 function playLeave() {
-  if (!PLAY.on) return; PLAY.on = false; model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); playRoot.visible = false; clearItems(); controls.enabled = true;
-  document.body.classList.remove('gameon'); $('gmsg').style.display = 'none'; PLAY.st = 'ready'; sunFocus.copy(wc); ground.position.x = 0; gTex.offset.x = 0; playGlow = 0;
+  if (!PLAY.on) return; PLAY.on = false; musicStop(); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1); setDull(0); playGlow = 0; playFlush = 0; playRoot.visible = false; clearItems(); controls.enabled = true;
+  document.body.classList.remove('gameon'); $('gmsg').style.display = 'none'; $('ptoast').style.display = 'none'; PLAY.st = 'ready'; sunFocus.copy(wc); ground.position.x = 0; gTex.offset.x = 0;
   camera.fov = 45; camera.updateProjectionMatrix(); $('speedfx').style.opacity = 0;
 }
 function act(a) {
   if (sc !== 'play' || PLAY.st !== 'live') return;
   if (a === 'left') PLAY.lane = Math.max(0, PLAY.lane - 1); else if (a === 'right') PLAY.lane = Math.min(2, PLAY.lane + 1);
-  else if (a === 'jump' && PLAY.y <= 0.02) { PLAY.vy = 6.2; beep(300, 520, 0.12, 'sine', 0.035); }
+  else if (a === 'jump' && PLAY.y <= 0.02 && PLAY.stumble <= 0) { PLAY.vy = 6.2; beep(300, 520, 0.12, 'sine', 0.035); }
 }
 function updatePlay(dt) {
   if (sc !== 'play') return;
-  const P = PLAY, d = DIFF[P.diff], live = P.st === 'live', tt = performance.now() / 1000;
+  const P = PLAY, d = DIFF[P.diff], live = P.st === 'live', tt = performance.now() / 1000, S = P.sym;
   if (live) {
-    P.base = Math.min(d.vmax, P.base + d.ramp * dt); P.boost = Math.max(0, P.boost - dt / 1.2); P.speed = P.base * (1 + 0.3 * Math.min(1.4, P.boost)); P.x += P.speed * dt;
+    /* nutrition, health and symptoms */
+    ['e', 'p', 'f', 'm'].forEach((k) => { P.nut[k] = Math.max(0, P.nut[k] - 1.3 * dt); if (P.nut[k] < 30) P.stats.low[k] += dt; });
+    const mn = Math.min(P.nut.e, P.nut.p, P.nut.f, P.nut.m);
+    Object.keys(S).forEach((k) => { S[k] = Math.max(0, S[k] - dt); });
+    P.stumble = Math.max(0, P.stumble - dt); P.invuln = Math.max(0, P.invuln - dt);
+    let dh = 0; if (S.thirst > 0) dh -= 1.4; if (S.fever > 0) dh -= 0.9; if (mn < 10) dh -= 0.35;
+    if (!dh && mn >= 30 && !Object.keys(S).some((k) => S[k] > 0)) dh = 1.0;
+    P.health = Math.max(0, Math.min(100, P.health + dh * dt));
+    P.stats.t += dt; P.stats.nutSum += (P.nut.e + P.nut.p + P.nut.f + P.nut.m) / 4 * dt; P.stats.balT += (mn >= 30 ? dt : 0); P.stats.healthSum += P.health * dt;
+    if (P.health <= 0) { SFX.whistle(); toCard(vetCard); }
+    /* speed */
+    P.base = Math.min(d.vmax, P.base + d.ramp * dt); P.boost = Math.max(0, P.boost - dt / 1.2);
+    let mult = 1; if (P.stumble > 0) mult *= 0.25 + 0.75 * (1 - P.stumble / P.stumbleMax); if (S.fever > 0) mult *= 0.9; if (S.weak > 0) mult *= 0.8; if (S.thirst > 0) mult *= 0.95; if (P.nut.e < 20) mult *= 0.9;
+    P.speed = P.base * (1 + 0.3 * Math.min(1.4, P.boost)) * mult; P.x += P.speed * dt;
     if (P.y > 0 || P.vy > 0) { P.vy -= 15 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
-  } else if (P.st !== 'over') P.speed = 0; else P.speed = Math.max(0, P.speed - dt * 8);
-  if (P.st === 'over') P.x += P.speed * dt;
+  } else P.speed = 0;
+  /* growth: the pig's size follows its weight; the body looks duller when the health is low */
+  const target = Math.cbrt(P.weight / 100); P.scale += (target - P.scale) * Math.min(1, dt * 2); model.scale.setScalar(P.scale);
+  const dull = live || P.st === 'card' ? clamp01((100 - P.health) / 100) * 0.55 : 0; setDull(dull);
+  playFlush += ((S.fever > 0 ? 0.28 + 0.06 * Math.sin(tt * 6) : 0) - playFlush) * Math.min(1, dt * 3);
   const dz = LANES[P.lane] - P.z; P.z += dz * Math.min(1, dt * 11); P.shake = Math.max(0, P.shake - dt);
-  model.position.set(P.x, P.y, P.z); model.rotation.y = (head > 0 ? 0 : Math.PI) + THREE.MathUtils.clamp(-dz * 0.5, -0.42, 0.42); sunFocus.set(P.x, wc.y, P.z);
+  const u = P.stumble > 0 ? 1 - P.stumble / P.stumbleMax : 1, pitch = P.stumble > 0 ? -0.4 * Math.sin(Math.PI * u) : 0, roll = P.stumble > 0 ? 0.18 * Math.sin(u * 14) * (1 - u) : 0, trem = S.tremor > 0 ? 1 : 0;
+  model.position.set(P.x + trem * (Math.random() - 0.5) * 0.02, P.y, P.z + trem * (Math.random() - 0.5) * 0.02);
+  model.rotation.set(roll, (head > 0 ? 0 : Math.PI) + THREE.MathUtils.clamp(-dz * 0.5, -0.42, 0.42) + trem * (Math.random() - 0.5) * 0.06, pitch); sunFocus.set(P.x, wc.y, P.z);
   /* items: bob, collect, hit, forget */
+  const win = 0.35 + 0.4 * P.scale;
   P.items.slice().forEach((it) => {
     it.sp.position.y = 0.6 + 0.07 * Math.sin(tt * 3 + it.ph); if (it.ring) it.ring.scale.setScalar(1 + 0.12 * Math.sin(tt * 5 + it.ph));
     if (it.x < P.x - 8) { dropItem(it); return; }
-    if (live && P.st === 'live' && Math.abs(it.x - (P.x + 0.2)) < 0.7 && Math.abs(it.z - P.z) < 0.62 && P.y < (it.bad ? 0.5 : 0.6)) eatItem(it);   // jumping clears harmful food
+    if (live && P.st === 'live' && Math.abs(it.x - (P.x + 0.2 * P.scale)) < win && Math.abs(it.z - P.z) < 0.62 && P.y < (it.bad ? 0.5 : 0.6)) eatItem(it);   // jumping clears harmful food
   });
   if (live) fillRows();
-  updateTrack(); updateFx(dt);
+  updateTrack(); updateFx(dt, tt);
   /* the pig runs faster and the screen shows it */
-  const clip = P.st === 'over' ? 'Lying' : P.speed > 0.3 ? 'Walking' : 'Idle';
-  playClip(clip, clip === 'Walking' ? Math.min(5.5, 1.8 + (P.speed - 3) * 0.5) : 1, clip === 'Lying' ? 0.4 : 0.2);
+  const clip = P.speed > 0.3 ? 'Walking' : 'Idle';
+  playClip(clip, clip === 'Walking' ? Math.min(5.5, 1.8 + (P.speed - 3) * 0.5) : 1, 0.2);
   const tf = 46 + 12 * Math.min(1, P.boost) + Math.max(0, P.speed - 3.5) * 0.7; camera.fov += (tf - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix();
   $('speedfx').style.opacity = live ? Math.min(0.8, 0.5 * Math.min(1, P.boost) + Math.max(0, P.speed - 6) * 0.06).toFixed(3) : 0;
-  chase(false, dt); hud(false);
+  chase(false, dt); P.uiT += dt; if (P.uiT > 0.1) { P.uiT = 0; hud(false); }
 }
 function playUI() {
-  const P = PLAY, d = DIFF[P.diff], label = P.st === 'paused' ? '▶ Resume' : P.st === 'over' ? '↺ Play again' : '▶ Start';
+  const P = PLAY, d = DIFF[P.diff], label = P.st === 'paused' ? '▶ Resume' : '▶ Start';
   let h = '<h3>Difficulty</h3><div class="row">' + Object.keys(DIFF).map((k) => btn('pdiff', k, DIFF[k].n, P.diff === k)).join('') + '</div><div class="mini">' + d.note + '</div>';
   h += '<button class="start" data-a="pstart">' + label + '</button><div class="mini">Best score (' + d.n + '): <b>' + (P.best[P.diff] || 0) + '</b></div>';
-  h += '<h3>How to play</h3>' + list(['The pig runs by itself, faster and faster. Change lane with ← → (or A D). Jump with ↑, W or Space', 'On a phone: swipe left, right or up, or use the buttons', 'Eat good food to score. A bigger food gives more points and a bigger speed surge', 'Different foods in a row build a Variety bonus (x2, x3)', 'Jump over harmful food, or steer around it. If the pig eats it, the game is over', 'P or Esc pauses']);
-  h += '<h3>Good food</h3><div class="mini"><span class="dot" style="background:#4bd37b"></span>small · <span class="dot" style="background:#ffc83d"></span>medium · <span class="dot" style="background:#4fe0ff"></span>big: the bigger the value, the brighter the glow and the higher the sound.</div>';
-  h += Object.keys(FOODS).map((k) => '<div class="fl">' + iconSvg(k) + '<span>' + FOODS[k].n + '</span><span class="dot" style="background:#' + TIER[tierOf(FOODS[k].pts)].col.toString(16).padStart(6, '0') + ';flex:none"></span><b>+' + FOODS[k].pts + '</b></div>').join('');
-  h += '<h3>Harmful food (game over)</h3>' + Object.keys(BAD).map((k) => '<div class="fl bad">' + iconSvg(k) + '<span>' + BAD[k].n + ' <small>(' + BAD[k].short + ')</small></span><b>✖</b></div>').join('');
-  h += '<div class="disc">Educational game. The foods and the reasons shown are simplified; ask a veterinarian or nutritionist about real rations.</div>';
+  h += '<h3>How to play</h3>' + list(['The pig runs by itself, faster and faster. Change lane with ← → (or A D). Jump with ↑, W or Space. On a phone: swipe or use the buttons', 'Eat good food to score and to grow. A bigger food gives more points and a bigger speed surge. Different foods in a row build a Variety bonus (x2, x3)', 'Keep the four nutrition meters balanced: if any one runs low, growth slows', 'Harmful food does not end the run: the pig stumbles, loses health and shows a symptom. At zero health it needs a vet', 'Reach 500 points for the stage report. P or Esc pauses']);
+  h += '<h3>Good food</h3><div class="mini"><span class="dot" style="background:#4bd37b"></span>small · <span class="dot" style="background:#ffc83d"></span>medium · <span class="dot" style="background:#4fe0ff"></span>big: a bigger value gives a brighter glow and a higher sound. Letters show the meters a food fills: E energy, P protein, F fibre, M minerals and vitamins.</div>';
+  h += Object.keys(FOODS).map((k) => '<div class="fl">' + iconSvg(k) + '<span>' + FOODS[k].n + ' <small>' + FOODS[k].tag + '</small></span><span class="dot" style="background:#' + TIER[tierOf(FOODS[k].pts)].col.toString(16).padStart(6, '0') + ';flex:none"></span><b>+' + FOODS[k].pts + '</b></div>').join('');
+  h += '<h3>Harmful food</h3>' + Object.keys(BAD).map((k) => '<div class="fl bad">' + iconSvg(k) + '<span>' + BAD[k].n + ' <small>(' + BAD[k].short + ')</small></span><b>-' + BAD[k].dmg + '</b></div>').join('');
+  h += '<h3>About this simulation</h3><div class="mini">Educational model. Foods, nutrient values, symptoms and numbers are simplified teaching approximations, not feeding advice. General references: NRC Nutrient Requirements of Swine; Diseases of Swine (Zimmerman et al.); Merck Veterinary Manual; WOAH Terrestrial Animal Health Code; EFSA scientific opinions on pig welfare. Ask a veterinarian or nutritionist about real rations.</div>';
   return h;
 }
 /* controls: keyboard, swipes, touch buttons */
@@ -1623,16 +1777,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 $('phP').addEventListener('click', pauseGame);
 $('phM').addEventListener('click', () => { sndOn = !sndOn; hud(true); });
+$('phU').addEventListener('click', () => { musOn = !musOn; if (musOn) { if (PLAY.st === 'live') musicStart(); } else musicStop(); hud(true); });
 $('gmsg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.a === 'pagain') startGame(); else if (b.dataset.a === 'pmenu') { $('gmsg').style.display = 'none'; PLAY.st = 'ready'; resetRun(); extra(); }
+  if (b.dataset.a === 'pcont') continueGame(); else if (b.dataset.a === 'pagain') startGame(); else if (b.dataset.a === 'pmenu') { $('gmsg').style.display = 'none'; document.body.classList.remove('gameon'); musicStop(); PLAY.st = 'ready'; resetRun(); extra(); }
 });
 
 /* ---------- breathing and gut movement, driven by the model's shape keys (Breath, Peristalsis, Churn) ---------- */
 let breathPh = 0;
 function updateShapes(dt, t, s) {
   const heat = Math.min(1, wx.heat), A = sc === 'air' ? airState() : null;
-  const rate = A ? Math.min(2.2, A.rr / 60) : 0.3 + 2.3 * heat, amp = A ? 0.42 + 0.3 * A.pant : 0.5 + 0.3 * heat;     // panting in the heat: fast, deeper breaths
+  const F = sc === 'play' ? Math.min(1, PLAY.sym.fever / 2) + 0.35 * Math.min(1, PLAY.speed / 10) : 0;
+  const rate = A ? Math.min(2.2, A.rr / 60) : 0.3 + 2.3 * heat + 1.4 * F, amp = A ? 0.42 + 0.3 * A.pant : 0.5 + 0.3 * heat + 0.2 * F;     // panting in the heat: fast, deeper breaths
   breathPh += dt * 6.283 * rate; const b = amp * (0.5 - 0.5 * Math.cos(breathPh)); breathNow = b;
   const bol = sc === 'eating' && s.bolus ? s.bolus : null, eso = bol && bol[0] === 'pharynx', sto = bol && bol[0] === 'stomach' && bol[1] === 'stomach';
   const tp = eso ? 0.5 + 0.5 * Math.sin(t * 7) : 0, tc = sto ? 0.5 + 0.5 * Math.sin(t * 2.2) : 0, k = Math.min(1, dt * 6);
@@ -1892,7 +2048,7 @@ renderer.setAnimationLoop(() => {
     it.mats.forEach((b) => {
       const m = b.m;
       m.opacity = b.op * it.op; m.transparent = !solid || b.tr; m.depthWrite = solid ? b.dw : false;
-      if (m.emissive && b.em) { m.emissive.copy(b.em).lerp(GLOW, it.g); const pg = it.kind === 'skin' ? playGlow : 0; if (pg > 0.01) m.emissive.lerp(glowCol, pg); m.emissiveIntensity = it.g > 0.01 || pg > 0.01 ? 1 : b.ei; }
+      if (m.emissive && b.em) { m.emissive.copy(b.em).lerp(GLOW, it.g); const pg = it.kind === 'skin' ? playGlow : 0, fl = it.kind === 'skin' ? playFlush : 0; if (pg > 0.01) m.emissive.lerp(glowCol, pg); if (fl > 0.01) m.emissive.lerp(flushCol, fl); m.emissiveIntensity = it.g > 0.01 || pg > 0.01 || fl > 0.01 ? 1 : b.ei; }
     });
   });
   pile.visible = sc === 'eating';
