@@ -177,6 +177,7 @@ body:not(.gameon) #ptoast{display:none!important}
 .reps{margin-top:10px;text-align:left}.rep{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;margin:6px 0;font-size:.82rem;font-weight:600}.rep small{grid-column:1/4;color:var(--muted);font-weight:500;font-size:.72rem;margin-top:-4px}.rep b{text-align:right}
 
 /* stage 2: the herd */
+.hr .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;border:1px solid #0004}
 #pherd{position:absolute;right:12px;top:118px;width:210px;z-index:4;display:none;padding:10px 12px;font-size:.72rem}
 .gameon.herd #pherd{display:block}
 .herd #ptoast{top:auto;bottom:100px;right:50%;transform:translateX(50%);width:min(430px,calc(100% - 24px))}
@@ -1840,7 +1841,25 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const herdWeights = () => [PLAY.weight].concat(HERD.pigs.map((p) => p.w));
 function herdCV() { const w = herdWeights(), m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) * (b - m), 0) / w.length); return m ? sd / m : 0; }
 
+// one fixed skin colour per pen mate (the player keeps the natural pink)
+const HERD_COLS = ['#2f6bff', '#2fa83f', '#ffd000', '#8e44d6', '#ff6a00', '#00b8c4', '#4a4f57', '#f5f5f5'];
+function paintSkin(m, hex) {                 // turn the pink skin texture to grey, then colour it, so every colour stays clear
+  m.color.set(hex);
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+    'diffuseColor.rgb *= min(1.0, dot(texture2D(map, vMapUv).rgb, vec3(0.2126, 0.7152, 0.0722)) * 1.9);'); };
+  m.customProgramCacheKey = () => 'herdSkin';
+}
+const youTag = (function () {                // "YOU" label above the player's pig
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = '#e0245e'; g.strokeStyle = '#fff'; g.lineWidth = 10;
+  g.beginPath(); g.moveTo(20, 10); g.lineTo(236, 10); g.lineTo(236, 100); g.lineTo(160, 100); g.lineTo(128, 150); g.lineTo(96, 100); g.lineTo(20, 100); g.closePath(); g.stroke(); g.fill();
+  g.fillStyle = '#fff'; g.font = '700 68px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOU', 128, 57);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  sp.scale.set(0.56, 0.35, 1); sp.renderOrder = 10; sp.visible = false; return sp;
+})();
 function herdClear() {
+  youTag.visible = false;
   HERD.pigs.forEach((p) => {
     playRoot.remove(p.root); playRoot.remove(p.badge); playRoot.remove(p.mark); p.badge.material.dispose(); p.mark.material.dispose();
     p.root.traverse((o) => { if (o.isMesh) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); } });
@@ -1857,7 +1876,7 @@ function herdSpawn() {
   herdClear(); const P = PLAY, n = HERD.rules.pigs;
   for (let i = 0; i < n; i++) {
     const k = HERD_MIX[i % HERD_MIX.length], pr = PERS[k], w = Math.max(6, P.weight * pr.w * (0.96 + 0.08 * Math.random())), S = Math.cbrt(w / 100), c = cloneSkin(S), cols = [];
-    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.color) cols.push([m, m.color.clone()]); }); } });
+    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.name === 'Material_0' && m.map) paintSkin(m, HERD_COLS[i % HERD_COLS.length]); if (m.color) cols.push([m, m.color.clone()]); }); } });
     playRoot.add(c.root);
     const badge = hSprite(badgeTex('num', String(i + 1)), 0.3), mark = hSprite(badgeTex('ill', '+'), 0.34); mark.visible = false; playRoot.add(badge); playRoot.add(mark);
     const ox = k === 'bully' ? 1.5 + Math.random() * 2 : k === 'piglet' ? -2.2 + Math.random() * 2 : k === 'shy' ? -0.5 + Math.random() * 3 : 1 + Math.random() * 5;
@@ -1965,15 +1984,16 @@ function herdUpdate(dt, live) {
     const mk = p.st === 'lie' ? 'ill' : p.flagged ? 'hungry' : ''; if (mk !== p.mk) { p.mk = mk; if (mk) p.mark.material.map = badgeTex(mk, mk === 'ill' ? '+' : '!'); p.mark.material.needsUpdate = true; p.mark.visible = !!mk; }
     if (mk) { p.mark.position.set(p.x, y + 0.3 + 0.04 * Math.sin(performance.now() / 180), p.z); p.mark.visible = p.x > camera.position.x + 0.8; }
   });
+  playRoot.add(youTag); youTag.visible = true; youTag.position.set(P.x, groundY + 0.95 * P.scale + 0.42 + (P.y || 0), P.z);
   if (live && !H.done && H.t >= HERD_LEN) { H.done = true; toCard(herdReport); }
   H.ui += dt; if (H.ui > 0.25) { H.ui = 0; herdHud(false); }
 }
 function herdHud(force) {
   const H = HERD, P = PLAY; if (!H.on) return;
-  const rows = [['You', 'me', P.weight, 100]].concat(H.pigs.map((p) => ['#' + (p.i + 1) + ' ' + p.pr.short, '', p.w, p.cond])), mx = rows.reduce((a, r) => Math.max(a, r[2]), 1), cv = herdCV();
+  const rows = [['You', 'me', P.weight, 100, '#e8a5a0']].concat(H.pigs.map((p) => ['#' + (p.i + 1) + ' ' + p.pr.short, '', p.w, p.cond, HERD_COLS[p.i % HERD_COLS.length]])), mx = rows.reduce((a, r) => Math.max(a, r[2]), 1), cv = herdCV();
   const sig = rows.map((r) => Math.round(r[2]) + ':' + Math.round(r[3] / 10)).join('|') + '|' + Math.round(cv * 100) + '|' + HERD.ill; if (!force && sig === H.sig) return; H.sig = sig;
   $('phCv').textContent = Math.round(cv * 100) + '%';
-  $('phRows').innerHTML = rows.map((r) => '<div class="hr ' + r[1] + '"><span>' + r[0] + '</span><div class="bar"><i style="width:' + Math.round(100 * r[2] / mx) + '%;background:' + barCol(r[3]) + '"></i></div><b>' + Math.round(r[2]) + '</b></div>').join('');
+  $('phRows').innerHTML = rows.map((r) => '<div class="hr ' + r[1] + '"><span><i class="dot" style="background:' + r[4] + '"></i>' + r[0] + '</span><div class="bar"><i style="width:' + Math.round(100 * r[2] / mx) + '%;background:' + barCol(r[3]) + '"></i></div><b>' + Math.round(r[2]) + '</b></div>').join('');
 }
 function herdIntro() {
   return '<h2>Stage 2: The herd</h2><div class="mini">Group housing · ' + HERD.rules.pigs + ' pen mates</div>' +
