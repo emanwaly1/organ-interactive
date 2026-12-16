@@ -232,6 +232,18 @@ html,body{overscroll-behavior:none}
   .gameon #pherd{max-height:calc(100% - 160px);overflow:auto}
 }
 @media (max-width:560px){.gameon #playhud{left:6px;right:6px;transform:none;max-width:none;justify-content:center;gap:6px}.gameon #playhud .hi:nth-child(2),.gameon #playhud .hi:nth-child(5){display:none}}
+
+/* ---- phone layout: bottom sheet that never hides the pig (max-width:820px only, desktop untouched) ---- */
+@media (max-width:820px){
+  #viewer{bottom:var(--sheet,0px)}
+  #info{height:var(--shh,40%);max-height:75%}
+  #info.collapsed{height:auto}
+  #ihead{padding-top:20px;touch-action:none;cursor:grab}
+  #ihead::before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:#bfcfc8}
+  #tabs{scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+  #tabs button{font-size:0;gap:0;padding:8px 10px}
+  #tabs button.on{font-size:.82rem;gap:6px;padding:8px 13px}
+}
 </style>
 </head>
 <body>
@@ -2325,6 +2337,28 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
+/* phone: the 3D view is only the area above the sheet, and the sheet can be dragged or tapped to fold */
+{
+  const mq = matchMedia('(max-width:820px)'), info = $('info'), hd = $('ihead');
+  const syncSheet = () => document.documentElement.style.setProperty('--sheet', (mq.matches && info.offsetParent !== null ? info.offsetHeight : 0) + 'px');
+  let r1, r2, tf;
+  const refit = () => { clearTimeout(tf); tf = setTimeout(() => { if (mq.matches && sc !== 'play') focus(); }, 280); };
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { cancelAnimationFrame(r1); r1 = requestAnimationFrame(() => { syncSheet(); refit(); }); }).observe(info);
+    new ResizeObserver(() => { cancelAnimationFrame(r2); r2 = requestAnimationFrame(resize); }).observe(box);
+  }
+  mq.addEventListener('change', () => { syncSheet(); resize(); }); syncSheet();
+  let y0 = null, h0 = 0, moved = false;
+  hd.addEventListener('pointerdown', (e) => { if (!mq.matches || e.target.closest('button')) return; y0 = e.clientY; h0 = info.offsetHeight; moved = false; hd.setPointerCapture(e.pointerId); });
+  hd.addEventListener('pointermove', (e) => {
+    if (y0 === null) return; const d = y0 - e.clientY; if (Math.abs(d) > 5) moved = true; if (!moved) return;
+    info.classList.remove('collapsed'); $('fold').textContent = '▾';
+    info.style.setProperty('--shh', Math.max(90, Math.min(innerHeight * 0.75, h0 + d)) + 'px');
+  });
+  hd.addEventListener('pointerup', () => { if (y0 !== null && !moved) $('fold').click(); y0 = null; });
+  hd.addEventListener('pointercancel', () => { y0 = null; });
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && mq.matches) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }), 60); });
+}
 const c0 = homeBox.getCenter(new THREE.Vector3());
 camera.position.copy(c0).add(new THREE.Vector3(...DIR).normalize().multiplyScalar(homeBox.getSize(new THREE.Vector3()).length() * 1.25));
 controls.target.copy(c0);
@@ -2357,7 +2391,7 @@ renderer.setAnimationLoop(() => {
   scene.background.lerp(bgTarget, 0.05);
   updateBolus(t, s);
   if (fly) {
-    const dist = fly.dist * (camera.aspect < 1 ? 1.6 : 1);
+    const dist = fly.dist * (camera.aspect < 1 ? Math.max(1.6, 0.9 / camera.aspect) : 1);
     const d = new THREE.Vector3(...(fly.dir || DIR)).normalize().multiplyScalar(dist);
     camera.position.lerp(fly.target.clone().add(d), 0.07);
     controls.target.lerp(fly.target, 0.07);
