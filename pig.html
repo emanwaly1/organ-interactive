@@ -2491,7 +2491,7 @@ function retarget() {
     const hl = isHi(it, s);
     let top = it.kind === 'skin' ? (hl ? 1 : SKIN_OP[skinMode])
       : it.kind === 'muscle' ? (!muscleOn ? 0 : hl ? (boneOn ? 0.6 : 1) : s.hi ? 0.2 : (boneOn || orgOn) ? 0.32 : 1)
-      : it.kind === 'bone' ? (!boneOn ? 0 : hl ? 1 : s.hi ? (muscleOn ? 0.75 : 0.3) : 1)
+      : it.kind === 'bone' ? (!boneOn ? 0 : hl ? 1 : s.hi ? (muscleOn ? 1 : 0.3) : 1)   // with muscles on, bones stay solid and the muscles go see-through over them: a see-through bone shows its own inner faces and looks distorted
       : (!orgOn ? 0 : hl ? 1 : s.hi ? 0.07 : 1);
     if (it.hide) top = 0;
     it.top = top;
