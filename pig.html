@@ -163,6 +163,13 @@ h3{margin-top:14px}
 .wlk{padding:4px 10px;font-size:.72rem;border-radius:9px}
 #welhud span+span{margin-left:2px}
 #welRes{scroll-margin-top:70px}
+.wquote{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:.86rem;line-height:1.35}
+.wquote span{font-size:1.6rem}.wquote q{font-style:italic;quotes:'“' '”'}
+.wfeel{display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:start;margin-top:8px}
+.wfeel>i{font-style:normal;font-size:1.4rem;line-height:1.1}.wfeel b{font-size:.82rem}.wfeel small{display:block;font-size:.74rem;color:var(--muted);line-height:1.35;margin:1px 0 4px}
+.wsn{display:grid;gap:6px}.wsn>div{display:grid;grid-template-columns:26px 62px 1fr;gap:6px;align-items:center;padding:7px 9px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:.78rem}
+.wsn>div.bad{background:#fff3ee;border-color:#f0c9ad}.wsn i{font-style:normal;font-size:1.1rem}.wsn small{font-size:.74rem;color:var(--muted);line-height:1.3}
+.wed{margin-top:4px;padding:2px 0}
 
 .wstars{font-size:1.45rem;line-height:1;color:#e0a81a;letter-spacing:2px}
 .wstars span{color:#cfd6d2}
@@ -641,15 +648,15 @@ const SCENARIOS = {
       p: 'This is the outside of the pig. Press Next to peel it back layer by layer: muscles, skeleton, then the organs. You can also use the Layers panel at any time. Click any part to see its name.' },
     { h: 'Muscles', hi: null, layers: { skin: 2, mus: 1, bone: 0, org: 0 },
       p: 'With the skin removed, the muscles appear. They move the body and make most of the meat. Next, we look at five muscle regions one by one.' },
-    { h: 'Head and neck muscles', hi: ['Pig_Muscles_Head_Neck'], layers: { skin: 2, mus: 1, bone: 0, org: 0 },
-      p: 'These muscles close the jaw for chewing and hold up and move the heavy head, which a pig uses to root in the soil.' },
-    { h: 'Shoulder and front leg', hi: ['Pig_Muscles_Shoulder_Forelimb'], layers: { skin: 2, mus: 1, bone: 0, org: 0 },
+    { h: 'Head and neck muscles', hi: ['Pig_Muscles_Head_Neck'], layers: { skin: 2, mus: 1, bone: 1, org: 0 },
+      p: 'Skeleton is on too, so you can see the bones under each muscle (switch it off in Layers). These muscles close the jaw for chewing and hold up and move the heavy head, which a pig uses to root in the soil.' },
+    { h: 'Shoulder and front leg', hi: ['Pig_Muscles_Shoulder_Forelimb'], layers: { skin: 2, mus: 1, bone: 1, org: 0 },
       p: 'These muscles swing the front leg forward and carry much of the body weight, because the head and chest make the front end heavy.' },
-    { h: 'Trunk muscles', hi: ['Pig_Muscles_Trunk'], layers: { skin: 2, mus: 1, bone: 0, org: 0 },
+    { h: 'Trunk muscles', hi: ['Pig_Muscles_Trunk'], layers: { skin: 2, mus: 1, bone: 1, org: 0 },
       p: 'The muscles of the back, ribs and belly hold the spine steady, help with breathing and support the organs below.' },
-    { h: 'Loin and rump', hi: ['Pig_Muscles_Loin_Rump'], layers: { skin: 2, mus: 1, bone: 0, org: 0 },
+    { h: 'Loin and rump', hi: ['Pig_Muscles_Loin_Rump'], layers: { skin: 2, mus: 1, bone: 1, org: 0 },
       p: 'The loin muscle along the back is the pork loin. The rump muscles push the pig forward when it walks.' },
-    { h: 'Hind leg', hi: ['Pig_Muscles_Hindlimb'], layers: { skin: 2, mus: 1, bone: 0, org: 0 },
+    { h: 'Hind leg', hi: ['Pig_Muscles_Hindlimb'], layers: { skin: 2, mus: 1, bone: 1, org: 0 },
       p: 'The big muscles of the hind leg (the ham) give the push for walking. Weak or sore hind legs are one of the most common welfare problems, see Walking.' },
     { h: 'Skeleton', hi: null, layers: { skin: 2, mus: 0, bone: 1, org: 0 },
       p: 'The skeleton holds the body up and protects the brain, heart and lungs. Click a bone to see its name.' },
@@ -1003,7 +1010,7 @@ const wc = homeBox.getCenter(new THREE.Vector3());
 sun.target.position.copy(wc);
 const tmpC = new THREE.Color(), tmpV = new THREE.Vector3(), tmpD = new THREE.Vector3(), sunDir = new THREE.Vector3(3, 5, 4).normalize();
 const SUN_H = new THREE.Vector3(0.4, 0, -1).normalize();                                // the sun sits behind the pig, a little to the right of the default view
-const WHITE = new THREE.Color(0xffffff), CLOUD_RAIN = new THREE.Color(0x6e7a86), FLUSH = new THREE.Color(0xff8f86);
+const WHITE = new THREE.Color(0xffffff), CLOUD_RAIN = new THREE.Color(0x6e7a86), FLUSH = new THREE.Color(0xf0584c), FLUSH_EM = new THREE.Color(0x7a1208);
 
 const sky = new THREE.Group(); sky.visible = false; scene.add(sky);                    // follows the camera, so it never has parallax
 const skyU = { cTop: { value: new THREE.Color() }, cHor: { value: new THREE.Color() } };
@@ -1041,8 +1048,17 @@ const ringG = new THREE.RingGeometry(0.7, 1, 20); ringG.rotateX(-Math.PI / 2);
 const splashes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0, depthWrite: false }));
   m.userData.t = Math.random(); m.visible = false; scene.add(m); return m; });
 
-const skinFx = items.filter((i) => i.name === 'Pig_Body' && i.mats[0] && i.mats[0].m.name === 'Material_0');   // the skin material: flushes in heat, gets wet in rain
-if (matchMedia('(pointer:coarse)').matches) skinFx.forEach((i) => i.mats.forEach(({ m }) => {      // some phone GPUs draw black blocks with these two effects
+const SKIN_MAT = /^(Material_0|Mat_Pig_Skin)/;                           // the skin material (the name differs between model versions)
+const skinFx = items.filter((i) => i.name === 'Pig_Body' && i.mats.some((b) => SKIN_MAT.test(b.m.name))).map((it) => it.mats.find((b) => SKIN_MAT.test(b.m.name)) && it);   // flushes in heat, gets wet in rain
+skinFx.forEach((it) => {                                                  // a wet coat needs a glossy clear layer: upgrade the skin to a physical material (the model's own is a plain standard one)
+  const b = it.mats.find((x) => SKIN_MAT.test(x.m.name)); if (b.m.isMeshPhysicalMaterial) return;
+  const pm = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(pm, b.m); pm.clearcoat = 0; pm.clearcoatRoughness = 0.18;
+  const arr = Array.isArray(it.mesh.material) ? it.mesh.material : null, i = arr ? arr.indexOf(b.m) : -1;
+  if (arr && i >= 0) arr[i] = pm; else if (!arr) it.mesh.material = pm;
+  b.m = pm;
+});
+const skinB = (it) => it.mats.find((x) => SKIN_MAT.test(x.m.name));
+if (matchMedia('(pointer:coarse)').matches) skinFx.forEach((i) => [skinB(i)].forEach(({ m }) => {      // some phone GPUs draw black blocks with these two effects
   m.normalMap = null; if ('clearcoat' in m) m.clearcoat = 0; m.needsUpdate = true;
 }));
 const fxSunEl = $('fxSun'), fxHeatEl = $('fxHeat'), fxRainEl = $('fxRain');
@@ -1067,8 +1083,8 @@ function updateWeather(dt) {
   const wf = wx.wet * 0.8;
   gMat.color.copy(gBase.c).multiplyScalar(1 - 0.4 * wf); gMat.roughness = gBase.r + (0.2 - gBase.r) * wf;
   /* pig: flushed skin in heat, dark glossy coat when wet, panting and shivering */
-  skinFx.forEach((it) => { const b = it.mats[0], m = b.m;
-    m.color.copy(b.col).lerp(FLUSH, 0.45 * wx.heat).multiplyScalar(1 - 0.38 * wx.wet).lerp(DULL, welDull); if (b.rg !== undefined) m.roughness = b.rg + (0.32 - b.rg) * wx.wet; });
+  skinFx.forEach((it) => { const b = skinB(it), m = b.m;
+    m.color.copy(b.col).lerp(FLUSH, 0.75 * wx.heat).multiplyScalar(1 - 0.38 * wx.wet).lerp(DULL, welDull); if (b.rg !== undefined) m.roughness = b.rg + (0.26 - b.rg) * wx.wet; if ('clearcoat' in m) m.clearcoat = wx.wet; if (m.emissive) { m.emissive.copy(b.em || m.emissive).lerp(FLUSH_EM, 0.5 * wx.heat); m.emissiveIntensity = wx.heat > 0.02 ? 1 : (b.ei || 1); } });
   pantA.setEffectiveWeight(Math.min(1, wx.heat)); pantA.timeScale = 0.9 + 0.5 * wx.heat;
   shvA.setEffectiveWeight(Math.min(1, wx.cold * 0.9));
   fxHeatEl.style.opacity = (0.9 * wx.heat).toFixed(3); fxRainEl.style.opacity = (0.9 * wx.wet).toFixed(3);
@@ -1533,7 +1549,7 @@ function airState(src = AIR) {               // a teaching model, not a measurem
   const tl = T >= 33 ? 3 : T >= 28 ? 2 : T >= 23 ? 1 : T >= 12 ? 0 : T >= 8 ? 1 : 2, nl = N >= 35 ? 3 : N >= 25 ? 2 : N >= 11 ? 1 : 0;
   return { T, N, pant, cold, rr, cough, tl, nl, lvl: Math.max(tl, nl) };
 }
-function airFx(src = AIR) { const a = airState(src); return Object.assign({}, WX_OFF, { heat: a.pant, cold: a.cold, hor: new THREE.Color(BG.cool).lerp(new THREE.Color(0xd9d98a), 0.5 * Math.min(1, a.N / 60)).getHex() }); }
+function airFx(src = AIR) { const a = airState(src), rain = !!(src.hz && src.hz.rain && src.house === 'paddock'); return Object.assign({}, WX_OFF, rain ? { top: WX.rain.top, hor: WX.rain.hor, cloud: 1, rain: 1, wet: 1, fog: 0.05, sunI: 0.5, hemi: 0.9 } : {}, { heat: a.pant, cold: a.cold, hor: rain ? WX.rain.hor : new THREE.Color(BG.cool).lerp(new THREE.Color(0xd9d98a), 0.5 * Math.min(1, a.N / 60)).getHex() }); }
 const tempTxt = (T) => T >= 33 ? 'Heat stress: open-mouth panting, red skin, weakness. Pigs can collapse and die. Cool them now: shade, water, sprinklers or mist, more airflow.'
   : T >= 28 ? 'Hot: pigs pant, eat less and lie stretched out on cool, wet floor. Add airflow, water and cooling.'
   : T >= 23 ? 'Warm: breathing speeds up a little. Make sure there is shade or cooling and plenty of water.'
@@ -1613,17 +1629,26 @@ const WB = [
   { id: 'pens', t: 'Split the herd into', one: 1, o: [['1', '1 pen', 'All together', '①'], ['2', '2 pens', 'Two groups', '②'], ['3', '3 pens', 'Three groups', '③']] },
   { id: 'ration', t: 'Feed', one: 1, o: [['complete', 'Complete pellets', 'Ready-made ration', '🥣'], ['mix', 'Home mix', 'Grain and soya', '🌾'], ['maize', 'Maize only', 'Cheap and easy', '🌽'], ['scraps', 'Kitchen scraps', 'Free leftovers', '🍲'], ['mouldy', 'Mouldy grain', 'Spoiled stock', '🦠']] },
   { id: 'water', t: 'Water', one: 1, o: [['clean', 'Clean drinker', 'Fresh and always on', '🚰'], ['dirty', 'Shared trough', 'Cheap, open bowl', '🪣'], ['none', 'No water', 'Feed only', '🚫']] },
-  { id: 'x', t: 'Upgrades', o: [['shade', 'Shade cloth', 'Blocks the sun', '⛱️'], ['fan', 'Fans', 'Move the air', '🌀'], ['spray', 'Sprinklers', 'Wet and cool', '🚿'], ['lamp', 'Heat lamp', 'Warm the pen', '💡'], ['vent', 'Ventilation', 'Fresh air in', '🌬️'], ['clean', 'Daily cleaning', 'Remove manure', '🧹'],
-    ['grip', 'Dry, non-slip floor', 'Safe footing', '🦶'], ['enrich', 'Chain, rope, wood', 'Things to chew', '⛓️'], ['wallow', 'Wallow', 'A mud bath', '🛁', 'paddock'], ['calm', 'Calm handling', 'Trained staff', '🤝'], ['proof', 'Bird and rodent proofing', 'Closes gaps', '🕸️', 'barn'], ['double', 'Double fence', 'Keeps wildlife out', '🚧', 'paddock']] }
+  { id: 'x', t: 'Upgrades: weather', o: [['shade', 'Shade cloth', 'Blocks the sun', '⛱️'], ['fan', 'Fans', 'Move the air', '🌀'], ['spray', 'Sprinklers', 'Wet and cool', '🚿'], ['lamp', 'Heat lamp', 'Warm the pen', '💡'], ['shelter', 'Rain shelter', 'A dry roof', '⛺', 'paddock']] },
+  { id: 'x', t: 'Upgrades: air', o: [['vent', 'Ventilation', 'Fresh air in', '🌬️'], ['clean', 'Daily cleaning', 'Remove manure', '🧹']] },
+  { id: 'x', t: 'Upgrades: floor and light', o: [['grip', 'Dry, non-slip floor', 'Safe footing', '🦶'], ['enrich', 'Chain, rope, wood', 'Things to chew', '⛓️'], ['wallow', 'Wallow', 'A mud bath', '🛁', 'paddock'], ['light', 'Daylight windows', 'Natural light', '🪟', 'barn']] },
+  { id: 'x', t: 'Upgrades: feeding', o: [['fibre', 'Hay and greens', 'Fibre to chew', '🥬'], ['feeder', 'Extra feeder space', 'Less pushing', '🍽️']] },
+  { id: 'x', t: 'Upgrades: behaviour and safety', o: [['calm', 'Calm handling', 'Trained staff', '🤝'], ['quiet', 'Quiet zone', 'Less noise', '🔇'], ['group', 'Keep groups together', 'No strangers', '👪'], ['proof', 'Bird and rodent proofing', 'Closes gaps', '🕸️', 'barn'], ['double', 'Double fence', 'Keeps wildlife out', '🚧', 'paddock']] }
 ];
 const WMISS = [
   { id: 'sum', e: '☀️', n: 'Hot summer', stage: 'grow', herd: 12, clim: 33, slots: 5, hz: {}, t: '12 growing pigs and a heatwave. Outside it is 33 °C.' },
   { id: 'win', e: '❄️', n: 'Cold winter', stage: 'wean', herd: 16, clim: 8, slots: 5, hz: { wet: 1 }, t: '16 small weaners and a cold, damp winter. Outside it is 8 °C.' },
   { id: 'mar', e: '🛒', n: 'Ready for market', stage: 'fin', herd: 10, clim: 24, slots: 4, hz: { wet: 1, rough: 1 }, t: '10 heavy finishers. Floors are washed often and new workers hurry the pigs.' },
   { id: 'wet', e: '🦆', n: 'Farm by the marsh', stage: 'grow', herd: 14, clim: 20, slots: 4, hz: { wild: 1 }, t: '14 growers, with wild birds and boar nearby.' },
-  { id: 'mild', e: '🌤️', n: 'Mild spring', stage: 'grow', herd: 12, clim: 18, slots: 3, hz: {}, t: '12 growers, a pleasant 18 °C, but only 3 upgrades to spend.' }
+  { id: 'mild', e: '🌤️', n: 'Mild spring', stage: 'grow', herd: 12, clim: 18, slots: 3, hz: {}, t: '12 growers, a pleasant 18 °C, but only 3 upgrades to spend.' },
+  { id: 'storm', e: '⛈️', n: 'Thunderstorm', stage: 'grow', herd: 12, clim: 22, slots: 4, hz: { rain: 1, noise: 1 }, t: '12 growers and a night storm: heavy rain and loud thunder.' },
+  { id: 'mixup', e: '🐖', n: 'New arrivals', stage: 'grow', herd: 14, clim: 20, slots: 3, hz: { mix: 1 }, t: '14 growers from three different farms are being mixed in one pen.' },
+  { id: 'dark', e: '🌑', n: 'Dark old barn', stage: 'fin', herd: 10, clim: 18, slots: 4, hz: { dark: 1, noise: 1 }, t: '10 finishers in a dim barn next to a noisy feed mill.' },
+  { id: 'cwet', e: '🌧️', n: 'Cold wet paddock', stage: 'wean', herd: 14, clim: 7, slots: 4, hz: { rain: 1 }, t: '14 weaners in cold, steady rain. Outside it is 7 °C.' },
+  { id: 'own', e: '✏️', n: 'My own mission', stage: 'grow', herd: 12, clim: 18, slots: 5, hz: {}, own: 1 }
 ];
-const WHZ_TXT = { wet: 'Wet floors', rough: 'Rough handling', wild: 'Wild animals' };
+const WHZ_TXT = { wet: 'Wet floors', rough: 'Rough handling', wild: 'Wild animals', noise: 'Loud noise', mix: 'Strangers mixed in', dark: 'Dim light', rain: 'Rain' };
+const welMText = (m) => m.own ? m.herd + ' ' + STG[m.stage].n.split(',')[0].toLowerCase() + 's. Outside it is ' + m.clim + ' °C' + (m.hz.rain ? ' and it is raining' : '') + '. You design the problems below.' : m.t;
 const WEL = { on: false, res: null, mi: 0, house: 'straw', ration: 'maize', water: 'dirty', pens: 1, x: {}, picked: { house: 0, ration: 0, water: 0 }, phase: 'build', T: 20, N: 5, n: 12, stage: 'grow', opt: {}, hz: {}, vis: { tail: 0, shoulder: 0, lame: 0, pneu: 0, gastric: 0, heat: 0 }, curClip: null, best: {} };
 try { WEL.best = JSON.parse(localStorage.getItem('pigWelBest') || '{}'); } catch (e) { /* private mode */ }
 const welM = () => WMISS[WEL.mi];
@@ -1643,9 +1668,9 @@ const welCp = (S) => Object.assign({}, S, { x: Object.assign({}, S.x) });
 const welUsed = (S) => Object.keys(S.x).filter((k) => S.x[k]).length;
 const welReady = (S) => S.picked.house && S.picked.ration && S.picked.water;
 
-/* the engine: choices become the pen's temperature and ammonia, then 7 health risks (0 to 1), then 5 scores (0 to 100). Feelings are worked out from the other four. */
+/* the engine: choices become the pen's temperature and ammonia, then 7 health risks (0 to 1), then 5 scores (0 to 100). Feelings and senses are worked out from the same numbers. */
 function welEval(S) {
-  const st = STG[S.stage], x = S.x, pens = +S.pens, area = WEL_AREA[S.house] * pens, ratio = area / Math.max(1, S.n) / st.rec;
+  const st = STG[S.stage], x = S.x, hz = S.hz, pens = +S.pens, area = WEL_AREA[S.house] * pens, ratio = area / Math.max(1, S.n) / st.rec;
   const pad = S.house === 'paddock', slat = S.house === 'slat', straw = S.house === 'straw';
   const dirty = straw && !x.clean ? 1 : 0;
   const clim = welM().clim;
@@ -1653,18 +1678,20 @@ function welEval(S) {
   const dens = welCl(Math.pow(1 / Math.max(0.3, ratio), 0.8), 0.7, 2);
   const N = pad ? 3 : welCl(Math.round(({ straw: 15, slat: 22 })[S.house] * dens - (x.vent ? 9 : 0) - (x.clean ? (straw ? 6 : 3) : 0)), 2, 60);
   const R = WRAT[S.ration], q = R.q[S.stage], wS = WWATER[S.water].s, wDef = 1 - wS / 100;
-  const wet = S.hz.wet && !x.grip ? 1 : 0, rough = S.hz.rough && !x.calm ? 1 : 0, wild = S.hz.wild ? 1 : 0, fin = S.stage === 'fin' ? 1 : 0;
-  const hot = sstep(23, 35, T) * (pad && x.wallow ? 0.5 : 1), cold = sstep(13, 4, T) * (straw ? 0.6 : 1);
+  const rainP = hz.rain && pad ? 1 : 0, slip = hz.wet && !x.grip ? 1 : 0, mud = rainP * (x.shelter ? 0.2 : 0.8) * (x.grip ? 0.6 : 1), wet = Math.max(slip, mud);
+  const rough = hz.rough && !x.calm ? 1 : 0, wild = hz.wild ? 1 : 0, fin = S.stage === 'fin' ? 1 : 0;
+  const noise = hz.noise ? (x.quiet ? (pad ? 0.45 : 0.2) : 1) : 0, mixF = hz.mix && !x.group ? 1 : 0, darkF = hz.dark && !pad && !x.light ? 1 : 0, fib = x.fibre ? 1 : 0;
+  const hot = sstep(23, 35, T) * (pad && x.wallow ? 0.5 : 1), cold = Math.max(sstep(13, 4, T) * (straw ? 0.6 : 1), rainP * (x.shelter ? 0.15 : 0.6) * sstep(20, 8, clim));
   const amm = sstep(10, 40, N) * (pad ? 0.25 : 1);
-  const crowd = sstep(1.15, 0.5, ratio), access = pad ? 1 : Math.min(1, (PEN.TL * pens / (PEN.SP * st.s)) / S.n);
-  const barren = (pad ? 0.05 : straw ? (dirty ? 0.35 : 0.1) : 1) * (x.enrich ? 0.55 : 1);
+  const crowd = sstep(1.15, 0.5, ratio), access = pad ? 1 : Math.min(1, (PEN.TL * pens * (x.feeder ? 1.6 : 1) / (PEN.SP * st.s)) / S.n);
+  const barren = (pad ? 0.05 : straw ? (dirty ? 0.35 : 0.1) : 1) * (x.enrich ? 0.55 : 1) * (1 - 0.2 * fib);
   const hard = slat ? 1 : pad ? 0.15 : dirty ? 0.3 : 0, nutDef = 1 - q / 100;
   const risk = {
-    tail: welCl(0.5 * barren + 0.35 * crowd + 0.15 * hot + 0.1 * amm + 0.12 * nutDef + 0.1 * (1 - access)),
+    tail: welCl(0.5 * barren + 0.35 * crowd + 0.15 * hot + 0.1 * amm + 0.12 * nutDef + 0.1 * (1 - access) + 0.25 * mixF + 0.12 * noise - 0.1 * fib),
     shoulder: welCl(0.55 * hard + 0.2 * nutDef + 0.25 * fin * hard + 0.1 * dirty),
-    lame: welCl(0.55 * wet + 0.4 * hard + 0.15 * fin + 0.2 * rough + 0.1 * nutDef),
+    lame: welCl(0.55 * wet + 0.4 * hard + 0.15 * fin + 0.2 * rough + 0.1 * nutDef + 0.12 * mixF),
     pneu: welCl(0.6 * amm + 0.4 * cold + 0.25 * crowd + 0.15 * dirty),
-    gastric: welCl(0.5 * rough + 0.45 * (R.tox || 0) + 0.3 * wDef + 0.2 * crowd + 0.15 * (1 - access)),
+    gastric: welCl(0.5 * rough + 0.45 * (R.tox || 0) + 0.3 * wDef + 0.2 * crowd + 0.15 * (1 - access) + 0.15 * noise + 0.15 * mixF - 0.2 * fib),
     heat: welCl(hot * (0.7 + 0.3 * rough + 0.4 * wDef) + 0.15 * crowd * hot),
     bio: welCl(0.55 * wild * (pad ? (x.double ? 0.4 : 1) : (x.proof ? 0.1 : 0.35)) + 0.6 * (R.bio || 0) + 0.1 * (S.water === 'dirty' ? 1 : 0))
   };
@@ -1672,27 +1699,45 @@ function welEval(S) {
   const space = welCl(100 * (ratio - 0.4), 0, 100), housing = welCl((pad ? 85 : straw ? (dirty ? 45 : 100) : 45) - 25 * wet, 0, 100);
   let nut = mix([q, wS, 100 * access]); if (S.water === 'none') nut = Math.min(nut, 25);
   const air = mix([100 * (1 - Math.max(hot, cold)), 100 * (1 - amm)]);
-  const env = mix([housing, space, air]);
+  const env = mix([housing, space, air, 100 * (1 - 0.7 * noise), 100 * (1 - 0.4 * darkF)]);
   const rv = Object.keys(risk).map((k) => risk[k]), hea = 100 * (1 - (0.55 * Math.max(...rv) + 0.45 * rv.reduce((a, b) => a + b, 0) / rv.length));
-  const beh = mix([100 * (1 - barren), space, rough ? 40 : 100]);
+  const beh = mix([100 * (1 - barren), space, rough ? 40 : 100, mixF ? 45 : 100, darkF ? 60 : 100]);
+  const stress = welCl(0.5 * rough + 0.5 * noise + 0.45 * mixF + 0.4 * crowd + 0.15 * darkF + 0.2 * hot + 0.1 * wet);
   const four = [nut, env, hea, beh], avg4 = four.reduce((a, b) => a + b, 0) / 4, pain = Math.max(risk.lame, risk.shoulder, risk.tail);
-  const men = welCl(0.6 * avg4 + 0.4 * Math.min(...four) - 12 * pain, 0, 100);
+  const men = welCl(0.6 * avg4 + 0.4 * Math.min(...four) - 12 * pain - 10 * stress, 0, 100);
   const top = Object.keys(risk).sort((a, b) => risk[b] - risk[a])[0];
-  const topics = [   // one check per earlier tab: score, and one plain sentence about why
+  const topics = [
     { k: 'crowd', n: 'Crowding', v: space, why: (area / S.n).toFixed(2) + ' m² per pig. The minimum is ' + st.rec + ' m².' },
     { k: 'pen', n: 'Pens', v: mix([housing, 100 * (1 - barren)]), why: (dirty ? 'The straw gets wet and dirty without daily cleaning. ' : slat ? 'Bare slats are hard on the joints and give pigs nothing to chew. ' : '') + 'Home: ' + PEN_STEPS.find((d) => d.id === S.house).short + '.' },
     { k: 'air', n: 'Breathing', v: air, why: T + ' °C and ' + N + ' ppm ammonia in the pen.' },
     { k: 'eating', n: 'Eating', v: mix([q, wS, 100 * access]), why: R.n + ' and ' + WWATER[S.water].n.toLowerCase() + '.' },
-    { k: 'walk', n: 'Walking', v: 100 * (1 - Math.max(risk.lame, 0.6 * risk.shoulder)), why: wet ? 'A wet floor makes pigs slip and limp.' : rough ? 'Rough handling hurts legs and stresses pigs.' : hard > 0.5 ? 'Hard flooring wears the joints.' : 'Safe footing and gentle handling.' },
+    { k: 'walk', n: 'Walking', v: 100 * (1 - Math.max(risk.lame, 0.6 * risk.shoulder)), why: wet > 0.4 ? 'A wet or muddy floor makes pigs slip and limp.' : rough ? 'Rough handling hurts legs and stresses pigs.' : hard > 0.5 ? 'Hard flooring wears the joints.' : 'Safe footing and gentle handling.' },
     { k: 'path', n: 'Pathology', v: hea, why: risk[top] > 0.3 ? 'The biggest threat is ' + ({ tail: 'tail biting', shoulder: 'shoulder sores', lame: 'lameness', pneu: 'pneumonia', gastric: 'stomach ulcers', heat: 'heat stress', bio: 'disease coming into the farm' })[top] + '.' : 'No big disease risks.' }
   ];
-  return { dom: [nut, env, hea, beh, men], overall: 0.5 * men + 0.5 * avg4, risk, ratio, area, st, T, N, dirty, topics };
+  /* how the pig feels: six feelings, each with one sentence in the pig's own voice */
+  const F = (n, ico, v, bad, ok, good) => ({ n, ico, v, t: v < 60 ? bad : v < 80 ? ok : good });
+  const feelings = [
+    F('Comfort', '🛌', mix([100 * (1 - Math.max(hot, cold)), housing]), hot > cold && hot > 0.3 ? 'It is far too hot and I cannot cool down.' : cold > 0.3 ? 'I am cold and damp and I shiver.' : wet > 0.4 ? 'The floor is slippery and muddy.' : 'My bed is hard or dirty.', hot > 0.15 ? 'A little warm.' : cold > 0.15 ? 'A little chilly.' : 'The floor could be better.', 'Warm, dry and comfortable.'),
+    F('Hunger and thirst', '🍽️', nut, S.water === 'none' ? 'I am desperately thirsty.' : S.water === 'dirty' && q > 60 ? 'The water smells bad.' : q < 50 ? 'The feed is poor and I am still hungry.' : 'I have to fight to reach the feeder.', access < 0.8 ? 'I have to push at the feeder.' : 'The food or water is only so-so.', 'I have enough good food and water.'),
+    F('Boredom', '🥱', beh, barren > 0.5 ? 'Nothing to chew or root. I am bored and frustrated.' : mixF ? 'Strange pigs keep fighting me.' : darkF ? 'It is dim all day. There is nothing to do.' : 'There is no room to move or lie down.', 'I could use more to do.', 'I can root, chew and explore.'),
+    F('Fear and stress', '😨', 100 * (1 - stress), rough ? 'People hurry and scare me.' : noise > 0.5 ? 'The loud noise terrifies me.' : mixF ? 'Strange pigs scare me.' : 'I am crowded and pushed around.', noise > 0.2 ? 'The noise bothers me.' : 'I am a little tense.', 'I feel calm and safe.'),
+    F('Pain', '🩹', 100 * (1 - Math.max(risk.lame, risk.shoulder, risk.tail, 0.6 * risk.gastric)), risk.tail >= Math.max(risk.lame, risk.shoulder) ? 'My tail is bitten and it hurts.' : risk.shoulder >= risk.lame ? 'A sore shoulder hurts when I lie down.' : 'My leg hurts when I walk.', 'Something aches a little.', 'No pain.'),
+    F('Breathing', '🫁', 100 * (1 - Math.max(risk.pneu, 0.8 * amm, risk.heat, 0.5 * risk.bio)), risk.heat > 0.3 ? 'I am panting and cannot cool down.' : amm > 0.3 ? 'The air stings my nose and lungs.' : risk.pneu > 0.3 ? 'I cough and it is hard to breathe.' : 'I worry about germs around me.', 'The air could be fresher.', 'I breathe easily.')
+  ];
+  const senses = [
+    { n: 'Smell', ico: '👃', bad: N >= 20, t: N >= 35 ? 'Sharp ammonia burns my nose and eyes (' + N + ' ppm).' : N >= 20 ? 'The ammonia smell stings (' + N + ' ppm).' : 'The air smells fresh.' },
+    { n: 'Touch', ico: '🐾', bad: wet > 0.4 || slat || dirty > 0, t: wet > 0.4 ? 'The floor is slippery' + (rainP ? ' mud.' : ' and wet.') : slat ? 'Hard, bare slats under my feet.' : dirty ? 'Damp, dirty bedding.' : pad ? 'Soft soil under my feet.' : 'Soft, dry straw.' },
+    { n: 'Hearing', ico: '👂', bad: noise > 0.3, t: noise > 0.6 ? 'Loud, sudden noise all around.' : noise > 0 ? 'Some noise, but muffled.' : 'It is calm and quiet.' },
+    { n: 'Sight', ico: '👀', bad: darkF > 0 || mixF > 0, t: mixF ? 'Strange pigs in my pen.' : darkF ? 'Dim light, day and night.' : 'Good daylight and familiar pigs.' },
+    { n: 'Taste', ico: '👅', bad: q < 50 || S.water !== 'clean', t: R.tox ? 'The feed tastes foul and musty.' : q < 50 ? 'Bland, unbalanced feed.' : S.water === 'none' ? 'My mouth is dry. There is no water.' : S.water === 'dirty' ? 'Good feed, but the water tastes bad.' : 'Tasty, balanced feed and clean water.' }
+  ];
+  return { dom: [nut, env, hea, beh, men], overall: 0.5 * men + 0.5 * avg4, risk, ratio, area, st, T, N, dirty, topics, feelings, senses };
 }
 
 const WHY = { complete: () => WRAT.complete.note, mix: () => WRAT.mix.note, clean: () => 'Pigs need clean water all day. Without it they eat less, overheat and can be poisoned by salt.', straw: () => 'Straw is soft on the joints and gives pigs something to root in.',
   shade: () => 'Shade lowers the heat load (see Breathing).', fan: () => 'Moving air helps pigs lose heat (see Breathing).', spray: () => 'Pigs cannot sweat well, so water on the skin is how they cool down.', lamp: () => 'Small pigs lose heat fast, so warmth keeps them from chilling.',
   vent: () => 'Fresh air carries away ammonia, which irritates the lungs.', cleanx: () => 'Removing manure and wet bedding lowers ammonia and keeps the pen dry.', grip: () => 'A dry, non-slip floor stops slips and limping.', enrich: () => 'Chewing and rooting toys keep pigs busy so they bite tails less.',
-  wallow: () => 'A wallow is how outdoor pigs cool down.', calm: () => 'Calm handling lowers stress and prevents injuries and stomach ulcers.', proof: () => 'Closing gaps keeps birds and rodents, which carry disease, out.', double: () => 'A double fence stops wild boar touching your pigs.' };
+  wallow: () => 'A wallow is how outdoor pigs cool down.', fibre: () => 'Fibre keeps pigs full and busy, which lowers stomach ulcers and tail biting.', feeder: () => 'More feeder space means weak pigs are not pushed away from food.', quiet: () => 'Loud, sudden noise frightens pigs and raises stress.', group: () => 'Mixing strange pigs causes fights, bites and stress.', light: () => 'Pigs need daylight to be active and to behave normally.', shelter: () => 'A dry roof keeps rain, mud and cold off the pigs.', calm: () => 'Calm handling lowers stress and prevents injuries and stomach ulcers.', proof: () => 'Closing gaps keeps birds and rodents, which carry disease, out.', double: () => 'A double fence stops wild boar touching your pigs.' };
 function welFixes(S, E) {
   const out = [], used = welUsed(S), slots = welM().slots;
   WB.forEach((c) => c.o.forEach((o) => {
@@ -1705,11 +1750,20 @@ function welFixes(S, E) {
 }
 function welHero(E) {
   const v = Math.round(E.overall), n = welStars(E.overall);
-  return '<div class="whero"><div class="wmood">' + WEL_MOOD[n] + '</div><div><div class="wstars">' + '★'.repeat(n) + '<span>' + '★'.repeat(5 - n) + '</span></div><b>' + WEL_GRADE[n] + ' pig</b><small>Welfare score ' + v + '%</small></div></div>';
+  return '<div class="whero"><div class="wmood">' + WEL_MOOD[n] + '</div><div><div class="wstars">' + '★'.repeat(n) + '<span>' + '★'.repeat(5 - n) + '</span></div><b>' + WEL_GRADE[n] + ' pig</b><small>Welfare score ' + v + '%</small></div></div>' + welQuote(E);
+}
+function welQuote(E) {                                      // the pig speaks: its worst feeling, in its own words
+  const w = E.feelings.slice().sort((a, b) => a.v - b.v)[0];
+  return '<div class="wquote"><span>🐷</span><q>' + (w.v >= 80 ? 'Life is good here. ' + w.t : w.t) + '</q></div>';
+}
+function welFeel(E) {
+  let h = '<h3>What the pig feels</h3>' + E.feelings.map((f) => '<div class="wfeel"><i>' + f.ico + '</i><div><b>' + f.n + '</b><small>' + f.t + '</small><div class="wbar"><i style="width:' + Math.round(f.v) + '%;background:' + welCol(f.v) + '"></i></div></div></div>').join('');
+  h += '<h3>What the pig senses</h3><div class="wsn">' + E.senses.map((x) => '<div class="' + (x.bad ? 'bad' : '') + '"><i>' + x.ico + '</i><b>' + x.n + '</b><small>' + x.t + '</small></div>').join('') + '</div>';
+  return h;
 }
 function welTopbar() {                                      // the mission card at the top of the panel
   const S = WEL, m = welM();
-  let h = '<div class="wm"><div class="wm-e">' + m.e + '</div><div><small>Your mission</small><b>' + m.n + '</b><span>' + m.t + '</span></div></div>';
+  let h = '<div class="wm"><div class="wm-e">' + m.e + '</div><div><small>Your mission</small><b>' + m.n + '</b><span>' + welMText(m) + '</span></div></div>';
   h += '<div class="row wchips">' + Object.keys(m.hz).map((k) => '<i class="chip p">' + WHZ_TXT[k] + '</i>').join('') + '<i class="chip g">' + m.slots + ' upgrades</i></div>';
   return h;
 }
@@ -1726,8 +1780,8 @@ function welResult() {
   const E = S.res, fx = welFixes(S, E), pass = E.topics.filter((t) => t.v >= 70).length;
   let h = welHero(E);
   const bst = S.best[welM().id]; if (bst) h += '<div class="mini">Best on this mission: ' + '★'.repeat(welStars(bst)) + ' ' + Math.round(bst) + '%</div>';
-  h += '<h3>How the pig feels</h3>' + WEL_DOM.map((d, i) => { const x = Math.round(E.dom[i]); return '<div class="wdom"><span>' + d + '</span><div class="wbar"><i style="width:' + x + '%;background:' + welCol(x) + '"></i></div><em>' + x + '</em></div>'; }).join('');
-  h += '<div class="mini">Feelings are not chosen. They come from the other four, and pain pulls them down.</div>';
+  h += welFeel(E) + '<h3>The five domains</h3>' + WEL_DOM.map((d, i) => { const x = Math.round(E.dom[i]); return '<div class="wdom"><span>' + d + '</span><div class="wbar"><i style="width:' + x + '%;background:' + welCol(x) + '"></i></div><em>' + x + '</em></div>'; }).join('');
+  h += '<div class="mini">Feelings are not chosen. They come from the other four, and pain and stress pull them down.</div>';
   h += '<h3>Quiz: ' + pass + ' of 6 topics passed</h3>' + E.topics.map((t) => '<div class="wtp ' + (t.v >= 70 ? 'ok' : 'no') + '"><i>' + (t.v >= 70 ? '✓' : '✗') + '</i><div><b>' + t.n + '</b><small>' + t.why + '</small></div><button class="wlk" data-a="wl:go" data-v="' + t.k + '">Revise</button></div>').join('');
   const show = WSHOW.filter(([k]) => E.risk[k] > 0.3);
   if (E.risk.bio > 0.3) show.push(['bio', 'Disease can enter the farm (for example African swine fever)', null]);
@@ -1736,9 +1790,16 @@ function welResult() {
   return h;
 }
 const WSHOW = [['tail', 'Bitten, bleeding tail'], ['shoulder', 'Pressure sore on the shoulder'], ['lame', 'Limping on a hind leg'], ['pneu', 'Coughing and fast breathing'], ['gastric', 'Stomach ulcer risk (inside the body)'], ['heat', 'Panting and red skin: heat stress']];
+function welEditor() {
+  const m = welM(); if (!m.own) return '';
+  const chips = (key, list) => '<div class="row">' + list.map(([v, t]) => btn('wl:own', key + '|' + v, t, String(key === 'stage' ? m.stage : key === 'herd' ? m.herd : key === 'clim' ? m.clim : key === 'slots' ? m.slots : key === 'wx' ? (m.hz.noise && m.hz.rain ? 'storm' : m.hz.rain ? 'rain' : 'dry') : '') === String(v))).join('') + '</div>';
+  return '<div class="wed"><h3>Design your mission</h3><div class="mini">Pig size</div>' + chips('stage', Object.keys(STG).map((k) => [k, STG[k].n.split(',')[0]])) + '<div class="mini">Herd size</div>' + chips('herd', [8, 12, 16, 20].map((v) => [v, v + ' pigs'])) +
+    '<div class="mini">Climate outside</div>' + chips('clim', [[8, 'Cold 8 °C'], [18, 'Mild 18 °C'], [26, 'Warm 26 °C'], [33, 'Hot 33 °C']]) + '<div class="mini">Weather event</div>' + chips('wx', [['dry', 'Dry'], ['rain', 'Rain'], ['storm', 'Storm']]) +
+    '<div class="mini">Problems on the farm</div><div class="row">' + ['wet', 'rough', 'wild', 'noise', 'mix', 'dark'].map((k) => btn('wl:own', 'hz|' + k, WHZ_TXT[k], !!m.hz[k])).join('') + '</div><div class="mini">Upgrades you can use</div>' + chips('slots', [3, 4, 5, 6].map((v) => [v, v + ''])) + '</div>';
+}
 function welUI() {
   let h = '<div id="welTop">' + welTopbar() + '</div><div id="welState">' + welState() + '</div><div id="welRes">' + welResult() + '</div>';
-  h += '<h3>Try another</h3><div class="row">' + WMISS.map((m, i) => btn('wl:mission', i, m.e + ' ' + m.n, WEL.mi === i)).join('') + '</div>';
+  h += '<h3>Try another mission</h3><div class="row">' + WMISS.map((m, i) => btn('wl:mission', i, m.e + ' ' + m.n, WEL.mi === i)).join('') + '</div>' + welEditor();
   h += '<button class="cause" data-a="wl:crowd">▶ See this herd in the Crowding tab</button>';
   h += '<div class="disc">A simplified teaching model based on the Five Domains idea of animal welfare. The numbers are for learning, not for judging a real farm: watch the pigs and ask your veterinarian.</div>';
   return h;
@@ -1792,6 +1853,13 @@ function welClick(a, v) {
     const id = welM().id; if (S.res.overall > (S.best[id] || 0)) { S.best[id] = S.res.overall; try { localStorage.setItem('pigWelBest', JSON.stringify(S.best)); } catch (e) { /* private mode */ } }
     welApply(); const r = $('welRes'); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return false;
+  }
+  if (a === 'own') {
+    const m = welM(), [k, val] = v.split('|');
+    if (k === 'stage') m.stage = val; else if (k === 'herd') m.herd = +val; else if (k === 'clim') m.clim = +val; else if (k === 'slots') { m.slots = +val; while (welUsed(S) > m.slots) delete S.x[Object.keys(S.x)[0]]; }
+    else if (k === 'wx') { m.hz.rain = val === 'dry' ? 0 : 1; if (val === 'storm') m.hz.noise = 1; else if (val === 'dry') { /* keep noise as the player set it */ } }
+    else if (k === 'hz') m.hz[val] = m.hz[val] ? 0 : 1;
+    S.stage = m.stage; S.n = m.herd; S.phase = 'build'; home(); welApply(); return true;
   }
   if (a === 'mission') { welSetMission(+v); home(); welApply(); return true; }
   if (a === 'go') { setScenario(v); return false; }
@@ -2422,8 +2490,8 @@ function retarget() {
   items.forEach((it) => {
     const hl = isHi(it, s);
     let top = it.kind === 'skin' ? (hl ? 1 : SKIN_OP[skinMode])
-      : it.kind === 'muscle' ? (!muscleOn ? 0 : hl ? 1 : s.hi ? 0.3 : (boneOn || orgOn) ? 0.32 : 1)
-      : it.kind === 'bone' ? (!boneOn ? 0 : hl ? 1 : s.hi ? 0.3 : 1)
+      : it.kind === 'muscle' ? (!muscleOn ? 0 : hl ? (boneOn ? 0.6 : 1) : s.hi ? 0.2 : (boneOn || orgOn) ? 0.32 : 1)
+      : it.kind === 'bone' ? (!boneOn ? 0 : hl ? 1 : s.hi ? (muscleOn ? 0.75 : 0.3) : 1)
       : (!orgOn ? 0 : hl ? 1 : s.hi ? 0.07 : 1);
     if (it.hide) top = 0;
     it.top = top;
