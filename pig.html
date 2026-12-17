@@ -126,6 +126,21 @@ h3{margin-top:14px}
 #fxGas{background:radial-gradient(ellipse at 50% 70%,rgba(214,224,120,0),rgba(196,206,86,.4) 85%)}
 #airhud{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:14px;padding:6px 14px;font-size:.82rem;font-weight:600;white-space:nowrap;pointer-events:none}
 #airhud b{font-size:1.05rem}
+#welhud{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:10px;padding:6px 14px;font-size:.82rem;font-weight:600;white-space:nowrap;pointer-events:none}
+#welhud b{font-size:1.05rem}
+.wstars{font-size:1.45rem;line-height:1;color:#e0a81a;letter-spacing:2px}
+.wstars span{color:#cfd6d2}
+#welhud .wstars{font-size:1.05rem}
+.wdom{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:.8rem;font-weight:600;margin-top:6px}
+.wbar{height:8px;border-radius:6px;background:#e1e8e4;overflow:hidden}
+.wbar i{display:block;height:100%;border-radius:6px;transition:width .25s,background .25s}
+.wdom em{font-style:normal;text-align:right;color:var(--muted);font-weight:700}
+.wfix{margin-top:7px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:.8rem;line-height:1.4}
+.wfix b{display:block}
+.wfix small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}
+.wfix i{float:right;font-style:normal;font-weight:800;color:#2f9a5a}
+.wgoal{margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff4ec;border:1px solid #f0c9ad;color:#8a3d0d;font-size:.8rem;font-weight:600}
+#extra .wlk{font:inherit;font-size:.72rem;border:0;background:none;padding:0;margin-left:6px;color:#8a3d0d;text-decoration:underline;cursor:pointer;border-radius:0}
 #airTrace{width:150px;height:30px;background:#eef4f1;border-radius:8px}
 /* play tab */
 #tabs button[data-s=play].on{background:#e07b2a}
@@ -260,6 +275,7 @@ html,body{overscroll-behavior:none}
 <div id="speedfx"></div>
 <div id="pad"><div class="g"><button data-k="left" aria-label="Lane left">◀</button><button data-k="right" aria-label="Lane right">▶</button></div><div class="g"><button data-k="jump" aria-label="Jump">⤒</button></div></div>
 <div id="airhud" class="card"><span>🌡️ <b id="ahT">20 °C</b></span><span>NH₃ <b id="ahN">5 ppm</b></span><span>🫁 <b id="ahR">28/min</b></span><canvas id="airTrace" width="150" height="30"></canvas></div>
+<div id="welhud" class="card"></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -273,6 +289,7 @@ html,body{overscroll-behavior:none}
     <button data-s="pen"><svg viewBox="0 0 24 24"><path d="M3 20V6M9 20V6M15 20V6M21 20V6M3 10h18M3 15h18"/></svg>Pens</button>
     <button data-s="air"><svg viewBox="0 0 24 24"><path d="M12 3v8M12 11c-2 0-3-1-5-1-3 0-4 4-4 7 0 2 1 3 3 3 3 0 6-3 6-9M12 11c2 0 3-1 5-1 3 0 4 4 4 7 0 2-1 3-3 3-3 0-6-3-6-9"/></svg>Breathing</button>
     <button data-s="path"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Pathology</button>
+    <button data-s="welfare"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Welfare</button>
     <button data-s="play"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg>Play</button>
   </nav>
   <button id="bLay" class="card">Layers</button>
@@ -606,6 +623,9 @@ const SCENARIOS = {
   pen: { tag: 'Pens', clip: 'Idle', steps: PEN_STEPS.map((d) => Object.assign({ pen: true, hi: null }, d)) },
   air: { tag: 'Breathing', clip: 'Idle', steps: [AIR_STEP] },
   path: { tag: 'Pathology', clip: 'Idle', steps: PATH_STEPS },
+  welfare: { tag: 'Welfare', clip: 'Idle', steps: [{ h: 'Welfare Lab: dress the farm', tag: 'Welfare · Five Domains', hi: null, welfare: true,
+    p: 'Choose the pig, the home, the feed, the water, the air and the hazards. The pig and the pen change as you choose, and a welfare grade appears on top. Reach 80% to give the pig a good life.',
+    stats: ['Nutrition', 'Environment', 'Health', 'Behaviour', 'Mental state'] }] },
   play: { tag: 'Play', clip: 'Idle', steps: [{ h: 'Pig Feed Run', hi: null, play: true, p: 'Run down a wooden lane, change lanes to collect healthy food and jump over harmful food. The faster you eat, the faster the pig runs.' }] }
 };
 /* ================================== */
@@ -970,11 +990,11 @@ function setWorld() {                                  // ground size, sky overl
   const w = sc === 'walk', cr = sc === 'crowd', pl = sc === 'play', ap = activePen(), out = ap === 'paddock', r = w ? 108 : pl ? 72 : cr ? 24 : out ? 24 : 8;
   ground.scale.setScalar(w ? 13.5 : pl ? 9 : cr ? 3 : out ? 3 : 1); gTex.repeat.set(r, r);
   const e = cr || pl ? 3.4 : 2.6; if (sun.shadow.camera.right !== e) { Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); sun.shadow.camera.updateProjectionMatrix(); }
-  $('wxfx').style.display = w || sc === 'air' ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none'; $('airhud').style.display = sc === 'air' ? 'flex' : 'none';
+  $('wxfx').style.display = w || sc === 'air' || sc === 'welfare' ? 'block' : 'none'; $('wxhud').style.display = w ? 'flex' : 'none'; $('airhud').style.display = sc === 'air' ? 'flex' : 'none'; $('welhud').style.display = sc === 'welfare' ? 'flex' : 'none';
 }
 
 function updateWeather(dt) {
-  const walk = sc === 'walk' || sc === 'play', X = sc === 'play' ? WX_PLAY : walk ? WX[wsel.weather] : sc === 'air' ? airFx() : WX_OFF, k = Math.min(1, dt * 2.2);
+  const walk = sc === 'walk' || sc === 'play', X = sc === 'play' ? WX_PLAY : walk ? WX[wsel.weather] : sc === 'air' ? airFx() : sc === 'welfare' ? airFx(WEL) : WX_OFF, k = Math.min(1, dt * 2.2);
   NUM.forEach((n) => { wx[n] += (X[n] - wx[n]) * k; });
   wx.top.lerp(tmpC.set(X.top), k); wx.hor.lerp(tmpC.set(X.hor), k); wx.sunC.lerp(tmpC.set(X.sunC), k);
   /* light */
@@ -987,7 +1007,7 @@ function updateWeather(dt) {
   gMat.color.copy(gBase.c).multiplyScalar(1 - 0.4 * wf); gMat.roughness = gBase.r + (0.2 - gBase.r) * wf;
   /* pig: flushed skin in heat, dark glossy coat when wet, panting and shivering */
   skinFx.forEach((it) => { const b = it.mats[0], m = b.m;
-    m.color.copy(b.col).lerp(FLUSH, 0.45 * wx.heat).multiplyScalar(1 - 0.38 * wx.wet); if (b.rg !== undefined) m.roughness = b.rg + (0.32 - b.rg) * wx.wet; });
+    m.color.copy(b.col).lerp(FLUSH, 0.45 * wx.heat).multiplyScalar(1 - 0.38 * wx.wet).lerp(DULL, welDull); if (b.rg !== undefined) m.roughness = b.rg + (0.32 - b.rg) * wx.wet; });
   pantA.setEffectiveWeight(Math.min(1, wx.heat)); pantA.timeScale = 0.9 + 0.5 * wx.heat;
   shvA.setEffectiveWeight(Math.min(1, wx.cold * 0.9));
   fxHeatEl.style.opacity = (0.9 * wx.heat).toFixed(3); fxRainEl.style.opacity = (0.9 * wx.wet).toFixed(3);
@@ -1239,8 +1259,8 @@ const nextWood = () => woodMats[penCtr++ % woodMats.length];
 const PM = { steel: mkMat(0xaab4bb, 0.35, { metalness: 0.7 }), dark: mkMat(0x2c2a26, 1), concrete: mkMat(0xb3b1aa, 0.95), concrete2: mkMat(0xa6a49d, 0.95), mud: mkMat(0x5a4630, 0.15),
   roof: mkMat(0x6f7f89, 0.55, { metalness: 0.35 }), hay: mkMat(0xd8b858, 1), feed: mkMat(0xc9a35a, 1), rubber: mkMat(0x3b3f44, 0.9), gate: mkMat(0xb8935a, 0.8), plastic: mkMat(0xcf3a3a, 0.5), lamp: mkMat(0x9a2f2f, 0.5, { metalness: 0.4 }) };
 const wallMat = (c) => mkMat(c, 0.9, { transparent: true });
-const effOpt = () => Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
-function activePen() { return sc === 'pen' ? PEN_STEPS[si].id : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
+const effOpt = () => sc === 'welfare' ? Object.assign({}, penOpt, WEL.opt, { dirty: WEL.opt.dirty || WEL.N >= 25 }) : Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
+function activePen() { return sc === 'pen' ? PEN_STEPS[si].id : sc === 'welfare' ? WEL.house : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
 
 function pbox(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); g.add(b); return b; }
 function pcyl(g, r, h, x, y, z, m, rz = 0) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), m); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
@@ -1434,9 +1454,9 @@ function updatePens(dt, k) {
   const walk = sc === 'walk'; walkFence.visible = walk;
   if (walk) { WF.off -= head * 0.3375 * speed * dt; walkFence.position.x = ((WF.off % WF.sp) + WF.sp) % WF.sp; }
   if (!penRoot.visible) return;
-  const inPen = sc === 'pen';
+  const inPen = sc === 'pen' || sc === 'welfare';
   penDyn.walls.forEach((w) => { const to = tmpV.copy(camera.position).sub(w.c).dot(w.n) > 0.1 ? 0.1 : 1; w.cur += (to - w.cur) * k; w.m.opacity = w.cur; w.m.depthWrite = w.cur > 0.99; });   // walls you look at from outside turn transparent
-  if (penDyn.trough) penDyn.trough.visible = inPen; if (penDyn.drinker) penDyn.drinker.visible = inPen;
+  if (penDyn.trough) penDyn.trough.visible = inPen; if (penDyn.drinker) penDyn.drinker.visible = inPen && !(sc === 'welfare' && WEL.water === 'none');
   if (inPen && penDyn.piglets.length) { const pd = dt * mixer.timeScale; penDyn.piglets.forEach((p) => p.mx.update(pd)); }
   if (penDyn.lampGlow) penDyn.lampGlow.scale.setScalar(0.85 + 0.06 * Math.sin(performance.now() / 120));
 }
@@ -1446,13 +1466,13 @@ const AIR = { T: 20, N: 5 };
 const AIR_PRESETS = { calm: { T: 20, N: 5 }, hot: { T: 34, N: 8 }, stale: { T: 22, N: 40 }, cold: { T: 5, N: 10 }, worst: { T: 33, N: 35 } };
 const AIR_LABELS = { calm: 'Comfortable barn', hot: 'Hot afternoon', stale: 'Stale air', cold: 'Cold draught', worst: 'Hot and stale' };
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function airState() {               // a teaching model, not a measurement: growing pig, resting
-  const T = AIR.T, N = AIR.N, pant = sstep(23, 35, T), cold = sstep(13, 4, T);
+function airState(src = AIR) {               // a teaching model, not a measurement: growing pig, resting
+  const T = src.T, N = src.N, pant = sstep(23, 35, T), cold = sstep(13, 4, T);
   const rr = Math.round(28 + 80 * pant + 0.3 * Math.max(0, N - 10)), cough = N > 15 ? Math.min(10, (N - 15) * 0.22) : 0;
   const tl = T >= 33 ? 3 : T >= 28 ? 2 : T >= 23 ? 1 : T >= 12 ? 0 : T >= 8 ? 1 : 2, nl = N >= 35 ? 3 : N >= 25 ? 2 : N >= 11 ? 1 : 0;
   return { T, N, pant, cold, rr, cough, tl, nl, lvl: Math.max(tl, nl) };
 }
-function airFx() { const a = airState(); return Object.assign({}, WX_OFF, { heat: a.pant, cold: a.cold, hor: new THREE.Color(BG.cool).lerp(new THREE.Color(0xd9d98a), 0.5 * Math.min(1, a.N / 60)).getHex() }); }
+function airFx(src = AIR) { const a = airState(src); return Object.assign({}, WX_OFF, { heat: a.pant, cold: a.cold, hor: new THREE.Color(BG.cool).lerp(new THREE.Color(0xd9d98a), 0.5 * Math.min(1, a.N / 60)).getHex() }); }
 const tempTxt = (T) => T >= 33 ? 'Heat stress: open-mouth panting, red skin, weakness. Pigs can collapse and die. Cool them now: shade, water, sprinklers or mist, more airflow.'
   : T >= 28 ? 'Hot: pigs pant, eat less and lie stretched out on cool, wet floor. Add airflow, water and cooling.'
   : T >= 23 ? 'Warm: breathing speeds up a little. Make sure there is shade or cooling and plenty of water.'
@@ -1498,20 +1518,201 @@ const gasPts = new THREE.Points(gasGeo, new THREE.PointsMaterial({ size: 0.3, ma
 gasPts.frustumCulled = false; gasPts.visible = false; gasPts.position.set(bodyC.x, groundY, bodyC.z); scene.add(gasPts);
 let breathNow = 0, coughT = 2, trT = 0; const traceBuf = [];
 function updateAir(dt) {
-  const on = sc === 'air'; gasPts.visible = on; $('fxGas').style.opacity = on ? (0.8 * Math.min(1, AIR.N / 60)).toFixed(3) : 0;
+  const on = sc === 'air' || sc === 'welfare', src = sc === 'welfare' ? WEL : AIR; gasPts.visible = on; $('fxGas').style.opacity = on ? (0.8 * Math.min(1, src.N / 60)).toFixed(3) : 0;
   if (!on) return;
-  const a = airState(), n = Math.round(GN * Math.min(1, AIR.N / 60));
-  gasGeo.setDrawRange(0, n); gasPts.material.opacity = 0.18 + 0.5 * Math.min(1, AIR.N / 60);
+  const a = airState(src), n = Math.round(GN * Math.min(1, src.N / 60));
+  gasGeo.setDrawRange(0, n); gasPts.material.opacity = 0.18 + 0.5 * Math.min(1, src.N / 60);
   for (let i = 0; i < n; i++) { gasPos[3 * i + 1] += gasV[i] * dt; gasPos[3 * i] += Math.sin(performance.now() / 900 + i) * 0.03 * dt; if (gasPos[3 * i + 1] > 1.4) gasPos[3 * i + 1] = 0.02; }
   gasGeo.attributes.position.needsUpdate = true;
   coughT -= dt;
   if (coughT <= 0) { if (a.cough > 0 && mixer.timeScale !== 0) { coughA.reset().play(); coughT = (60 / a.cough) * (0.6 + 0.8 * Math.random()); } else coughT = 1; }
   trT += dt;
-  if (trT > 0.03) { trT = 0; traceBuf.push(breathNow); if (traceBuf.length > 150) traceBuf.shift(); drawTrace(); }
+  if (sc === 'air' && trT > 0.03) { trT = 0; traceBuf.push(breathNow); if (traceBuf.length > 150) traceBuf.shift(); drawTrace(); }
 }
 function drawTrace() {
   const c = $('airTrace'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.strokeStyle = '#2f7fc1'; g.lineWidth = 2; g.beginPath();
   traceBuf.forEach((v, i) => { const x = i, y = c.height - 3 - (v / 0.85) * (c.height - 6); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+}
+
+/* ============ WELFARE LAB: dress the farm, then read the welfare grade (Five Domains) ============ */
+// This tab does not repeat the others. It reuses their data (pens, feeds, air model, walking, pathology) and adds one thing: a score engine that joins all the choices.
+const WEL_AREA = { paddock: 40, straw: 7.7, slat: 7.7 };          // floor area in m2 (the 3D pens: 7.2 x 5.6 m, 3.2 x 2.4 m, 3.2 x 2.4 m)
+const WEL_HOUSES = ['paddock', 'straw', 'slat'];
+const WRAT = {
+  complete: { n: 'Complete pellets', svg: FEEDS.pellet.svg, col: FEEDS.pellet.c, q: { wean: 100, grow: 100, fin: 100 }, note: FEEDS.pellet.note },
+  mix: { n: 'Home mix', svg: FEEDS.soy.svg, col: 0xc9a66b, q: { wean: 78, grow: 88, fin: 92 }, note: 'Maize, soybean meal and a premix can work if the mix is balanced for this growth stage (see Eating).' },
+  maize: { n: 'Maize only', svg: FEEDS.maize.svg, col: FEEDS.maize.c, q: { wean: 25, grow: 40, fin: 55 }, note: FEEDS.maize.note },
+  scraps: { n: 'Kitchen scraps', svg: FEEDS.scraps.svg, col: 0x9a8f7d, q: { wean: 30, grow: 35, fin: 40 }, bio: 0.9, note: FEEDS.scraps.note },
+  mouldy: { n: 'Mouldy grain', svg: '<ellipse cx="20" cy="15" rx="15" ry="7" fill="#b9a86a"/><circle cx="14" cy="13" r="3" fill="#6f8f4a"/><circle cx="24" cy="16" r="3.5" fill="#5b7f45"/><circle cx="19" cy="19" r="2" fill="#8aa05e"/>', col: 0x7d8a5c, q: { wean: 5, grow: 10, fin: 15 }, tox: 1, note: BAD.mold.why + ' Never feed visibly mouldy feed (see Play: mycotoxins).' }
+};
+const WWATER = { clean: { n: 'Clean drinker', s: 100 }, dirty: { n: 'Dirty shared trough', s: 55 }, none: { n: 'No water', s: 0 } };
+const WHZ = {
+  wet: { n: 'Wet, slippery floor', why: W.ground.wet.why },
+  rough: { n: 'Rough, rushed handling', why: W.pace.fast.why },
+  wild: { n: 'Wild animals reach the pen', why: 'Wild boar, rodents and birds can bring in disease such as African swine fever.' }
+};
+const WEL_START = () => ({ stage: 'grow', house: 'slat', n: 12, ration: 'maize', water: 'dirty', T: 26, N: 20, hz: { wet: false, rough: false, wild: false }, opt: { dirty: false, enrich: false, wallow: false, double: false } });
+const WEL = Object.assign(WEL_START(), { on: false, res: null, vis: { tail: 0, shoulder: 0, lame: 0, pneu: 0, gastric: 0, heat: 0 }, goal: null, wins: 0, curClip: null });
+try { WEL.wins = +localStorage.getItem('pigWelWins') || 0; } catch (e) { /* private mode */ }
+let welDull = 0, welFlush = 0, welToastT = 0;
+const welCl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const welCol = (v) => v >= 75 ? '#3a9d5d' : v >= 55 ? '#d4a017' : v >= 35 ? '#e07b2a' : '#cf3a3a';
+const welStars = (v) => v >= 90 ? 5 : v >= 75 ? 4 : v >= 60 ? 3 : v >= 40 ? 2 : v >= 20 ? 1 : 0;
+const WEL_GRADE = ['Suffering', 'Poor', 'Compromised', 'Acceptable', 'Good life', 'Thriving'];
+const WEL_DOM = ['Nutrition', 'Environment', 'Health', 'Behaviour', 'Mental state'];
+const welCp = (S) => Object.assign({}, S, { hz: Object.assign({}, S.hz), opt: Object.assign({}, S.opt) });
+
+/* the engine: every choice is turned into 7 health risks (0 to 1) and 4 domain scores (0 to 100); the 5th domain, mental state, is worked out from the other four */
+function welEval(S) {
+  const st = STG[S.stage], area = WEL_AREA[S.house], ratio = area / Math.max(1, S.n) / st.rec;       // 1 = exactly the minimum floor space per pig
+  const pad = S.house === 'paddock', slat = S.house === 'slat', straw = S.house === 'straw';
+  const R = WRAT[S.ration], q = R.q[S.stage], wS = WWATER[S.water].s, wDef = 1 - wS / 100;
+  const wet = S.hz.wet ? 1 : 0, rough = S.hz.rough ? 1 : 0, wild = S.hz.wild ? 1 : 0, fin = S.stage === 'fin' ? 1 : 0;
+  const dirty = straw && (S.opt.dirty || S.N >= 25) ? 1 : 0;
+  const hot = sstep(23, 35, S.T) * (pad && S.opt.wallow ? 0.5 : 1), cold = sstep(13, 4, S.T) * (straw ? 0.6 : 1);
+  const amm = sstep(10, 40, S.N) * (pad ? 0.25 : 1);
+  const crowd = sstep(1.15, 0.5, ratio), access = pad ? 1 : Math.min(1, (PEN.TL / (PEN.SP * st.s)) / S.n);       // pigs that can eat at the same time
+  const barren = pad ? 0.05 : straw ? (dirty ? 0.35 : 0.1) : (S.opt.enrich ? 0.55 : 1);                           // how little there is to root and chew
+  const hard = slat ? 1 : pad ? 0.15 : dirty ? 0.3 : 0, nutDef = 1 - q / 100;
+  const risk = {
+    tail: welCl(0.5 * barren + 0.35 * crowd + 0.15 * hot + 0.1 * amm + 0.12 * nutDef + 0.1 * (1 - access)),
+    shoulder: welCl(0.55 * hard + 0.2 * nutDef + 0.25 * fin * hard + 0.1 * dirty),
+    lame: welCl(0.55 * wet + 0.4 * hard + 0.15 * fin + 0.2 * rough + 0.1 * nutDef),
+    pneu: welCl(0.6 * amm + 0.4 * cold + 0.25 * crowd + 0.15 * dirty),
+    gastric: welCl(0.5 * rough + 0.45 * (R.tox || 0) + 0.3 * wDef + 0.2 * crowd + 0.15 * (1 - access)),
+    heat: welCl(hot * (0.7 + 0.3 * rough + 0.4 * wDef) + 0.15 * crowd * hot),
+    bio: welCl(0.55 * wild * (pad ? (S.opt.double ? 0.4 : 1) : 0.35) + 0.6 * (R.bio || 0) + 0.1 * (S.water === 'dirty' ? 1 : 0))
+  };
+  const mix = (a) => 0.6 * a.reduce((x, y) => x + y, 0) / a.length + 0.4 * Math.min(...a);     // an average that a single very bad item still drags down
+  const space = welCl(100 * (ratio - 0.4), 0, 100), housing = welCl((pad ? 85 : straw ? (dirty ? 45 : 100) : 45) - 25 * wet, 0, 100);
+  let nut = mix([q, wS, 100 * access]); if (S.water === 'none') nut = Math.min(nut, 25);
+  const env = mix([housing, space, 100 * (1 - Math.max(hot, cold)), 100 * (1 - amm)]);
+  const rv = Object.keys(risk).map((k) => risk[k]), hea = 100 * (1 - (0.55 * Math.max(...rv) + 0.45 * rv.reduce((a, b) => a + b, 0) / rv.length));
+  const beh = mix([100 * (1 - barren), space, rough ? 40 : 100]);
+  const four = [nut, env, hea, beh], avg4 = four.reduce((a, b) => a + b, 0) / 4, pain = Math.max(risk.lame, risk.shoulder, risk.tail);
+  const men = welCl(0.6 * avg4 + 0.4 * Math.min(...four) - 12 * pain, 0, 100);                  // feelings come from the four above, and pain weighs extra
+  return { dom: [nut, env, hea, beh, men], overall: 0.5 * men + 0.5 * avg4, risk, ratio, area, st, hot, cold, amm };
+}
+
+/* "fix first": try the best value of each choice, and see how much the grade would rise */
+const penRow = (id, i, o) => PEN_STEPS.find((d) => d.id === id).rate(o || {})[i][2];
+const WFIX = [
+  { f: (S) => { if (S.house !== 'slat') return null; S.house = 'straw'; return S; }, t: () => 'Move to a straw-bedded pen', why: () => penRow('slat', 1) },
+  { f: (S) => { if (S.house !== 'slat' || S.opt.enrich) return null; S.opt.enrich = true; return S; }, t: () => 'Add chain, rope and wood to root and chew', why: () => penRow('slat', 2) },
+  { f: (S) => { if (S.house !== 'straw' || !S.opt.dirty) return null; S.opt.dirty = false; return S; }, t: () => 'Renew the wet, dirty bedding', why: () => penRow('straw', 1, { dirty: true }) },
+  { f: (S) => { const m = Math.max(1, Math.floor(WEL_AREA[S.house] / (STG[S.stage].rec * 1.4))); if (S.n <= m) return null; S.n = m; S.m = m; return S; },
+    t: (S, S2) => 'Keep at most ' + S2.m + ' pigs in this pen', why: (S) => 'The legal minimum for this size is ' + STG[S.stage].rec + ' m² per pig. More room means fewer fights, less tail biting and less disease.' },
+  { f: (S) => { if (S.ration === 'complete') return null; S.ration = 'complete'; return S; }, t: () => 'Switch to a complete ration', why: (S) => WRAT[S.ration].note },
+  { f: (S) => { if (S.water === 'clean') return null; S.water = 'clean'; return S; }, t: () => 'Fit clean, working drinkers', why: () => 'Pigs need clean water all day. Without it they eat less, overheat and can be poisoned by salt.' },
+  { f: (S) => { if (S.T <= 23 && S.T >= 13) return null; S.T = 20; return S; }, t: (S) => S.T > 23 ? 'Cool the pen: shade, airflow, sprinklers' : 'Stop draughts and keep the lying area dry and warm', why: (S) => tempTxt(S.T) },
+  { f: (S) => { if (S.N <= 10) return null; S.N = 5; return S; }, t: () => 'Clear the manure and ventilate', why: (S) => nh3Txt(S.N) },
+  { f: (S) => { if (S.house !== 'paddock' || S.opt.wallow || S.T < 23) return null; S.opt.wallow = true; return S; }, t: () => 'Add a wallow or sprinkler', why: () => 'Pigs cannot sweat well, so a wallow is how they cool down.' },
+  { f: (S) => { if (!S.hz.wet) return null; S.hz.wet = false; return S; }, t: () => 'Make the floor dry and non-slip', why: () => WHZ.wet.why },
+  { f: (S) => { if (!S.hz.rough) return null; S.hz.rough = false; return S; }, t: () => 'Handle the pigs calmly, with no prods', why: () => WHZ.rough.why },
+  { f: (S) => { if (!S.hz.wild) return null; S.hz.wild = false; return S; }, t: () => 'Keep wild animals and birds out', why: () => WHZ.wild.why }
+];
+const WSHOW = [['tail', 'Bitten, bleeding tail', 'tail'], ['shoulder', 'Pressure sore on the shoulder', 'shoulder'], ['lame', 'Limping on a hind leg', 'claw'],
+  ['pneu', 'Coughing and fast breathing: pneumonia risk', 'pneu'], ['gastric', 'Stomach ulcer risk (inside the body)', 'gastric'], ['heat', 'Panting and red skin: heat stress', 'cardio']];
+
+function welFixes(S, E) {
+  return WFIX.map((F) => { const S2 = F.f(welCp(S)); return S2 ? { t: F.t(S, S2), why: F.why(S), g: welEval(S2).overall - E.overall } : null; }).filter((x) => x && x.g >= 1).sort((a, b) => b.g - a.g).slice(0, 3);
+}
+function welBrief() {                                       // always on top: grade, challenge and the single best next step
+  const S = WEL, E = welEval(S), v = Math.round(E.overall), n = welStars(E.overall), col = welCol(E.overall), fx = welFixes(S, E);
+  let h = '<div class="wstars">' + '★'.repeat(n) + '<span>' + '★'.repeat(5 - n) + '</span></div><span class="badge" style="background:' + col + '">' + WEL_GRADE[n] + ' · ' + v + '%</span>';
+  if (S.goal) h += '<div class="wgoal">' + (S.goal.won ? '✔ Farm fixed: ' : 'Challenge: ') + S.goal.name + (S.goal.won ? '. You reached ' + S.goal.target + '%!' : '. Reach ' + S.goal.target + '% to fix this farm.') + '</div>';
+  h += fx.length ? '<div class="wfix"><i>+' + Math.round(fx[0].g) + '%</i><small>Best next step</small><b>' + fx[0].t + '</b></div>' : '<div class="mini">Nothing big is left to fix. Try the Surprise farm.</div>';
+  return h;
+}
+function welResult() {                                      // the report card at the bottom
+  const S = WEL, E = welEval(S);
+  let h = '<h3>Five Domains</h3>' + WEL_DOM.map((d, i) => { const x = Math.round(E.dom[i]); return '<div class="wdom"><span>' + d + '</span><div class="wbar"><i style="width:' + x + '%;background:' + welCol(x) + '"></i></div><em>' + x + '</em></div>'; }).join('');
+  h += '<div class="mini">Mental state is not chosen: it is worked out from the other four, and pain pulls it down.</div>';
+  const show = WSHOW.filter(([k]) => E.risk[k] > 0.3);
+  if (E.risk.bio > 0.3) show.push(['bio', 'Disease can enter the farm (for example African swine fever)', null]);
+  h += '<h3>What the pig shows</h3>' + (show.length ? '<div class="score">' + show.map(([k, t, id]) => '<div class="sr"><span>' + t + (id ? '<button class="wlk" data-a="cpath" data-v="' + id + '">Learn ▶</button>' : '') + '</span><i class="chip ' + (E.risk[k] > 0.6 ? 'p' : 'f') + '">' + (E.risk[k] > 0.6 ? 'High' : 'Medium') + '</i></div>').join('') + '</div>'
+    : '<div class="mini">A calm, healthy pig with a good coat.</div>');
+  const fixes = welFixes(S, E);
+  h += '<h3>Fix first</h3>' + (fixes.length ? fixes.map((x) => '<div class="wfix"><i>+' + Math.round(x.g) + '%</i><b>' + x.t + '</b><small>' + x.why + '</small></div>').join('') : '<div class="mini">Nothing big is left to fix.</div>');
+  return h;
+}
+const welNumTxt = () => { const E = welEval(WEL); return WEL.n + ' pigs · ' + (E.area / WEL.n).toFixed(2) + ' m² each'; };
+function welLabels() {
+  const q = (i) => $(i); if (!q('welNum')) return;
+  q('welNumV').textContent = welNumTxt(); q('welNumM').textContent = 'Legal minimum for a ' + STG[WEL.stage].n.toLowerCase() + ': ' + STG[WEL.stage].rec + ' m² per pig.';
+  q('welTv').textContent = WEL.T + ' °C'; q('welNv').textContent = WEL.N + ' ppm ammonia';
+}
+function welUI() {
+  const S = WEL, o = S.opt;
+  let h = '<div id="welBrief">' + welBrief() + '</div>';
+  h += '<h3>1 · The pig</h3><div class="row">' + Object.keys(STG).map((k) => btn('wl:stage', k, STG[k].n, S.stage === k)).join('') + '</div>';
+  h += '<h3>2 · The home</h3><div class="dgrid pen">' + WEL_HOUSES.map((id) => { const d = PEN_STEPS.find((x) => x.id === id); return '<button data-a="wl:house" data-v="' + id + '"' + (S.house === id ? ' class="on"' : '') + '><b>' + d.short + '</b><small>' + d.sub + '</small></button>'; }).join('') + '</div>';
+  h += '<div class="row">' + ({ paddock: [['wallow', 'Wallow'], ['double', 'Double fence']], straw: [['dirty', 'Wet, dirty bedding']], slat: [['enrich', 'Chain, rope & wood']] })[S.house].map(([k, t]) => btn('wl:opt', k, t, !!o[k])).join('') + '</div>';
+  h += '<h3>3 · How many pigs</h3><div class="sev"><input id="welNum" type="range" min="1" max="24" value="' + S.n + '" aria-label="Number of pigs"><div class="sevl"><span>Few</span><b id="welNumV">' + welNumTxt() + '</b><span>Many</span></div></div><div class="mini" id="welNumM"></div><button class="cause" data-a="wl:crowd">▶ See this crowd in the Crowding tab</button>';
+  h += '<h3>4 · Feed</h3><div class="feeds">' + Object.keys(WRAT).map((k) => '<button data-a="wl:ration" data-v="' + k + '"' + (S.ration === k ? ' class="on"' : '') + '><svg viewBox="0 0 40 30">' + WRAT[k].svg + '</svg>' + WRAT[k].n + '</button>').join('') + '</div>';
+  h += '<h3>5 · Water</h3><div class="row">' + Object.keys(WWATER).map((k) => btn('wl:water', k, WWATER[k].n, S.water === k)).join('') + '</div>';
+  h += '<h3>6 · Air in the pen</h3><div class="sev cold"><input id="welT" type="range" min="5" max="38" value="' + S.T + '" aria-label="Temperature"><div class="sevl"><span>Cold</span><b id="welTv"></b><span>Hot</span></div></div>' +
+    '<div class="sev"><input id="welN" type="range" min="0" max="60" value="' + S.N + '" aria-label="Ammonia"><div class="sevl"><span>Clean air</span><b id="welNv"></b><span>Stale</span></div></div>';
+  h += '<h3>7 · Hazards</h3><div class="row">' + Object.keys(WHZ).map((k) => btn('wl:hz', k, WHZ[k].n, S.hz[k])).join('') + '</div>';
+  h += '<h3>Challenge</h3><div class="row">' + btn('wl:chal', 'n', '🎲 Surprise farm') + btn('wl:reset', 'r', '↺ Starter farm') + '</div>' + (S.wins ? '<div class="mini">Farms fixed so far: <b>' + S.wins + '</b></div>' : '');
+  h += '<h3>Report card</h3><div id="welRes">' + welResult() + '</div>';
+  h += '<div class="disc">A simplified teaching model based on the Five Domains idea (nutrition, environment, health, behaviour, mental state). The numbers are for learning, not for judging a real farm: watch the pigs and ask your veterinarian.</div>';
+  setTimeout(welLabels, 0);
+  return h;
+}
+const WEL_CHAL = [
+  { name: 'The hot, stale barn', set: { stage: 'fin', house: 'slat', n: 14, ration: 'complete', water: 'dirty', T: 34, N: 32 } },
+  { name: 'Cheap feed, open farm', set: { stage: 'grow', house: 'paddock', n: 10, ration: 'scraps', water: 'dirty', T: 25, N: 5, hz: { wild: true } } },
+  { name: 'Slippery and rushed', set: { stage: 'fin', house: 'straw', n: 9, ration: 'maize', water: 'clean', T: 18, N: 14, hz: { wet: true, rough: true }, opt: { dirty: true } } },
+  { name: 'Overstocked weaners', set: { stage: 'wean', house: 'slat', n: 22, ration: 'mouldy', water: 'clean', T: 11, N: 36 } }
+];
+function welChallenge() {
+  const pool = WEL_CHAL.filter((c) => !WEL.goal || c.name !== WEL.goal.name), c = pool[Math.floor(Math.random() * pool.length)], B = WEL_START();
+  Object.assign(WEL, B, c.set, { hz: Object.assign(B.hz, c.set.hz || {}), opt: Object.assign(B.opt, c.set.opt || {}) });
+  WEL.goal = { name: c.name, target: 80, won: false };
+}
+function welToast(html) { const t = $('ptoast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(welToastT); welToastT = setTimeout(() => { t.style.display = 'none'; }, 5000); }
+function welRule(_, r) {                                    // the same rules as the Pathology tab, run together at the severity the engine found
+  const V = WEL.vis;
+  RULES.tail(V.tail, r); RULES.shoulder(V.shoulder, r); RULES.claw(V.lame, r); RULES.tarsus(V.lame * 0.8, r); RULES.pneu(V.pneu, r); RULES.gastric(V.gastric, r);
+}
+function welTrough() {                                      // the feed in the trough takes the colour of the chosen feed
+  const t = penDyn.trough; if (!t) return;
+  t.traverse((m) => { if (m.isMesh && (m.material === PM.feed || m.userData.welFeed)) { if (!m.userData.welFeed) { m.material = m.material.clone(); m.userData.welFeed = true; } m.material.color.setHex(WRAT[WEL.ration].col); } });
+}
+function welApply() {
+  const E = WEL.res = welEval(WEL), V = WEL.vis;
+  Object.keys(V).forEach((k) => { V[k] = sstep(0.2, 0.85, E.risk[k]); });
+  penMode(); welTrough();
+  welDull = welCl((70 - E.dom[0]) / 70, 0, 1) * 0.5; welFlush = 0.3 * V.pneu;
+  applyPath();
+  const clip = V.lame > 0.5 ? 'Walking_Lame' : V.heat > 0.5 ? 'Lying' : 'Idle';
+  if (clip !== WEL.curClip) { WEL.curClip = clip; playClip(clip, clip === 'Walking_Lame' ? 0.8 : 1); }
+  const n = welStars(E.overall);
+  $('welhud').innerHTML = '<span class="wstars">' + '★'.repeat(n) + '<span>' + '★'.repeat(5 - n) + '</span></span><b>' + Math.round(E.overall) + '%</b><span>' + WEL_GRADE[n] + '</span>';
+  if (WEL.goal && !WEL.goal.won && E.overall >= WEL.goal.target) {
+    WEL.goal.won = true; WEL.wins++; try { localStorage.setItem('pigWelWins', WEL.wins); } catch (e) { /* private mode */ }
+    welToast('<b>Farm fixed! ' + '★'.repeat(n) + '</b>' + WEL.goal.name + ' now scores ' + Math.round(E.overall) + '%.');
+  }
+  if ($('welBrief')) $('welBrief').innerHTML = welBrief();
+  if ($('welRes')) $('welRes').innerHTML = welResult();
+}
+function welClick(a, v) {
+  const S = WEL;
+  if (a === 'stage') S.stage = v;
+  else if (a === 'house') { S.house = v; home(); }
+  else if (a === 'opt') S.opt[v] = !S.opt[v];
+  else if (a === 'ration') S.ration = v;
+  else if (a === 'water') S.water = v;
+  else if (a === 'hz') S.hz[v] = !S.hz[v];
+  else if (a === 'reset') { Object.assign(S, WEL_START()); S.goal = null; home(); }
+  else if (a === 'chal') { welChallenge(); home(); }
+  else if (a === 'crowd') { CR.stage = S.stage; CR.n = Math.min(S.n, MAXP); setScenario('crowd'); return false; }
+  welApply();
+  return true;
+}
+function welLeave() {
+  WEL.on = false; welDull = 0; welFlush = 0; playFlush = 0; WEL.curClip = null; $('welhud').style.display = 'none'; $('ptoast').style.display = 'none';
 }
 
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
@@ -2099,7 +2300,7 @@ function herdReport() {
 /* ---------- breathing and gut movement, driven by the model's shape keys (Breath, Peristalsis, Churn) ---------- */
 let breathPh = 0;
 function updateShapes(dt, t, s) {
-  const heat = Math.min(1, wx.heat), A = sc === 'air' ? airState() : null;
+  const heat = Math.min(1, wx.heat), A = sc === 'air' ? airState() : sc === 'welfare' ? airState(WEL) : null;
   const F = sc === 'play' ? Math.min(1, PLAY.sym.fever / 2) + 0.35 * Math.min(1, PLAY.speed / 10) : 0;
   const rate = A ? Math.min(2.2, A.rr / 60) : 0.3 + 2.3 * heat + 1.4 * F, amp = A ? 0.42 + 0.3 * A.pant : 0.5 + 0.3 * heat + 0.2 * F;     // panting in the heat: fast, deeper breaths
   breathPh += dt * 6.283 * rate; const b = amp * (0.5 - 0.5 * Math.cos(breathPh)); breathNow = b;
@@ -2138,9 +2339,10 @@ function retarget() {
 /* pathology: visibility swaps, "Affected" morph, lung tint */
 function applyPath() {
   const s = stepOf(), o = { hide: new Set(DEF_HIDE.map(norm)), aff: {}, tint: {} };
-  if (sc === 'path' && s.rule) {
+  const rule = sc === 'path' ? s.rule : sc === 'welfare' ? welRule : null;
+  if (rule) {
     const set = new Set(), r = { hide: o.hide, aff: {}, tint: {} };
-    s.rule(prog, r);
+    rule(prog, r);
     Object.keys(r.aff).forEach((k) => { o.aff[norm(k)] = r.aff[k]; });
     Object.keys(r.tint).forEach((k) => { o.tint[norm(k)] = r.tint[k]; });
     r.hide.forEach((k) => set.add(norm(k))); o.hide = set;
@@ -2158,7 +2360,7 @@ function applyPath() {
 }
 
 function home() {
-  if (sc === 'pen') { const c = PEN_STEPS[si].cam, H = head > 0 ? 1 : -1; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d, dir: c.dir }; return; }
+  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d, dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
@@ -2209,6 +2411,7 @@ function extra() {
   if (s.crowd) h += crowdUI();
   if (s.pen) h += penUI(s);
   if (s.air) h += airUI();
+  if (s.welfare) h += welUI();
   if (s.play) h += playUI();
   if (s.walk) {
     const grp = [['pig', 'Pig'], ['ground', 'Ground'], ['weather', 'Weather'], ['pace', 'Handling']];
@@ -2250,6 +2453,7 @@ $('extra').addEventListener('click', (ev) => {
   else if (a === 'popt') { penOpt[v] = !penOpt[v]; penMode(); }
   else if (a === 'pdiff') { PLAY.diff = v; if (PLAY.st === 'ready') resetRun(); hud(true); }
   else if (a === 'pstart') { if (PLAY.st === 'paused') resumeGame(); else startGame(); }
+  else if (a.startsWith('wl:')) { if (welClick(a.slice(3), v) === false) return; }
   else if (a === 'airp') { Object.assign(AIR, AIR_PRESETS[v]); airRefresh(); return; }
   else if (a === 'cpath') { sc = 'path'; si = Math.max(0, PATH_STEPS.findIndex((d) => d.id === v)); render(); return; }
   else if (a === 'cause') { Object.assign(wsel, PATH_STEPS[+v].link.set); setScenario('walk'); return; }
@@ -2257,6 +2461,9 @@ $('extra').addEventListener('click', (ev) => {
   if (a.startsWith('w:')) playClip(walkClip(), speed);       // after extra(): the verdict computes the new walking speed
 });
 $('extra').addEventListener('input', (ev) => {
+  if (ev.target.id === 'welNum' || ev.target.id === 'welT' || ev.target.id === 'welN') {
+    WEL[ev.target.id === 'welNum' ? 'n' : ev.target.id === 'welT' ? 'T' : 'N'] = +ev.target.value; welApply(); welLabels(); return;
+  }
   if (ev.target.id === 'airT' || ev.target.id === 'airN') { AIR[ev.target.id === 'airT' ? 'T' : 'N'] = +ev.target.value; airRefresh(); return; }
   if (ev.target.id === 'crN') { CR.n = +ev.target.value; crowdApply(true); $('crNv').textContent = CR.n; $('crV').innerHTML = crowdVerdict(); return; }
   if (ev.target.id !== 'sev') return;
@@ -2270,6 +2477,7 @@ function syncLayers() {
 function render() {
   const S = SCENARIOS[sc], s = stepOf();
   if (sc !== 'play') playLeave();
+  if (sc !== 'welfare' && WEL.on) welLeave(); if (sc === 'welfare') WEL.on = true;
   setWorld(); crowdMode(sc === 'crowd');
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.s === sc));
   $('tag').textContent = s.tag || S.tag; $('tag').classList.toggle('path', sc === 'path');
@@ -2285,13 +2493,14 @@ function render() {
   if (sc === 'path') {                                   // each condition starts healthy and plays once
     prog = 0; playing = !!s.rule;
     if (s.layers) { skinMode = s.layers.skin; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
-  } else { playing = false; prog = 0; if (sc === 'walk' || sc === 'crowd' || sc === 'pen' || sc === 'play') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; }
+  } else { playing = false; prog = 0; if (sc === 'walk' || sc === 'crowd' || sc === 'pen' || sc === 'play' || sc === 'welfare') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; }
     else if (sc === 'air') { skinMode = 1; boneOn = false; orgOn = true; } }   // Walking always starts with a solid pig
   syncLayers();
   extra();
   applyPath();
   playClip(sc === 'walk' ? walkClip() : sc === 'pen' ? penBeh : (s.clip || S.clip), sc === 'walk' ? speed : 1);
   if (sc === 'air') airRefresh();
+  if (sc === 'welfare') { WEL.curClip = null; welApply(); }
   retarget(); focus();
   if (sc === 'play') { fly = null; playEnter(); }
   $('ibody').scrollTop = 0; $('info').scrollTop = 0;
@@ -2369,6 +2578,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6), s = stepOf();
   mixer.update(dt);
   updatePlay(dt);
+  if (sc === 'welfare') playFlush += (welFlush - playFlush) * Math.min(1, dt * 3);
   updateWeather(dt); updateCrowd(dt); updateShapes(dt, clock.elapsedTime, s); updatePens(dt, k); updateAir(dt); const walkNow = sc === 'walk';
   if (playing && sc === 'path') {                          // animated lesion: 0 -> 1 over ~4.5 s
     prog = Math.min(1, prog + dt / 4.5);
