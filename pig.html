@@ -449,7 +449,54 @@ body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #a
   .lf-card{left:8px;right:8px;width:auto;top:auto;bottom:188px;max-height:46%;padding:10px 12px}.lf-head h2{font-size:1.15rem}.lf-hi{width:40px;height:40px}.lf-card>p{font-size:.85rem}
   .lf-strip{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:178px}.lf-key{display:none}.lf-st{flex:0 0 132px}.lf-top{flex-wrap:nowrap;gap:8px}.lf-top h3{font-size:.8rem;line-height:1.1}.lf-seg button{padding:5px 8px!important;font-size:.7rem}.lf-strip{gap:6px}
 }
+/* ============ ONE LOOK FOR EVERY TAB ============ */
+body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{background:rgba(255,255,255,.97);border:0;border-radius:20px;box-shadow:0 5px 0 rgba(0,0,0,.07),0 10px 30px rgba(20,50,40,.12)}
+#brand{border-radius:16px;font-weight:800;font-size:.95rem;padding:9px 16px}
+#tabs{border-radius:18px;padding:5px;gap:3px}
+#tabs button{border-radius:13px;font-weight:700;font-size:.86rem;padding:8px 14px}
+#tabs button.on,#tabs button[data-s].on{background:#3cb371!important;color:#fff;box-shadow:0 3px 0 #2a8753}
+#bEye,#bSrc{pointer-events:auto;border:0;border-radius:14px;padding:9px 14px;font-weight:800;font-size:.82rem;white-space:nowrap}
+#bEye{background:#1d2d34;color:#fff;box-shadow:0 4px 0 #0c171c}#bEye.on{background:#e2463b;box-shadow:0 4px 0 #a8302a}
+#bSrc{background:#fff;box-shadow:0 4px 0 #c7d3ce}
+#info,#layers{top:var(--itop,64px)}
+#info{width:380px;max-height:calc(100% - var(--itop,64px) - 16px)}
+#ihead{background:#fff;padding:16px 18px 8px;border-radius:20px 20px 0 0}
+#ibody{padding:0 18px 16px}
+#tag,#info h3,#layers .lt{font-size:.68rem;letter-spacing:.08em;font-weight:800;color:#5f727b}
+#tag{display:inline-block;background:#eef4f1;padding:3px 9px;border-radius:8px}#tag.path{background:#fdeceb}
+#sh{font-size:1.4rem;font-weight:800;color:#23343c;margin-top:6px}
+#sp{font-size:.92rem;color:#3d4f57}
+#chips span{background:#eef4f1;color:#2a5a43;font-weight:700;border-radius:9px}
+#info button,#layers button{border:0;border-radius:12px;background:#eef4f1;box-shadow:0 3px 0 #c7d3ce;font-weight:700;color:#23343c}
+#info button:hover,#layers button:hover{background:#e3efe9}
+#info button.on,#layers button.on{background:#3cb371;color:#fff;box-shadow:0 3px 0 #2a8753}
+#info button:active,#layers button:active{transform:translateY(2px);box-shadow:0 1px 0 #c7d3ce}
+#info .dgrid button.on{background:#e2463b;box-shadow:0 3px 0 #a8302a}
+#info #bPlay{background:#e2463b;color:#fff;box-shadow:0 3px 0 #a8302a}
+#info .cause{background:#fff4ec;color:#8a3d0d;box-shadow:0 3px 0 #f0c9ad}
+#info .feeds button{background:#fff;box-shadow:0 3px 0 #d3dfda,0 0 0 1.5px #e2ebe7 inset}
+#info .feeds button.on{background:#dff5e8;color:#23343c;box-shadow:0 3px 0 #2a8753,0 0 0 3px #3cb371 inset}
+.sev{border:0;background:#f3f7f5;border-radius:14px}
+.seg{background:#eef4f1;border-radius:12px}.seg button{box-shadow:none!important;background:transparent!important}.seg button.on{background:#3cb371!important;color:#fff!important}
+.disc{border-top:1.5px solid #e2ebe7}
+.disc a,.lf-src a{color:#2a75ad;font-weight:700;text-decoration:none}.disc a:hover,.lf-src a:hover{text-decoration:underline}
+#legend{border:0;border-radius:12px;box-shadow:0 4px 14px rgba(20,50,40,.1)}
+.lf-src{font-size:.72rem;color:#5f727b;margin:6px 0 0}
+#srcbox{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(10,20,26,.55);padding:16px}
+.src-in{width:min(680px,100%);max-height:calc(100% - 32px);overflow:auto;background:#fbfdfc;border-radius:22px;padding:18px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:"Nunito",system-ui,sans-serif;color:#23343c}
+.src-h{display:flex;align-items:center;justify-content:space-between}.src-h h2{font-size:1.5rem;margin:0}
+.src-h button{width:40px;height:40px;border:0;border-radius:12px;background:#eef4f1;font-size:1rem;cursor:pointer}
+.src-in p{color:#3d4f57;line-height:1.45;margin:8px 0 12px}
+.src-i{padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#f3f7f5}
+.src-i a{color:#23343c;font-weight:700;text-decoration:none;line-height:1.35;display:block}.src-i a:hover{color:#2a75ad}
+.src-i small{display:block;color:#5f727b;margin-top:4px}
+.src-f{font-size:.8rem;color:#5f727b!important}
+#bEye .sm,#bSrc .sm{display:none}
+@media (max-width:820px){#bEye,#bSrc{padding:7px 9px;font-size:.9rem}#bEye .lg,#bSrc .lg{display:none}#bEye .sm,#bSrc .sm{display:inline}#info{width:auto;right:12px}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="viewer"></div>
@@ -474,17 +521,19 @@ body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #a
 <div id="top">
   <div id="brand" class="card">🐖 <span>Pig</span> Virtual Lab</div>
   <nav id="tabs" class="card">
-    <button data-s="overview" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Anatomy</button>
+    <button data-s="life" class="on"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h4M14 12h4"/></svg>Life</button>
+    <button data-s="overview"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Anatomy</button>
     <button data-s="eating"><svg viewBox="0 0 24 24"><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v5M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 8 0 9v9"/></svg>Eating</button>
     <button data-s="walk"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M8 21l3-7 3 3v4M10 10l2-2 3 3 3 1M11 14l-1-4"/></svg>Walking</button>
     <button data-s="crowd"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="17" r="3"/></svg>Crowding</button>
     <button data-s="pen"><svg viewBox="0 0 24 24"><path d="M3 20V6M9 20V6M15 20V6M21 20V6M3 10h18M3 15h18"/></svg>Pens</button>
     <button data-s="air"><svg viewBox="0 0 24 24"><path d="M12 3v8M12 11c-2 0-3-1-5-1-3 0-4 4-4 7 0 2 1 3 3 3 3 0 6-3 6-9M12 11c2 0 3-1 5-1 3 0 4 4 4 7 0 2-1 3-3 3-3 0-6-3-6-9"/></svg>Breathing</button>
     <button data-s="path"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Pathology</button>
-    <button data-s="life"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h4M14 12h4"/></svg>Life</button>
     <button data-s="welfare"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Welfare</button>
     <button data-s="play"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg>Play</button>
   </nav>
+  <button id="bEye" title="See the farm from the height of a pig's eyes">Pig’s eye</button>
+  <button id="bSrc" title="The publications behind this lab"><span class="lg">Sources</span><span class="sm">📚</span></button>
   <button id="bLay" class="card">Layers</button>
 </div>
 
@@ -2488,7 +2537,7 @@ function wgResult() {
   h += '<div class="wg-quote">“' + q + '”</div>';
   h += '<div class="wg-tabs">' + ['Overview', 'Feelings', 'Senses', 'Quiz', 'Improve'].map((t, i) => '<button class="' + (WG.tab === i ? 'on' : '') + '" data-g="tab:' + i + '">' + t + '</button>').join('') + '</div><div class="wg-page">';
   if (WG.tab === 0) {
-    h += WEL_DOM.map((d, i) => wgBar(WG_DICO[i], d, E.dom[i])).join('') + '<p class="wg-note">Feelings are not chosen. They come from the other four, and pain and stress pull them down.</p>';
+    h += WEL_DOM.map((d, i) => wgBar(WG_DICO[i], d, E.dom[i])).join('') + '<p class="wg-note">Feelings are not chosen. They come from the other four, and pain and stress pull them down. Based on the ' + srcLinks(['mellor']) + ' Five Domains Model and ' + srcLinks(['efsa_farm']) + '.</p>';
     if (fixes.length) h += '<p class="wg-best">Best next step: <b>' + fixes[0].t + '</b> (+' + Math.round(fixes[0].g) + '%). Open “Improve” to do it.</p>';
   } else if (WG.tab === 1) h += E.feelings.map((f) => wgBar(null, f.n, f.v, f.t)).join('');
   else if (WG.tab === 2) h += E.senses.map((x) => '<div class="wg-sense' + (x.bad ? ' bad' : '') + '">' + wgI(x.bad ? 'alert' : 'tick') + '<b>' + x.n + '</b><span>' + x.t + '</span></div>').join('');
@@ -2673,7 +2722,7 @@ function lfRender() {
     const pill = k ? '<span class="lf-pill" style="background:' + LF_LV[k.lv][1] + (k.lv === 3 ? ';color:#fff' : '') + '">' + LF_LV[k.lv][0] + '</span>' : '<span class="lf-pill ok">Avoided</span>';
     const meta = k ? k.dur + ' · ' + LF_WHOTXT[k.who] : 'not done with better practice';
     return '<div class="lf-ch' + (k ? '' : ' gone') + (open ? ' open' : '') + '"><button class="lf-row" data-l="open:' + i + '">' + pill + '<b>' + x.n + '</b><small>' + meta + '</small><em>' + (open ? '−' : '+') + '</em></button>' +
-      (open ? '<div class="lf-more"><p><b>Why:</b> ' + x.why + '</p><p class="lf-fix"><b>Better practice:</b> ' + x.fix + '</p>' + (x.go ? '<button class="wg-btn b" data-l="go:' + i + '">See it in 3D</button>' : '') + '</div>' : '') + '</div>';
+      (open ? '<div class="lf-more"><p><b>Why:</b> ' + x.why + '</p><p class="lf-fix"><b>Better practice:</b> ' + x.fix + '</p>' + (x.go ? '<button class="wg-btn b" data-l="go:' + i + '">See it in 3D</button>' : '') + '<p class="lf-src">Source: ' + srcLinks(x.src || LF_SRC[S.id]) + '</p></div>' : '') + '</div>';
   }).join('') + '</div></div>';
   /* whole life: the four intensities, common vs better */
   const tc = [0, 0, 0, 0], tb2 = [0, 0, 0, 0];
@@ -2683,7 +2732,7 @@ function lfRender() {
     LF_LV.map(([n, col], j) => '<div class="lf-trow"><b style="color:' + (j === 0 ? '#a07d12' : col) + '">' + n + '</b><div>' +
       '<div class="lf-tb c"><i style="width:' + (100 * tc[j] / tm).toFixed(1) + '%;background:' + col + '"></i></div>' +
       '<div class="lf-tb b"><i style="width:' + (100 * tb2[j] / tm).toFixed(1) + '%;background:' + col + '"></i></div></div></div>').join('') +
-    '<small>Relative burden = how long × how many pigs. An illustrative teaching model, not measured hours of pain.</small></div>';
+    '<small>Relative burden = how long × how many pigs. An illustrative teaching model, not measured hours of pain. Intensity names follow the ' + srcLinks(['wfp']) + ' framework; the welfare challenges follow EFSA. <a href="#" data-l="src">All sources</a></small></div>';
   /* the timeline strip */
   h += '<div class="lf-strip"><div class="lf-top"><h3>Life of a farmed pig</h3><div class="lf-seg"><button data-l="mode:0"' + (LF.better ? '' : ' class="on"') + '>Common practice</button><button data-l="mode:1"' + (LF.better ? ' class="on"' : '') + '>Better practice</button></div>' +
     '<div class="lf-key">' + LF_LV.map(([n, col]) => '<span><i style="background:' + col + '"></i>' + n + '</span>').join('') + '</div></div><div class="lf-stages">';
@@ -2707,8 +2756,81 @@ $('life').addEventListener('click', (e) => {
   if (k === 'mode') { LF.better = v === '1'; lfRender(); return; }
   if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); return; }
   if (k === 'go') { const g = LIFE[si].ch[+v].go; if (g) lfGo(g); }
+  if (k === 'src') { e.preventDefault(); showSources(); }
 });
 window.addEventListener('resize', () => { if (sc === 'life') lfRender(); });
+
+/* ============ SOURCES: the published work behind the content ============ */
+const SRC = {
+  efsa_farm: { t: 'EFSA 2022 · pigs on farm', s: 'EFSA AHAW Panel (2022). Welfare of pigs on farm. EFSA Journal 20(8):7421.', u: 'https://doi.org/10.2903/j.efsa.2022.7421', use: 'Farm stages, housing, tail biting, lameness, gastric ulcers, respiratory disease, mutilations, Pens, Pathology, Welfare Lab' },
+  efsa_trans: { t: 'EFSA 2022 · transport', s: 'EFSA AHAW Panel (2022). Welfare of pigs during transport. EFSA Journal 20(9):7445.', u: 'https://doi.org/10.2903/j.efsa.2022.7445', use: 'Transport: handling, heat stress, crowding, thirst, group stress' },
+  efsa_slau: { t: 'EFSA 2020 · slaughter', s: 'EFSA AHAW Panel (2020). Welfare of pigs at slaughter. EFSA Journal 18(6):6148.', u: 'https://doi.org/10.2903/j.efsa.2020.6148', use: 'Lairage, moving pigs to the stunner, stunning methods and failed stuns' },
+  ison: { t: 'Ison et al. 2016', s: 'Ison SH, Clutton RE, Di Giminiani P, Rutherford KMD (2016). A review of pain assessment in pigs. Frontiers in Veterinary Science 3:108.', u: 'https://doi.org/10.3389/fvets.2016.00108', use: 'Pain from castration, tail docking, teeth clipping, injuries and disease' },
+  mellor: { t: 'Mellor et al. 2020', s: 'Mellor DJ et al. (2020). The 2020 Five Domains Model: including human–animal interactions in assessments of animal welfare. Animals 10(10):1870.', u: 'https://doi.org/10.3390/ani10101870', use: 'The five domains and the feelings in the Welfare Lab' },
+  wfp: { t: 'Welfare Footprint', s: 'Welfare Footprint Institute. The Welfare Footprint Framework: Cumulative Pain, Pain-Tracks and Processograms.', u: 'https://welfarefootprint.org', use: 'The four pain intensities (Annoying, Hurtful, Disabling, Excruciating) and the life-stage view in the Life tab' }
+};
+const LF_SRC = { birth: ['efsa_farm', 'ison'], wean: ['efsa_farm'], nursery: ['efsa_farm'], grow: ['efsa_farm'], transport: ['efsa_trans', 'efsa_slau'], slaughter: ['efsa_slau'] };
+const srcShort = (k) => SRC[k].t;
+function srcLinks(keys) { return keys.map((k) => '<a href="' + SRC[k].u + '" target="_blank" rel="noopener">' + srcShort(k) + '</a>').join(' · '); }
+function showSources() {
+  let el = $('srcbox');
+  if (!el) { el = document.createElement('div'); el.id = 'srcbox'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-x]')) el.style.display = 'none'; }); }
+  el.innerHTML = '<div class="src-in"><div class="src-h"><h2>Sources</h2><button data-x="1" aria-label="Close">✕</button></div>' +
+    '<p>The welfare content in this lab is based on these publications. Scores, bars and intensities are simplified teaching models made from them, not measurements.</p>' +
+    Object.keys(SRC).map((k) => '<div class="src-i"><a href="' + SRC[k].u + '" target="_blank" rel="noopener">' + SRC[k].s + '</a><small>Used for: ' + SRC[k].use + '</small></div>').join('') +
+    '<p class="src-f">Content and design: Dr. Eman Waly, DVM. Educational material: real animals need a veterinarian.</p></div>';
+  el.style.display = 'grid';
+}
+
+/* ============ PIG'S-EYE VIEW: on screen everywhere, in a VR headset when the browser supports WebXR ============ */
+const EYE = { on: false, vr: false, save: null, rig: null };
+function eyePose() {                                                     // just in front of the snout, at the pig's eye height, looking forward
+  const sz = homeBox.getSize(new THREE.Vector3());                   // the viewer takes the place of the pig: its eye height, looking back into the pen
+  return { p: new THREE.Vector3(bodyC.x, homeBox.min.y + sz.y * 0.8, bodyC.z), d: new THREE.Vector3(-head, -0.08, 0).normalize() };
+}
+function eyeOn() {
+  if (EYE.on || sc === 'play') return;
+  const { p, d } = eyePose();
+  EYE.save = { pos: camera.position.clone(), tgt: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance, zoom: controls.enableZoom, pan: controls.enablePan, rot: controls.autoRotate };
+  EYE.on = true; fly = null; model.visible = false;
+  EYE.hid = []; const wp = new THREE.Vector3(); WH.pigs.forEach((q) => { q.root.getWorldPosition(wp); wp.y = p.y; if (wp.distanceTo(p) < 0.6 && q.root.visible) { q.root.visible = false; EYE.hid.push(q.root); } });   // pen mates touching the camera would fill the view
+  controls.autoRotate = false; controls.enableZoom = false; controls.enablePan = false; controls.minDistance = 0.005; controls.maxDistance = 0.05; controls.rotateSpeed = -0.35;
+  controls.target.copy(p).addScaledVector(d, 0.02); camera.position.copy(p);
+  $('bEye').classList.add('on'); eyeLabel();
+  toast('Pig’s-eye view · drag to look around', '', 4000);
+}
+function eyeOff() {
+  if (!EYE.on) return; EYE.on = false; model.visible = true; (EYE.hid || []).forEach((r) => { r.visible = true; });
+  const s = EYE.save; controls.minDistance = s.min; controls.maxDistance = s.max; controls.enableZoom = s.zoom; controls.enablePan = s.pan; controls.autoRotate = s.rot; controls.rotateSpeed = 1;
+  camera.position.copy(s.pos); controls.target.copy(s.tgt); home();
+  $('bEye').classList.remove('on'); eyeLabel();
+}
+async function eyeVR() {
+  const { p, d } = eyePose();
+  EYE.rig = EYE.rig || new THREE.Group(); scene.add(EYE.rig);
+  EYE.rig.position.copy(p); EYE.rig.rotation.set(0, Math.atan2(-d.x, -d.z), 0);
+  EYE.save = { pos: camera.position.clone(), tgt: controls.target.clone() };
+  renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local');
+  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+  EYE.rig.add(camera); camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); model.visible = false; fly = null;
+  session.addEventListener('end', () => {
+    EYE.rig.remove(camera); scene.remove(EYE.rig); renderer.xr.enabled = false; model.visible = true;
+    camera.position.copy(EYE.save.pos); controls.target.copy(EYE.save.tgt); home();
+  });
+  await renderer.xr.setSession(session);
+}
+$('bEye').addEventListener('click', () => {
+  if (EYE.vr && !EYE.on) { eyeVR().catch(() => { renderer.xr.enabled = false; eyeOn(); }); return; }
+  if (EYE.on) eyeOff(); else eyeOn();
+});
+if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { EYE.vr = ok; eyeLabel(); }).catch(() => {});
+function eyeLabel() { $('bEye').innerHTML = '<span class="lg">' + (EYE.on ? 'Exit pig’s eye' : EYE.vr ? 'Pig’s eye · VR' : 'Pig’s eye') + '</span><span class="sm">' + (EYE.on ? '✕' : '👁') + '</span>'; }
+eyeLabel();
+$('bSrc').addEventListener('click', showSources);
+function topGap() {                                                      // panels start just under the tabs, even when the tab bar wraps
+  const t = $('top'); document.documentElement.style.setProperty('--itop', (t.offsetTop + t.offsetHeight + 10) + 'px');
+}
+window.addEventListener('resize', topGap);
 
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
@@ -3461,7 +3583,7 @@ function updateShapes(dt, t, s) {
 }
 
 /* ---------- state ---------- */
-let sc = 'overview', si = 0, skinMode = 0, boneOn = false, orgOn = true, muscleOn = false, fly = null, speed = 1, bgTarget = new THREE.Color(BG.cool);
+let sc = 'life', si = 0, skinMode = 0, boneOn = false, orgOn = true, muscleOn = false, fly = null, speed = 1, bgTarget = new THREE.Color(BG.cool);
 let prog = 0, playing = false;       // pathology severity 0..1 and its auto-play
 const wsel = { pig: 'healthy', ground: 'soil', weather: 'cool', pace: 'calm' };
 const stepOf = () => SCENARIOS[sc].steps[si];
@@ -3575,7 +3697,7 @@ function extra() {
       if (s.note) h += '<div class="mini">' + s.note + '</div>';
       h += '<h3>What you see in 3D</h3>' + list(s.see) + '<h3>Signs on the farm</h3>' + list(s.signs) +
         '<h3>Common causes</h3>' + list(s.causes) + (s.link ? '<button class="cause" data-a="cause" data-v="' + si + '">▶ ' + s.link.label + '</button>' : '') + '<h3>Prevention and control</h3>' + list(s.control) +
-        '<div class="disc">Educational material. Diagnosis and treatment of real animals need a veterinarian.</div>';
+        '<div class="disc">Sources: ' + srcLinks(['efsa_farm', 'ison']) + ' · <a href="#" data-a="src">all</a><br>Educational material. Diagnosis and treatment of real animals need a veterinarian.</div>';
     }
   }
   $('extra').innerHTML = h;
@@ -3586,9 +3708,10 @@ function syncSev() {
   r.value = Math.round(prog * 100); $('sevv').textContent = Math.round(prog * 100) + '%'; $('bPlay').textContent = playLabel();
 }
 $('extra').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b) return;
+  const b = ev.target.closest('button,a[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v;
   if (a === 'dz') { si = +v; render(); return; }
+  if (a === 'src') { ev.preventDefault(); showSources(); return; }
   if (a === 'play') { if (playing) playing = false; else { if (prog >= 0.999) prog = 0; playing = true; } syncSev(); return; }
   if (a === 'stage') { ration.stage = v; ration.feed = null; buildPile(); }
   else if (a === 'feed') { ration.feed = ration.feed === v ? null : v; buildPile(); }
@@ -3622,6 +3745,7 @@ function syncLayers() {
   $('cMus').checked = muscleOn; $('cBone').checked = boneOn; $('cOrg').checked = orgOn;
 }
 function render() {
+  if (EYE.on) eyeOff();
   const S = SCENARIOS[sc], s = stepOf();
   if (sc !== 'play') playLeave();
   if (sc !== 'welfare' && WEL.on) welLeave(); if (sc === 'welfare') WEL.on = true;
@@ -3653,7 +3777,7 @@ function render() {
   retarget(); focus();
   if (sc === 'play') { fly = null; playEnter(); }
   $('ibody').scrollTop = 0; $('info').scrollTop = 0;
-  lfRender();
+  lfRender(); topGap(); $('bEye').style.display = sc === 'play' ? 'none' : '';
 }
 function setScenario(k) { sc = k; si = k === 'life' ? LF.si : 0; render(); }
 function step(d) { const n = SCENARIOS[sc].steps.length; si = (si + d + n) % n; render(); }
@@ -3753,14 +3877,14 @@ renderer.setAnimationLoop(() => {
   if (sc === 'walk') gTex.offset.x += head * GROUND_SPEED * speed * dt;
   scene.background.lerp(bgTarget, 0.05);
   updateBolus(t, s);
-  if (fly) {
+  if (fly && !renderer.xr.isPresenting) {
     const dist = fly.dist * (camera.aspect < 1 ? Math.max(1.6, 0.9 / camera.aspect) : 1);
     const d = new THREE.Vector3(...(fly.dir || DIR)).normalize().multiplyScalar(dist);
     camera.position.lerp(fly.target.clone().add(d), 0.07);
     controls.target.lerp(fly.target, 0.07);
     if (controls.target.distanceTo(fly.target) < 0.003) fly = null;
   }
-  controls.update();
+  if (!renderer.xr.isPresenting) controls.update();
   renderer.render(scene, camera);
 });
 </script>
