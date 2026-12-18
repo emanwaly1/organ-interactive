@@ -461,7 +461,9 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 #phU{display:none!important}   /* the game has no background music */
 @media (max-width:1550px){#tabs button{padding:8px 10px;font-size:.8rem;gap:5px}}
 @media (max-width:1250px){#tabs button svg{display:none}}
-#bEye{background:#1d2d34;color:#fff;box-shadow:0 4px 0 #0c171c}#bEye.on{background:#e2463b;box-shadow:0 4px 0 #a8302a}
+@media (max-width:1100px){#bEye .lbl{display:none}#bEye{padding:0 6px}}
+#bEye{background:#ffe1e4;color:#8a2c3b;box-shadow:0 4px 0 #e9a9b2;padding:0 14px 0 8px;gap:6px;font-size:.84rem}#bEye img{width:30px;height:30px}#bEye:hover{background:#ffd3d8}
+#bEye:not(.on){animation:eyehi 2.4s ease-in-out 3}@keyframes eyehi{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}#bEye.on{background:#e2463b;color:#fff;box-shadow:0 4px 0 #a8302a}
 #bSrc{background:#fff;box-shadow:0 4px 0 #c7d3ce}
 #info,#layers{top:var(--itop,64px)}
 #info{width:380px;max-height:calc(100% - var(--itop,64px) - 16px)}
@@ -2849,7 +2851,7 @@ $('bEye').addEventListener('click', () => {
 });
 if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { EYE.vr = ok; eyeLabel(); }).catch(() => {});
 const EYE_SVG = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-function eyeLabel() { const b = $('bEye'); b.innerHTML = (EYE.on ? X_SVG : EYE_SVG) + (EYE.vr && !EYE.on ? '<i>VR</i>' : ''); b.title = EYE.on ? 'Exit the pig’s-eye view' : EYE.vr ? 'Pig’s-eye view in VR' : 'Pig’s-eye view: see the farm from the height of a pig’s eyes'; b.setAttribute('aria-label', b.title); }
+function eyeLabel() { const b = $('bEye'); b.innerHTML = (EYE.on ? X_SVG + '<span class="lbl">Exit</span>' : '<img src="' + WICO('pig') + '" alt=""><span class="lbl">Pig’s eye' + (EYE.vr ? ' · VR' : '') + '</span>'); b.title = EYE.on ? 'Exit the pig’s-eye view' : EYE.vr ? 'Pig’s-eye view in VR' : 'Pig’s-eye view: see the farm from the height of a pig’s eyes'; b.setAttribute('aria-label', b.title); }
 eyeLabel();
 $('bSrc').addEventListener('click', showSources);
 function topGap() {                                                      // panels start just under the tabs, even when the tab bar wraps
