@@ -2800,7 +2800,7 @@ function showSources() {
   el.innerHTML = '<div class="src-in"><div class="src-h"><h2>Sources</h2><button data-x="1" aria-label="Close">✕</button></div>' +
     '<p>The welfare content in this lab is based on these publications. Scores, bars and intensities are simplified teaching models made from them, not measurements.</p>' +
     Object.keys(SRC).map((k) => '<div class="src-i"><a href="' + SRC[k].u + '" target="_blank" rel="noopener">' + SRC[k].s + '</a><small>Used for: ' + SRC[k].use + '</small></div>').join('') +
-    '<p class="src-f">Content and design: Dr. Eman Waly, DVM. Educational material: real animals need a veterinarian.</p></div>';
+    '<p class="src-f">Content and design: Dr. Eman Waly, DVM, veterinarian and medical visualizer.</p></div>';
   el.style.display = 'grid';
 }
 
@@ -3739,7 +3739,7 @@ function extra() {
       if (s.note) h += '<div class="mini">' + s.note + '</div>';
       h += '<h3>What you see in 3D</h3>' + list(s.see) + '<h3>Signs on the farm</h3>' + list(s.signs) +
         '<h3>Common causes</h3>' + list(s.causes) + (s.link ? '<button class="cause" data-a="cause" data-v="' + si + '">▶ ' + s.link.label + '</button>' : '') + '<h3>Prevention and control</h3>' + list(s.control) +
-        '<div class="disc">Sources: ' + srcLinks(['efsa_farm', 'ison']) + ' · <a href="#" data-a="src">all</a><br>Educational material. Diagnosis and treatment of real animals need a veterinarian.</div>';
+        '<div class="disc">Sources: ' + srcLinks(['efsa_farm', 'ison']) + ' · <a href="#" data-a="src">all</a><br>Educational material, simplified for learning.</div>';
     }
   }
   $('extra').innerHTML = h;
