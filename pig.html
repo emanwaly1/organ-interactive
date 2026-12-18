@@ -411,6 +411,44 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
   .wg-fix{flex-wrap:wrap}.wg-fix em{width:auto;font-size:1.4rem}.wg-fix .wg-btn{flex:1 0 100%}
   .wg-modal.own .wg-btn{flex:1}
 }
+/* ============ LIFE OF A PIG ============ */
+body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #axis,body.lfon #pick{display:none!important}
+#life{display:none;position:absolute;inset:0;z-index:4;pointer-events:none;font-size:14px;color:#23343c}
+#life>*{pointer-events:auto}
+#life button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+#life h2,#life h3{margin:0}
+.lf-card,.lf-total,.lf-strip{position:absolute;background:rgba(255,255,255,.97);border-radius:20px;box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.12)}
+.lf-card{top:var(--lftop,64px);left:12px;width:420px;max-height:calc(100% - var(--lftop,64px) - 212px);padding:14px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.lf-head{display:flex;align-items:center;gap:12px}.lf-hi{width:52px;height:52px}.lf-head small{color:#5f727b;font-weight:700;font-size:.75rem}.lf-head h2{font-size:1.45rem}
+.lf-card>p{margin:0;color:#3d4f57;line-height:1.4}
+.lf-list{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px;min-height:0}
+.lf-ch{border-radius:14px;background:#f3f7f5;box-shadow:0 0 0 1.5px #e2ebe7 inset}
+.lf-ch.gone{opacity:.7}.lf-ch.gone b{text-decoration:line-through;text-decoration-color:#3cb371}
+.lf-row{width:100%;display:grid!important;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;padding:9px 12px!important;text-align:left}
+.lf-row b{font-size:.95rem}.lf-row small{grid-column:2;color:#5f727b;font-size:.75rem}.lf-row em{grid-row:1/3;grid-column:3;font-style:normal;font-weight:800;font-size:1.2rem;color:#5f727b}
+.lf-pill{grid-row:1/3;padding:3px 9px;border-radius:9px;font-size:.7rem;font-weight:800;color:#23343c;white-space:nowrap}.lf-pill.ok{background:#bfe8cf;color:#1f6b43}
+.lf-more{padding:0 12px 12px}.lf-more p{margin:4px 0;line-height:1.4}.lf-fix{color:#2a8753}.lf-more .wg-btn{height:40px;margin-top:6px;flex:none;width:100%}
+.lf-total{top:var(--lftop,64px);right:12px;width:300px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.lf-total h3{font-size:1.05rem}.lf-total small{color:#5f727b;font-size:.7rem;line-height:1.3}
+.lf-leg{display:flex;gap:12px;font-size:.72rem;color:#5f727b;font-weight:700}.lf-leg i{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:5px;vertical-align:middle}.lf-leg i.c{background:#9aa6ad}.lf-leg i.b{background:#9aa6ad;opacity:.45}
+.lf-trow{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px}.lf-trow b{font-size:.8rem}
+.lf-tb{height:9px;border-radius:5px;background:#eef2f3;margin:2px 0;overflow:hidden}.lf-tb i{display:block;height:100%;border-radius:5px}.lf-tb.b i{opacity:.5}
+.lf-strip{left:12px;right:12px;bottom:12px;height:176px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.lf-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lf-top h3{font-size:1.1rem}
+.lf-seg{display:flex;background:#eef4f1;border-radius:12px;padding:3px}.lf-seg button{padding:6px 14px!important;border-radius:10px;font-weight:800;font-size:.82rem}.lf-seg button.on{background:#3cb371!important;color:#fff!important}
+.lf-key{display:flex;gap:12px;font-size:.75rem;font-weight:700;color:#5f727b;margin-left:auto}.lf-key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.lf-stages{flex:1;display:flex;align-items:stretch;gap:4px;overflow-x:auto;scrollbar-width:thin}
+.lf-arr{align-self:center;font-size:1.6rem;color:#b9c4ca;font-weight:800}
+.lf-st{flex:1 0 150px;display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px!important;border-radius:14px;background:#f3f7f5!important;box-shadow:0 3px 0 #d3dfda,0 0 0 1.5px #e2ebe7 inset;text-align:left;transition:transform .1s}
+.lf-st:hover{transform:translateY(-2px)}.lf-st .wgi{width:30px;height:30px}.lf-st b{font-size:.86rem;line-height:1.1}.lf-st small{font-size:.68rem;color:#5f727b}
+.lf-st.on{background:#dff5e8!important;box-shadow:0 3px 0 #2a8753,0 0 0 3px #3cb371 inset}
+.lf-bar{display:flex;width:100%;height:12px;margin-top:auto;border-radius:6px;background:#e3e9ec;overflow:hidden}.lf-bar i{display:block;height:100%}
+@media (max-width:1100px){.lf-total{display:none}}
+@media (max-width:820px){
+  #life{font-size:13px}
+  .lf-card{left:8px;right:8px;width:auto;top:auto;bottom:188px;max-height:46%;padding:10px 12px}.lf-head h2{font-size:1.15rem}.lf-hi{width:40px;height:40px}.lf-card>p{font-size:.85rem}
+  .lf-strip{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:178px}.lf-key{display:none}.lf-st{flex:0 0 132px}.lf-top{flex-wrap:nowrap;gap:8px}.lf-top h3{font-size:.8rem;line-height:1.1}.lf-seg button{padding:5px 8px!important;font-size:.7rem}.lf-strip{gap:6px}
+}
 </style>
 </head>
 <body>
@@ -429,6 +467,7 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
 <div id="airhud" class="card"><span>🌡️ <b id="ahT">20 °C</b></span><span>NH₃ <b id="ahN">5 ppm</b></span><span>🫁 <b id="ahR">28/min</b></span><canvas id="airTrace" width="150" height="30"></canvas></div>
 <div id="welhud" class="card"></div>
 <div id="wgame"></div>
+<div id="life"></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -442,6 +481,7 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
     <button data-s="pen"><svg viewBox="0 0 24 24"><path d="M3 20V6M9 20V6M15 20V6M21 20V6M3 10h18M3 15h18"/></svg>Pens</button>
     <button data-s="air"><svg viewBox="0 0 24 24"><path d="M12 3v8M12 11c-2 0-3-1-5-1-3 0-4 4-4 7 0 2 1 3 3 3 3 0 6-3 6-9M12 11c2 0 3-1 5-1 3 0 4 4 4 7 0 2-1 3-3 3-3 0-6-3-6-9"/></svg>Breathing</button>
     <button data-s="path"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Pathology</button>
+    <button data-s="life"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h4M14 12h4"/></svg>Life</button>
     <button data-s="welfare"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Welfare</button>
     <button data-s="play"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg>Play</button>
   </nav>
@@ -752,6 +792,65 @@ const HERD_TXT = {
 };
 
 /* ============ SCENARIOS ============ */
+/* ============ LIFE OF A PIG: a processogram-style timeline (teaching model) ============ */
+// Each stage lists welfare challenges with an intensity (Annoying, Hurtful, Disabling, Excruciating), how long it usually lasts and how many pigs it touches.
+// "Better practice" shows the same challenge with good care, or null when it can be avoided. The bars are an illustrative relative burden, not measured hours.
+const LF_LV = [['Annoying', '#f2c94c'], ['Hurtful', '#f2994a'], ['Disabling', '#e0453a'], ['Excruciating', '#8b1e3f']];
+const LF_DUR = { seconds: 0.5, minutes: 1, hours: 2, days: 3, weeks: 4 };
+const LF_WHO = { rare: 0.05, few: 0.15, some: 0.3, many: 0.55, all: 1 };
+const LF_WHOTXT = { rare: 'rare', few: 'a few pigs', some: 'some pigs', many: 'many pigs', all: 'every pig' };
+const lfC = (lv, dur, who) => ({ lv, dur, who });
+const LIFE = [
+  { id: 'birth', n: 'Birth and suckling', age: 'Day 0 to 4 weeks', ico: 'lamp', pen: 'farrow', clip: 'Lying',
+    d: 'Piglets are born in a farrowing pen and drink their mother\'s milk. Many routine procedures happen in the first week.',
+    ch: [
+      { n: 'Crushed by the sow', c: lfC(3, 'minutes', 'few'), b: lfC(3, 'minutes', 'rare'), why: 'A heavy sow lying down can trap a piglet.', fix: 'Piglet-saving rails, a warm creep area and good bedding help piglets get away in time.', go: { t: 'pen', id: 'farrow' } },
+      { n: 'Teeth clipping', c: lfC(1, 'minutes', 'all'), b: null, why: 'Done to protect the sow\'s teats and littermates.', fix: 'Leave teeth alone, or grind them only on farms where injuries are a real problem.' },
+      { n: 'Tail docking', c: lfC(2, 'minutes', 'all'), b: null, why: 'Done to prevent tail biting later in life.', fix: 'Keep the tail: give straw, rooting material and space, so pigs do not start biting.', go: { t: 'path', id: 'tail' } },
+      { n: 'Castration without pain relief', c: lfC(3, 'minutes', 'many'), b: lfC(1, 'minutes', 'many'), why: 'Male piglets, to avoid boar taint in the meat.', fix: 'Use the vaccine (immunocastration) or raise entire males. If surgery is done, use anaesthesia and pain relief.' },
+      { n: 'Pain after the procedures', c: lfC(1, 'days', 'all'), b: lfC(0, 'days', 'some'), why: 'Wounds stay sore for days.', fix: 'Pain relief, clean pens, and fewer procedures in the first place.' },
+      { n: 'Cold and hunger in weak piglets', c: lfC(1, 'days', 'some'), b: lfC(1, 'days', 'few'), why: 'Small piglets lose the race to the teats and get chilled.', fix: 'A heat lamp in the creep area, and moving piglets to a sow with milk to spare (fostering).', go: { t: 'pen', id: 'farrow' } }
+    ] },
+  { id: 'wean', n: 'Weaning', age: '3 to 4 weeks', ico: 'complete', pen: 'straw', clip: 'Idle',
+    d: 'Piglets are taken from the sow, moved to a new pen, mixed with other litters and switched to solid food, all on the same day.',
+    ch: [
+      { n: 'Losing the mother and the milk', c: lfC(1, 'days', 'all'), b: lfC(0, 'days', 'all'), why: 'A sudden change of food, place and company.', fix: 'Wean a little later, and offer creep feed before weaning so solid food is familiar.' },
+      { n: 'Fights when litters are mixed', c: lfC(1, 'hours', 'many'), b: lfC(0, 'hours', 'some'), why: 'Strangers fight to sort out who is boss.', fix: 'Mix only once, in a large pen with space to escape, or keep littermates together.', go: { t: 'crowd' } },
+      { n: 'Weaning diarrhoea', c: lfC(2, 'days', 'some'), b: lfC(1, 'days', 'few'), why: 'The young gut is not ready for the new feed.', fix: 'Clean, warm pens, a gentle feed change and good hygiene.', go: { t: 'path', id: 'gastric' } }
+    ] },
+  { id: 'nursery', n: 'Nursery', age: '4 to 10 weeks', ico: 'pens2', pen: 'slat', clip: 'Idle',
+    d: 'Young pigs grow fast in groups. Boredom and stale air start problems that can last a lifetime.',
+    ch: [
+      { n: 'Nothing to root or chew', c: lfC(0, 'weeks', 'all'), b: null, why: 'A bare floor leaves no outlet for rooting and exploring.', fix: 'Straw, hay, wood and ropes to chew and root in.', go: { t: 'pen', id: 'slat' } },
+      { n: 'Tail biting starts', c: lfC(2, 'days', 'some'), b: lfC(2, 'days', 'rare'), why: 'Bored, stressed pigs chew each other\'s tails.', fix: 'Enrichment, space, good air and enough feeder places.', go: { t: 'path', id: 'tail' } },
+      { n: 'Coughing and pneumonia', c: lfC(1, 'weeks', 'some'), b: lfC(1, 'weeks', 'few'), why: 'Ammonia and dust damage the airways and let germs in.', fix: 'Ventilation, clean floors, and moving whole groups in and out together.', go: { t: 'air', p: 'stale' } }
+    ] },
+  { id: 'grow', n: 'Growing and finishing', age: '10 weeks to about 6 months', ico: 'pig', pen: 'slat', clip: 'Idle',
+    d: 'The longest stage. Pigs grow from about 30 to over 100 kg, so space, floors and air matter more every week.',
+    ch: [
+      { n: 'Crowding and pushing at the feeder', c: lfC(0, 'weeks', 'all'), b: lfC(0, 'weeks', 'some'), why: 'Space per pig shrinks as the pigs grow.', fix: 'More space, enough feeder places, and splitting large groups.', go: { t: 'crowd' } },
+      { n: 'Lameness: sore claws and joints', c: lfC(1, 'weeks', 'some'), b: lfC(1, 'weeks', 'few'), why: 'Hard, wet or slatted floors and fast growth.', fix: 'A dry, non-slip, softer floor and treating lame pigs early.', go: { t: 'path', id: 'claw' } },
+      { n: 'Gastric ulcers', c: lfC(1, 'weeks', 'many'), b: lfC(1, 'weeks', 'few'), why: 'Very fine feed, stress and gaps in feeding.', fix: 'Coarser feed with fibre, regular meals and less stress.', go: { t: 'path', id: 'gastric' } },
+      { n: 'Heat stress', c: lfC(1, 'days', 'many'), b: lfC(0, 'days', 'some'), why: 'Pigs cannot sweat, and heavy pigs make a lot of heat.', fix: 'Shade, fans, sprinklers or a wallow, and plenty of water.', go: { t: 'air', p: 'hot' } },
+      { n: 'Tail-bite wounds', c: lfC(2, 'days', 'some'), b: lfC(2, 'days', 'rare'), why: 'Biting that started in the nursery gets worse.', fix: 'Remove the bitten pig, treat the wound, and find the cause.', go: { t: 'path', id: 'tail' } }
+    ] },
+  { id: 'transport', n: 'Transport and lairage', age: 'The last day', ico: 'm_market', pen: null, clip: 'Walking',
+    d: 'Pigs are loaded onto a truck, driven to the slaughterhouse and kept in holding pens (lairage) until slaughter.',
+    ch: [
+      { n: 'Loading with shouting and prods', c: lfC(1, 'minutes', 'many'), b: lfC(0, 'minutes', 'some'), why: 'Pigs that have never left the barn are scared of ramps and trucks.', fix: 'Calm handlers, boards instead of electric prods, and gentle ramps.', go: { t: 'walk', set: { pig: 'heavy', ground: 'concrete', weather: 'cool', pace: 'fast' } } },
+      { n: 'Heat, crowding and thirst in the truck', c: lfC(1, 'hours', 'many'), b: lfC(0, 'hours', 'some'), why: 'A full truck on a hot day gets very hot.', fix: 'Short journeys, travel in the cool hours, enough space and water.', go: { t: 'walk', set: { pig: 'heavy', ground: 'concrete', weather: 'hot', pace: 'calm' } } },
+      { n: 'Fasting before slaughter', c: lfC(0, 'hours', 'all'), b: lfC(0, 'hours', 'all'), why: 'Feed is stopped so the gut is empty, for food safety.', fix: 'Needed, but keep it as short as advised and always give water.' },
+      { n: 'Fights with strange pigs in lairage', c: lfC(1, 'hours', 'some'), b: lfC(0, 'hours', 'few'), why: 'Groups from different farms are put together.', fix: 'Keep each group together and give them space to rest.', go: { t: 'crowd' } }
+    ] },
+  { id: 'slaughter', n: 'Slaughter', age: 'The last minutes', ico: 'd_health', pen: null, clip: 'Idle',
+    d: 'Pigs are stunned so they are unconscious before they are killed. How the stunning is done decides the last experience of their life.',
+    ch: [
+      { n: 'Being moved into the stunner', c: lfC(1, 'minutes', 'many'), b: lfC(0, 'minutes', 'some'), why: 'Narrow races, noise and people behind them.', fix: 'Small groups, quiet handling and a well-lit race.' },
+      { n: 'High CO\u2082 gas stunning', c: lfC(3, 'seconds', 'many'), b: lfC(1, 'seconds', 'many'), why: 'Pigs find high CO\u2082 strongly aversive in the seconds before they lose consciousness.', fix: 'Well-run electrical stunning, or gas mixtures that are less aversive (an active research area).' },
+      { n: 'A failed stun', c: lfC(3, 'seconds', 'few'), b: lfC(3, 'seconds', 'rare'), why: 'Worn equipment or rushed work.', fix: 'Maintained equipment, trained staff and a check of every pig.' }
+    ] }
+];
+
 const SCENARIOS = {
   overview: { tag: 'Anatomy', clip: 'Idle', steps: [
     { h: 'The whole pig', hi: null, layers: { skin: 0, mus: 0, bone: 0, org: 1 },
@@ -802,6 +901,7 @@ const SCENARIOS = {
   pen: { tag: 'Pens', clip: 'Idle', steps: PEN_STEPS.map((d) => Object.assign({ pen: true, hi: null }, d)) },
   air: { tag: 'Breathing', clip: 'Idle', steps: [AIR_STEP] },
   path: { tag: 'Pathology', clip: 'Idle', steps: PATH_STEPS },
+  life: { tag: 'Life', clip: 'Idle', steps: LIFE.map((d) => ({ h: d.n, tag: 'Life · ' + d.age, p: d.d, clip: d.clip, hi: null, life: true })) },
   welfare: { tag: 'Welfare', clip: 'Idle', steps: [{ h: 'Welfare Lab: build a farm', tag: 'Welfare · Build and check', hi: null, welfare: true,
     p: 'Build the farm from the Build menu, then check how the pig is doing.' }] },
   play: { tag: 'Play', clip: 'Idle', steps: [{ h: 'Pig Feed Run', hi: null, play: true, p: 'Run down a wooden lane, change lanes to collect healthy food and jump over harmful food. The faster you eat, the faster the pig runs.' }] }
@@ -1447,7 +1547,7 @@ const PM = { steel: mkMat(0xaab4bb, 0.35, { metalness: 0.7 }), dark: mkMat(0x2c2
   roof: mkMat(0x6f7f89, 0.55, { metalness: 0.35 }), hay: mkMat(0xd8b858, 1), feed: mkMat(0xc9a35a, 1), rubber: mkMat(0x3b3f44, 0.9), gate: mkMat(0xb8935a, 0.8), plastic: mkMat(0xcf3a3a, 0.5), lamp: mkMat(0x9a2f2f, 0.5, { metalness: 0.4 }) };
 const wallMat = (c) => mkMat(c, 0.9, { transparent: true });
 const effOpt = () => sc === 'welfare' ? Object.assign({}, penOpt, WEL.opt, { dirty: WEL.opt.dirty || WEL.N >= 25 }) : Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
-function activePen() { return sc === 'pen' ? PEN_STEPS[si].id : sc === 'welfare' ? WEL.house : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
+function activePen() { return sc === 'life' ? LIFE[si].pen : sc === 'pen' ? PEN_STEPS[si].id : sc === 'welfare' ? WEL.house : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
 
 function pbox(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); g.add(b); return b; }
 function pcyl(g, r, h, x, y, z, m, rz = 0) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), m); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
@@ -1642,7 +1742,7 @@ function updatePens(dt, k) {
   if (walk) { WF.off -= head * 0.3375 * speed * dt; walkFence.position.x = ((WF.off % WF.sp) + WF.sp) % WF.sp; }
   welHerdTick(dt * mixer.timeScale);
   if (!penRoot.visible) return;
-  const inPen = sc === 'pen' || sc === 'welfare';
+  const inPen = sc === 'pen' || sc === 'welfare' || sc === 'life';
   penDyn.walls.forEach((w) => { const to = tmpV.copy(camera.position).sub(w.c).dot(w.n) > 0.1 ? 0.1 : 1; w.cur += (to - w.cur) * k; w.m.opacity = w.cur; w.m.depthWrite = w.cur > 0.99; });   // walls you look at from outside turn transparent
   if (penDyn.trough) penDyn.trough.visible = inPen; if (penDyn.drinker) penDyn.drinker.visible = inPen && !(sc === 'welfare' && WEL.water === 'none');
   if (inPen && penDyn.piglets.length) { const pd = dt * mixer.timeScale; penDyn.piglets.forEach((p) => p.mx.update(pd)); }
@@ -2543,6 +2643,73 @@ function wgSound(name) {
   });
 })();
 
+/* ---------- Life of a pig: the screen ---------- */
+const LF = { si: 0, better: false, open: -1 };
+const lfCase = (x) => LF.better ? x.b : x.c;
+const lfW = (k) => k ? LF_DUR[k.dur] * LF_WHO[k.who] : 0;
+function lfStage(i, better) {                                           // relative burden of one stage, split by intensity
+  const out = [0, 0, 0, 0]; LIFE[i].ch.forEach((x) => { const k = better ? x.b : x.c; if (k) out[k.lv] += lfW(k); }); return out;
+}
+const lfSum = (a) => a.reduce((s, v) => s + v, 0);
+const LF_MAX = Math.max(...LIFE.map((_, i) => lfSum(lfStage(i, false))));
+function lfBar(parts, max, cls = '') {
+  return '<div class="lf-bar ' + cls + '">' + parts.map((v, i) => v > 0 ? '<i style="width:' + (100 * v / max).toFixed(1) + '%;background:' + LF_LV[i][1] + '"></i>' : '').join('') + '</div>';
+}
+function lfRender() {
+  const el = $('life'); if (!el) return;
+  const on = sc === 'life';
+  document.body.classList.toggle('lfon', on);
+  el.style.display = on ? 'block' : 'none';
+  if (!on) return;
+  LF.si = si;
+  el.style.zoom = innerWidth <= 820 ? Math.min(1, innerHeight / 760) : Math.max(0.55, Math.min(1, innerHeight / 920, innerWidth / 1500));
+  const z = parseFloat(el.style.zoom) || 1, tb = $('top').getBoundingClientRect(), vb = el.getBoundingClientRect();
+  el.style.setProperty('--lftop', Math.max(52, tb.bottom - vb.top + 8) / z + 'px');
+  const S = LIFE[si];
+  /* the stage card */
+  let h = '<div class="lf-card"><div class="lf-head">' + wgI(S.ico, 'lf-hi') + '<div><small>Stage ' + (si + 1) + ' of ' + LIFE.length + ' · ' + S.age + '</small><h2>' + S.n + '</h2></div></div><p>' + S.d + '</p>';
+  h += '<div class="lf-list">' + S.ch.map((x, i) => {
+    const k = lfCase(x), open = LF.open === i;
+    const pill = k ? '<span class="lf-pill" style="background:' + LF_LV[k.lv][1] + (k.lv === 3 ? ';color:#fff' : '') + '">' + LF_LV[k.lv][0] + '</span>' : '<span class="lf-pill ok">Avoided</span>';
+    const meta = k ? k.dur + ' · ' + LF_WHOTXT[k.who] : 'not done with better practice';
+    return '<div class="lf-ch' + (k ? '' : ' gone') + (open ? ' open' : '') + '"><button class="lf-row" data-l="open:' + i + '">' + pill + '<b>' + x.n + '</b><small>' + meta + '</small><em>' + (open ? '−' : '+') + '</em></button>' +
+      (open ? '<div class="lf-more"><p><b>Why:</b> ' + x.why + '</p><p class="lf-fix"><b>Better practice:</b> ' + x.fix + '</p>' + (x.go ? '<button class="wg-btn b" data-l="go:' + i + '">See it in 3D</button>' : '') + '</div>' : '') + '</div>';
+  }).join('') + '</div></div>';
+  /* whole life: the four intensities, common vs better */
+  const tc = [0, 0, 0, 0], tb2 = [0, 0, 0, 0];
+  LIFE.forEach((_, i) => { lfStage(i, false).forEach((v, j) => { tc[j] += v; }); lfStage(i, true).forEach((v, j) => { tb2[j] += v; }); });
+  const tm = Math.max(...tc, ...tb2);
+  h += '<div class="lf-total"><h3>Whole life</h3><div class="lf-leg"><span><i class="c"></i>Common practice</span><span><i class="b"></i>Better practice</span></div>' +
+    LF_LV.map(([n, col], j) => '<div class="lf-trow"><b style="color:' + (j === 0 ? '#a07d12' : col) + '">' + n + '</b><div>' +
+      '<div class="lf-tb c"><i style="width:' + (100 * tc[j] / tm).toFixed(1) + '%;background:' + col + '"></i></div>' +
+      '<div class="lf-tb b"><i style="width:' + (100 * tb2[j] / tm).toFixed(1) + '%;background:' + col + '"></i></div></div></div>').join('') +
+    '<small>Relative burden = how long × how many pigs. An illustrative teaching model, not measured hours of pain.</small></div>';
+  /* the timeline strip */
+  h += '<div class="lf-strip"><div class="lf-top"><h3>Life of a farmed pig</h3><div class="lf-seg"><button data-l="mode:0"' + (LF.better ? '' : ' class="on"') + '>Common practice</button><button data-l="mode:1"' + (LF.better ? ' class="on"' : '') + '>Better practice</button></div>' +
+    '<div class="lf-key">' + LF_LV.map(([n, col]) => '<span><i style="background:' + col + '"></i>' + n + '</span>').join('') + '</div></div><div class="lf-stages">';
+  h += LIFE.map((st, i) => {
+    const parts = lfStage(i, LF.better);
+    return (i ? '<span class="lf-arr">›</span>' : '') + '<button class="lf-st' + (i === si ? ' on' : '') + '" data-l="st:' + i + '">' + wgI(st.ico) + '<b>' + st.n + '</b><small>' + st.age + '</small>' + lfBar(parts, LF_MAX) + '</button>';
+  }).join('') + '</div></div>';
+  el.innerHTML = h;
+}
+function lfGo(go) {
+  if (go.t === 'path') { sc = 'path'; si = Math.max(0, PATH_STEPS.findIndex((d) => d.id === go.id)); render(); }
+  else if (go.t === 'pen') { sc = 'pen'; si = Math.max(0, PEN_STEPS.findIndex((d) => d.id === go.id)); render(); }
+  else if (go.t === 'walk') { Object.assign(wsel, go.set); setScenario('walk'); }
+  else if (go.t === 'air') { Object.assign(AIR, AIR_PRESETS[go.p]); setScenario('air'); }
+  else setScenario(go.t);
+}
+$('life').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  const [k, v] = b.dataset.l.split(':');
+  if (k === 'st') { LF.open = -1; si = +v; render(); return; }
+  if (k === 'mode') { LF.better = v === '1'; lfRender(); return; }
+  if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); return; }
+  if (k === 'go') { const g = LIFE[si].ch[+v].go; if (g) lfGo(g); }
+});
+window.addEventListener('resize', () => { if (sc === 'life') lfRender(); });
+
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
 const sunFocus = wc.clone();                                           // the sun (and its shadow) follows the pig
@@ -3340,7 +3507,7 @@ function applyPath() {
 }
 
 function home() {
-  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.4 * (np - 1)) * (sc === 'welfare' && camera.aspect > 2 ? 0.88 : 1), dir: c.dir }; return; }
+  if (sc === 'pen' || sc === 'welfare' || (sc === 'life' && LIFE[si].pen)) { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === (sc === 'life' ? LIFE[si].pen : WEL.house))).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.4 * (np - 1)) * (sc === 'welfare' && camera.aspect > 2 ? 0.88 : 1), dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
@@ -3475,7 +3642,7 @@ function render() {
     muscleOn = false; if (s.layers) { skinMode = s.layers.skin; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
   } else { playing = false; prog = 0; muscleOn = false;
     if (sc === 'overview' && s.layers) { skinMode = s.layers.skin; muscleOn = !!s.layers.mus; boneOn = !!s.layers.bone; orgOn = !!s.layers.org; }
-    else if (sc === 'walk' || sc === 'crowd' || sc === 'pen' || sc === 'play' || sc === 'welfare') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; }
+    else if (sc === 'walk' || sc === 'crowd' || sc === 'pen' || sc === 'play' || sc === 'welfare' || sc === 'life') { skinMode = 0; boneOn = false; orgOn = sc === 'walk'; }
     else if (sc === 'air') { skinMode = 1; boneOn = false; orgOn = true; } }   // Walking always starts with a solid pig
   syncLayers();
   extra();
@@ -3486,8 +3653,9 @@ function render() {
   retarget(); focus();
   if (sc === 'play') { fly = null; playEnter(); }
   $('ibody').scrollTop = 0; $('info').scrollTop = 0;
+  lfRender();
 }
-function setScenario(k) { sc = k; si = 0; render(); }
+function setScenario(k) { sc = k; si = k === 'life' ? LF.si : 0; render(); }
 function step(d) { const n = SCENARIOS[sc].steps.length; si = (si + d + n) % n; render(); }
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setScenario(b.dataset.s)));
 $('prev').addEventListener('click', () => step(-1));
