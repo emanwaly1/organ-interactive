@@ -456,7 +456,11 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 #tabs{border-radius:18px;padding:5px;gap:3px}
 #tabs button{border-radius:13px;font-weight:700;font-size:.86rem;padding:8px 14px}
 #tabs button.on,#tabs button[data-s].on{background:#3cb371!important;color:#fff;box-shadow:0 3px 0 #2a8753}
-#bEye,#bSrc{pointer-events:auto;border:0;border-radius:14px;padding:9px 14px;font-weight:800;font-size:.82rem;white-space:nowrap}
+#bEye,#bSrc{pointer-events:auto;border:0;border-radius:14px;height:42px;min-width:42px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:.7rem;flex:none;cursor:pointer}
+#bEye svg,#bSrc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bEye i{font-style:normal}
+#phU{display:none!important}   /* the game has no background music */
+@media (max-width:1550px){#tabs button{padding:8px 10px;font-size:.8rem;gap:5px}}
+@media (max-width:1250px){#tabs button svg{display:none}}
 #bEye{background:#1d2d34;color:#fff;box-shadow:0 4px 0 #0c171c}#bEye.on{background:#e2463b;box-shadow:0 4px 0 #a8302a}
 #bSrc{background:#fff;box-shadow:0 4px 0 #c7d3ce}
 #info,#layers{top:var(--itop,64px)}
@@ -492,8 +496,7 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 .src-i a{color:#23343c;font-weight:700;text-decoration:none;line-height:1.35;display:block}.src-i a:hover{color:#2a75ad}
 .src-i small{display:block;color:#5f727b;margin-top:4px}
 .src-f{font-size:.8rem;color:#5f727b!important}
-#bEye .sm,#bSrc .sm{display:none}
-@media (max-width:820px){#bEye,#bSrc{padding:7px 9px;font-size:.9rem}#bEye .lg,#bSrc .lg{display:none}#bEye .sm,#bSrc .sm{display:inline}#info{width:auto;right:12px}}
+@media (max-width:820px){#bEye,#bSrc{height:36px;min-width:36px;padding:0 7px}#info{width:auto;right:12px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -532,8 +535,8 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
     <button data-s="welfare"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>Welfare</button>
     <button data-s="play"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg>Play</button>
   </nav>
-  <button id="bEye" title="See the farm from the height of a pig's eyes">Pig’s eye</button>
-  <button id="bSrc" title="The publications behind this lab"><span class="lg">Sources</span><span class="sm">📚</span></button>
+  <button id="bEye" title="Pig’s-eye view: see the farm from the height of a pig’s eyes">Pig’s eye</button>
+  <button id="bSrc" title="Sources: the publications behind this lab" aria-label="Sources"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h7"/></svg></button>
   <button id="bLay" class="card">Layers</button>
 </div>
 
@@ -1679,6 +1682,7 @@ function cloneSkin(S) {                                              // a light 
     const it = meshItem.get(orig[k]);
     if (!it || it.kind !== 'skin' || /Ulcer|Tail_Affected/.test(it.name)) { m.parent.remove(m); return; }
     m.frustumCulled = false; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.transparent = false; x.opacity = 1; x.depthWrite = true; x.needsUpdate = true; });   // a copy made while the skin was in X-ray must still be solid
     if (m.morphTargetInfluences) m.morphTargetInfluences.fill(0);
   });
   root.scale.setScalar(S);
@@ -2177,6 +2181,7 @@ function welHerdSync() {
     for (let j = 0; j < want && k < n; j++, k++) {
       const cell = cells[j % Math.max(1, cells.length)] || [0, 0];
       const p = WH.pool.pop() || cloneSkin(S); p.root.scale.setScalar(S); p.root.visible = true;
+      const col = WEL_SKINS[(k * 7 + pi) % WEL_SKINS.length]; p.root.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (SKIN_MAT.test(m.name) && m.map) paintSkin(m, col); }); });
       const jx = (Math.random() - 0.5) * 0.25, jz = (Math.random() - 0.5) * 0.15;
       p.root.position.set(welPenOff(pi) + cell[0] * (cold ? 0.55 : 1) + jx - (cold ? W * 0.2 : 0) - S * bodyC.x, -groundY * S, cell[1] * (cold ? 0.55 : 1) + jz - S * bodyC.z);   // cold pigs huddle together
       p.root.rotation.y = (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6;
@@ -2186,6 +2191,7 @@ function welHerdSync() {
     }
   }
 }
+const WEL_SKINS = ['#f3c1b8', '#f2e8da', '#45403e', '#b96a35', '#f0d2c4', '#d8b07a', '#6b4432', '#f3c1b8', '#99948f', '#843c24'];   // pink, white, black, ginger and brown breeds
 function welHerdTick(dt) { if (welHerd.visible) WH.pigs.forEach((p) => p.mx.update(dt)); }
 
 
@@ -2604,7 +2610,7 @@ function wgAct(a) {
     if (!g.one && ((o[4] === 'paddock' && S.house !== 'paddock') || (o[4] === 'barn' && S.house === 'paddock'))) { welToast(o[4] === 'paddock' ? 'Only for an outdoor paddock.' : 'Only inside a barn.'); return; }
     WG.tipNow = [o[1], wgWhy(v, o)]; WG.tipT = Date.now() + 3000;
     WG.mode = 'build'; WG.sick = [];
-    welPick(v, v2); if (v === 'pens') home();
+    welPick(v, v2); if (v === 'pens') home(); if (EYE.on && (v === 'ration' || v === 'water')) setTimeout(eyeTaste, 300);
     if (g.one) { const n = wgNeed(); WG.cat = n >= 0 ? n : (v === 'pens' ? WG.cat : 4); }
     wgRender(); if (WG.detail) extra(); return;
   }
@@ -2785,22 +2791,40 @@ function showSources() {
 /* ============ PIG'S-EYE VIEW: on screen everywhere, in a VR headset when the browser supports WebXR ============ */
 const EYE = { on: false, vr: false, save: null, rig: null };
 function eyePose() {                                                     // just in front of the snout, at the pig's eye height, looking forward
-  const sz = homeBox.getSize(new THREE.Vector3());                   // the viewer takes the place of the pig: its eye height, looking back into the pen
-  return { p: new THREE.Vector3(bodyC.x, homeBox.min.y + sz.y * 0.8, bodyC.z), d: new THREE.Vector3(-head, -0.08, 0).normalize() };
+  const sz = homeBox.getSize(new THREE.Vector3()), front = head > 0 ? homeBox.max.x : homeBox.min.x;   // the viewer takes the place of the pig: its eyes, looking at its feed and water
+  const p = new THREE.Vector3(front - head * 0.8, homeBox.min.y + sz.y * 0.85, bodyC.z);
+  const cen = (o) => o && o.visible ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : null, tc = cen(penDyn.trough), dc = cen(penDyn.drinker);
+  const look = tc && dc ? tc.lerp(dc, 0.3) : tc || dc || new THREE.Vector3(front + head * 0.6, groundY + 0.25, bodyC.z);
+  return { p, d: look.sub(p).normalize() };
 }
 function eyeOn() {
   if (EYE.on || sc === 'play') return;
   const { p, d } = eyePose();
   EYE.save = { pos: camera.position.clone(), tgt: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance, zoom: controls.enableZoom, pan: controls.enablePan, rot: controls.autoRotate };
   EYE.on = true; fly = null; model.visible = false;
-  EYE.hid = []; const wp = new THREE.Vector3(); WH.pigs.forEach((q) => { q.root.getWorldPosition(wp); wp.y = p.y; if (wp.distanceTo(p) < 0.6 && q.root.visible) { q.root.visible = false; EYE.hid.push(q.root); } });   // pen mates touching the camera would fill the view
+  EYE.hid = []; const wp = new THREE.Vector3(); WH.pigs.forEach((q) => { q.root.getWorldPosition(wp); wp.y = p.y; if ((wp.distanceTo(p) < 0.6 || ((wp.x - p.x) * head > -0.2 && (wp.x - p.x) * head < 1.3 && Math.abs(wp.z - p.z) < 0.75)) && q.root.visible) { q.root.visible = false; EYE.hid.push(q.root); } });   // pen mates touching the camera would fill the view
   controls.autoRotate = false; controls.enableZoom = false; controls.enablePan = false; controls.minDistance = 0.005; controls.maxDistance = 0.05; controls.rotateSpeed = -0.35;
   controls.target.copy(p).addScaledVector(d, 0.02); camera.position.copy(p);
+  EYE.fov = camera.fov; camera.fov = 75; camera.updateProjectionMatrix();   // pigs see a very wide field, so the view is wider than normal
   $('bEye').classList.add('on'); eyeLabel();
   toast('Pig’s-eye view · drag to look around', '', 4000);
+  clearTimeout(EYE.tt); EYE.tt = setTimeout(eyeTaste, 1400);
+}
+/* in the Welfare tab the pig reacts to the feed and water in front of it */
+function eyeTaste() {
+  if (!EYE.on || sc !== 'welfare') return;
+  const S = WEL, r = S.picked.ration ? S.ration : null, w = S.picked.water ? S.water : null; let snd = 'pig_happy', msg;
+  if (w === 'none') { snd = 'pig_no'; msg = '<b>No water!</b> The pig is thirsty and keeps nosing the empty drinker.'; }
+  else if (r === 'mouldy') { snd = 'pig_no'; msg = '<b>Mouldy grain:</b> it smells wrong. The pig turns away, and mould toxins can make it ill.'; }
+  else if (r === 'scraps') { snd = 'pig_no'; msg = '<b>Kitchen scraps:</b> the pig eats them, but leftovers can carry disease such as African swine fever.'; }
+  else if (w === 'dirty') { snd = 'pig_no'; msg = '<b>Dirty water:</b> the pig drinks less of it, and germs spread through the shared trough.'; }
+  else if (r === 'maize') { snd = 'pig_crunch'; msg = '<b>Maize only:</b> the pig eats it happily, but it is missing protein, minerals and fibre.'; }
+  else if (r && w) msg = '<b>' + (r === 'complete' ? 'Complete pellets' : 'Home mix') + ' and clean water:</b> the pig eats and drinks well.';
+  else { snd = null; msg = 'The pig looks at its empty feeder and drinker. Choose its <b>feed</b> and <b>water</b> below.'; }
+  wgSound(snd); welToast(msg);
 }
 function eyeOff() {
-  if (!EYE.on) return; EYE.on = false; model.visible = true; (EYE.hid || []).forEach((r) => { r.visible = true; });
+  if (!EYE.on) return; EYE.on = false; model.visible = true; if (EYE.fov) { camera.fov = EYE.fov; camera.updateProjectionMatrix(); } (EYE.hid || []).forEach((r) => { r.visible = true; });
   const s = EYE.save; controls.minDistance = s.min; controls.maxDistance = s.max; controls.enableZoom = s.zoom; controls.enablePan = s.pan; controls.autoRotate = s.rot; controls.rotateSpeed = 1;
   camera.position.copy(s.pos); controls.target.copy(s.tgt); home();
   $('bEye').classList.remove('on'); eyeLabel();
@@ -2824,7 +2848,8 @@ $('bEye').addEventListener('click', () => {
   if (EYE.on) eyeOff(); else eyeOn();
 });
 if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { EYE.vr = ok; eyeLabel(); }).catch(() => {});
-function eyeLabel() { $('bEye').innerHTML = '<span class="lg">' + (EYE.on ? 'Exit pig’s eye' : EYE.vr ? 'Pig’s eye · VR' : 'Pig’s eye') + '</span><span class="sm">' + (EYE.on ? '✕' : '👁') + '</span>'; }
+const EYE_SVG = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function eyeLabel() { const b = $('bEye'); b.innerHTML = (EYE.on ? X_SVG : EYE_SVG) + (EYE.vr && !EYE.on ? '<i>VR</i>' : ''); b.title = EYE.on ? 'Exit the pig’s-eye view' : EYE.vr ? 'Pig’s-eye view in VR' : 'Pig’s-eye view: see the farm from the height of a pig’s eyes'; b.setAttribute('aria-label', b.title); }
 eyeLabel();
 $('bSrc').addEventListener('click', showSources);
 function topGap() {                                                      // panels start just under the tabs, even when the tab bar wraps
@@ -2870,7 +2895,7 @@ function iconTex(key, label) {                                        // a round
 }
 
 /* ---------- sound: everything is synthesized, so there are no audio files ---------- */
-let actx = null, bus = null, musBus = null, sndOn = true, musOn = true, musTimer = 0, musStep = 0, musNext = 0;
+let actx = null, bus = null, musBus = null, sndOn = true, musOn = false, musTimer = 0, musStep = 0, musNext = 0;
 function audio() {
   try { if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); bus = actx.createGain(); bus.gain.value = 0.9; bus.connect(actx.destination); musBus = actx.createGain(); musBus.gain.value = 0.55; musBus.connect(actx.destination); }
     if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; }
@@ -3413,7 +3438,7 @@ function herdSpawn() {
   herdClear(); const P = PLAY, n = HERD.rules.pigs;
   for (let i = 0; i < n; i++) {
     const k = HERD_MIX[i % HERD_MIX.length], pr = PERS[k], w = Math.max(6, P.weight * pr.w * (0.96 + 0.08 * Math.random())), S = Math.cbrt(w / 100), c = cloneSkin(S), cols = [];
-    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.name === 'Material_0' && m.map) paintSkin(m, HERD_COLS[i % HERD_COLS.length]); if (m.color) cols.push([m, m.color.clone()]); }); } });
+    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (SKIN_MAT.test(m.name) && m.map) paintSkin(m, HERD_COLS[i % HERD_COLS.length]); if (m.color) cols.push([m, m.color.clone()]); }); } });
     playRoot.add(c.root);
     const badge = hSprite(badgeTex('num', String(i + 1)), 0.3), mark = hSprite(badgeTex('ill', '+'), 0.34); mark.visible = false; playRoot.add(badge); playRoot.add(mark);
     const ox = k === 'bully' ? 1.5 + Math.random() * 2 : k === 'piglet' ? -2.2 + Math.random() * 2 : k === 'shy' ? -0.5 + Math.random() * 3 : 1 + Math.random() * 5;
@@ -3629,6 +3654,7 @@ function applyPath() {
 }
 
 function home() {
+  if (EYE.on) return;
   if (sc === 'pen' || sc === 'welfare' || (sc === 'life' && LIFE[si].pen)) { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === (sc === 'life' ? LIFE[si].pen : WEL.house))).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.4 * (np - 1)) * (sc === 'welfare' && camera.aspect > 2 ? 0.88 : 1), dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
