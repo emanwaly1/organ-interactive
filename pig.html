@@ -311,7 +311,7 @@ body.wgon:not(.gameon) #ptoast[style*="block"]{display:block!important;top:auto;
 #wgame button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 .wgi{width:40px;height:40px;flex:none;user-select:none;-webkit-user-drag:none}
 .wg-b{position:absolute;top:-8px;right:-8px;width:24px;height:24px}
-.wg-top{position:absolute;top:64px;left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.12)}
+.wg-top{position:absolute;top:var(--wgtop,64px);left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.12)}
 .wg-chip{display:flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 6px;border-radius:16px;background:#eef4f1;font-weight:700;white-space:nowrap}
 .wg-chip .big{font-size:1.35rem}
 .wg-mis{min-width:250px;text-align:left}.wg-mis span{display:flex;flex-direction:column}.wg-mis b{font-size:1.15rem}.wg-mis small{font-weight:500;color:#5f727b;font-size:.72rem}
@@ -388,11 +388,11 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
 .wg-tip b{display:block;font-size:1rem;margin-bottom:3px}.wg-tip small{color:#cfe0e6;font-size:.82rem;line-height:1.35}
 .wg-ghost{position:fixed;display:none;z-index:40;width:90px;height:90px;margin:-45px 0 0 -45px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));transition:transform .1s}
 .wg-ghost.hit{transform:scale(1.25)}
-.wg-back{position:absolute;top:64px;right:12px;flex:none!important;width:auto}.wg-back .wgi{width:24px;height:24px}
+.wg-back{position:absolute;top:var(--wgtop,64px);right:12px;flex:none!important;width:auto}.wg-back .wgi{width:24px;height:24px}
 @media (max-width:1100px){.wg-mis{min-width:0}.wg-mgrid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:820px){
   #wgame{font-size:13px}
-  .wg-top{top:58px;left:8px;right:8px;padding:6px;gap:6px;border-radius:16px}
+  .wg-top{top:var(--wgtop,58px);left:8px;right:8px;padding:6px;gap:6px;border-radius:16px}
   .wg-chip{height:42px;padding:0 8px 0 4px;border-radius:12px}.wg-chip .wgi{width:32px;height:32px}.wg-chip .big{font-size:1.05rem}
   .wg-mis small{display:none}.wg-mis b{font-size:.95rem}.wg-hz span{width:38px;height:38px}.wg-hz .wgi{width:28px;height:28px}.wg-hz small{display:none}
   .wg-sp{display:none}.wg-coins .wgi{width:20px;height:20px}.wg-sq{width:42px}
@@ -2419,6 +2419,7 @@ function wgRender() {
   el.style.display = on ? 'block' : 'none';
   if (!on) return;
   WG.k = innerWidth <= 820 ? Math.min(1, innerHeight / 760) : Math.max(0.55, Math.min(1, innerHeight / 920, innerWidth / 1500)); el.style.zoom = WG.k;
+  const tb = $('top').getBoundingClientRect(), vb = el.getBoundingClientRect(); el.style.setProperty('--wgtop', Math.max(52, tb.bottom - vb.top / 1 + 8) / WG.k + 'px');
   wgTips.length = 0;
   let h = '';
   if (WG.detail) h += '<button class="wg-back wg-btn b" data-g="detail">' + wgI('close') + ' Back to the game view</button>';
@@ -3339,7 +3340,7 @@ function applyPath() {
 }
 
 function home() {
-  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.8 * (np - 1)), dir: c.dir }; return; }
+  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.4 * (np - 1)) * (sc === 'welfare' && camera.aspect > 2 ? 0.88 : 1), dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
