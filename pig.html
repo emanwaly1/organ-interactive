@@ -302,6 +302,115 @@ html,body{overscroll-behavior:none}
   #tabs button{font-size:0;gap:0;padding:8px 10px}
   #tabs button.on{font-size:.82rem;gap:6px;padding:8px 13px}
 }
+/* ============ WELFARE GAME SCREEN ============ */
+body.wgon #info,body.wgon #layers,body.wgon #welhud,body.wgon #bLay,body.wgon #legend,body.wgon #axis,body.wgon #pick{display:none!important}
+body.wgon:not(.gameon) #ptoast[style*="block"]{display:block!important;top:auto;bottom:262px;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:min(420px,calc(100% - 24px));text-align:center;z-index:9;background:#1d2d34;color:#fff;border-radius:14px}
+#wgame{display:none;position:absolute;inset:0;z-index:4;pointer-events:none;font-size:14px;color:#23343c}
+#wgame>*{pointer-events:auto}
+#wgame>.wg-tip,#wgame>.wg-ghost,#wgame>.wg-coach{pointer-events:none}
+#wgame button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.wgi{width:40px;height:40px;flex:none;user-select:none;-webkit-user-drag:none}
+.wg-b{position:absolute;top:-8px;right:-8px;width:24px;height:24px}
+.wg-top{position:absolute;top:64px;left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.12)}
+.wg-chip{display:flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 6px;border-radius:16px;background:#eef4f1;font-weight:700;white-space:nowrap}
+.wg-chip .big{font-size:1.35rem}
+.wg-mis{min-width:250px;text-align:left}.wg-mis span{display:flex;flex-direction:column}.wg-mis b{font-size:1.15rem}.wg-mis small{font-weight:500;color:#5f727b;font-size:.72rem}
+button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chip:active{transform:translateY(3px);box-shadow:0 1px 0 #c7d3ce}
+.wg-hz{display:flex;align-items:center;gap:6px}.wg-hz small{color:#e2463b;font-weight:800;font-size:.7rem;letter-spacing:.04em}
+.wg-hz span{display:flex;width:46px;height:46px;align-items:center;justify-content:center;border-radius:14px;background:rgba(226,70,59,.14)}.wg-hz .wgi{width:36px;height:36px}
+.wg-sp{flex:1}
+.wg-coins{flex-direction:column;align-items:flex-start;gap:0;padding:4px 10px;justify-content:center}.wg-coins small{font-size:.62rem;color:#5f727b;font-weight:800;letter-spacing:.05em}.wg-coins .wgi{width:26px;height:26px;margin-right:2px}
+.wg-res{color:#fff!important;box-shadow:0 4px 0 rgba(0,0,0,.25)!important;padding:0 12px}.wg-res b{font-size:1.2rem}.wg-res .wgi{width:18px;height:18px}
+.wg-sq{width:50px;justify-content:center;padding:0}.wg-sq .wgi{width:32px;height:32px}
+.wg-coach{position:absolute;left:50%;bottom:232px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:7px 18px 7px 8px;border-radius:16px;background:#1d2d34;color:#fff;font-weight:700;font-size:1rem;box-shadow:0 5px 0 rgba(0,0,0,.18);pointer-events:none}
+.wg-coach .wgi{width:32px;height:32px}
+.wg-dock{position:absolute;left:12px;right:12px;bottom:12px;height:206px;display:flex;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.14)}
+.wg-modes{display:flex;flex-direction:column;gap:10px;width:86px;flex:none}
+.wg-mode{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;background:#eef4f1!important;box-shadow:0 4px 0 #c7d3ce;font-weight:800}
+.wg-mode .wgi{width:44px;height:44px}.wg-mode.on{background:#3cb371!important;color:#fff!important;box-shadow:0 4px 0 #2a8753}.wg-mode.vet.on{background:#e2463b!important;box-shadow:0 4px 0 #a8302a}
+.wg-mode.off{opacity:.65}.wg-mode em{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;border-radius:13px;background:#e2463b;color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
+.wg-area{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.wg-cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:6px}
+.wg-cat{position:relative;flex:1 0 auto;max-width:180px;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px 0 6px;border-radius:14px;background:#eef4f1!important;box-shadow:0 4px 0 #c7d3ce;font-weight:800;font-size:.95rem}
+.wg-cat .wgi:not(.wg-b){width:34px;height:34px}.wg-cat.on{background:#3cb371!important;color:#fff!important;box-shadow:0 4px 0 #2a8753}
+.wg-cat em{position:absolute;top:-8px;right:-8px;width:28px;height:22px;border-radius:11px;background:#ffc83a;font-style:normal;font-size:.75rem;display:flex;align-items:center;justify-content:center}
+.wg-tiles{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:8px 4px 6px;scrollbar-width:thin}
+.wg-tile{position:relative;flex:1 0 118px;max-width:200px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:6px 6px 8px;border-radius:16px;background:#fff!important;box-shadow:0 4px 0 #d3dfda,0 0 0 1.5px #e2ebe7 inset;text-align:center;transition:transform .1s}
+.wg-tile:hover{transform:translateY(-2px)}.wg-tile:active{transform:translateY(2px)}
+.wg-tile .wg-ti{width:62px;height:62px;margin-bottom:auto}.wg-tile b{font-size:.84rem;line-height:1.1}.wg-tile small{font-size:.68rem;color:#5f727b;line-height:1.1}
+.wg-tile.on{background:#dff5e8!important;box-shadow:0 4px 0 #2a8753,0 0 0 3px #3cb371 inset}.wg-tile.dim .wg-ti{opacity:.35}.wg-tile.dim b{color:#5f727b}
+.wg-tile .wg-b{top:6px;right:6px}
+.wg-tiles.tools .wg-tile{cursor:grab;touch-action:none;user-select:none}.wg-tile.kit{background:#fff4d6!important}.wg-tile.kit small{color:#e2463b;font-weight:700}
+.wg-vethead{font-weight:700;font-size:1rem;padding:10px 6px 0}
+.wg-check{width:176px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:18px;background:#3cb371!important;color:#fff!important;box-shadow:0 5px 0 #2a8753;transition:transform .1s}
+.wg-check .wgi{width:76px;height:76px}.wg-check b{font-size:1.5rem;letter-spacing:.03em}.wg-check small{font-size:.72rem;opacity:.9}
+.wg-check.off{background:#b9c4ca!important;box-shadow:0 5px 0 #8f9ba1}.wg-check:active{transform:translateY(4px);box-shadow:0 1px 0 #2a8753}
+.pulse{animation:wgpulse 1.1s ease-in-out infinite}
+@keyframes wgpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.wg-dim{position:absolute;inset:0;background:rgba(10,20,26,.55);z-index:20}
+.wg-modal{position:absolute;left:50%;top:calc(50% + 28px);transform:translate(-50%,-50%);z-index:21;width:min(1060px,calc(100% - 24px));max-height:calc(100% - 96px);display:flex;flex-direction:column;padding:16px 20px 18px;border-radius:24px;background:#fbfdfc;box-shadow:0 6px 0 rgba(0,0,0,.12),0 20px 60px rgba(0,0,0,.3)}
+.wg-mh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}.wg-mh h2{margin:0;font-size:1.7rem}
+.wg-x{width:46px;height:46px;border-radius:14px;background:#eef4f1!important;display:flex;align-items:center;justify-content:center}.wg-x .wgi{width:28px;height:28px}
+.wg-mgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;overflow:auto;padding:10px 4px 6px}
+.wg-mcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:18px;background:#fff!important;box-shadow:0 4px 0 #d3dfda,0 0 0 1.5px #e2ebe7 inset}
+.wg-mcard.on{background:#dff5e8!important;box-shadow:0 4px 0 #2a8753,0 0 0 3px #3cb371 inset}.wg-mcard .wg-mi{width:70px;height:70px}.wg-mcard b{font-size:1rem}.wg-mcard small{color:#5f727b;font-size:.72rem}
+.wg-mhz .wgi{width:22px;height:22px}.wg-ms .wgi{width:18px;height:18px}.wg-mhz{min-height:22px}
+.wg-own{overflow:auto;padding:4px 2px;min-height:0;flex:1}.wg-mgrid{min-height:0;flex:1}.wg-page{min-height:0!important}.wg-orow{margin:8px 0}.wg-orow small{display:block;font-weight:800;color:#5f727b;font-size:.7rem;letter-spacing:.05em;margin-bottom:6px}
+.wg-orow>div{display:flex;flex-wrap:wrap;gap:10px}
+.wg-ob{flex:1 1 120px;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:14px;background:#eef4f1!important;box-shadow:0 4px 0 #c7d3ce;font-weight:800}
+.wg-ob .wgi{width:32px;height:32px}.wg-ob.on{background:#3cb371!important;color:#fff!important;box-shadow:0 4px 0 #2a8753}.wg-ob.hz.on{background:#e2463b!important;box-shadow:0 4px 0 #a8302a}
+.wg-foot{display:flex;gap:10px;padding-top:12px;flex-wrap:wrap}.wg-modal.own .wg-foot{justify-content:flex-end}
+.wg-btn{flex:1 1 160px;height:50px;padding:0 16px;border-radius:14px;color:#fff!important;font-weight:800!important;font-size:1rem!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.wg-btn.g{background:#3cb371!important;box-shadow:0 4px 0 #2a8753}.wg-btn.r{background:#e2463b!important;box-shadow:0 4px 0 #a8302a}.wg-btn.b{background:#3aa0e8!important;box-shadow:0 4px 0 #2a75ad}
+.wg-modal.own .wg-btn{flex:0 0 240px}
+.wg-hero{display:flex;align-items:center;gap:18px;margin-top:-46px}.wg-face{width:110px;height:110px}.wg-hero h2{margin:0;font-size:2.1rem}
+.wg-stars{display:flex;align-items:center;gap:4px}.wg-stars .wgi{width:46px;height:46px}.wg-stars em{font-style:normal;font-size:2rem;font-weight:800;margin-left:12px}
+.wg-stars.wgpop .wgi{animation:wgstar .45s cubic-bezier(.3,1.6,.5,1) backwards}
+.wg-stars.wgpop .wgi:nth-child(1){animation-delay:.2s}.wg-stars.wgpop .wgi:nth-child(2){animation-delay:.42s}.wg-stars.wgpop .wgi:nth-child(3){animation-delay:.64s}.wg-stars.wgpop .wgi:nth-child(4){animation-delay:.86s}.wg-stars.wgpop .wgi:nth-child(5){animation-delay:1.08s}
+@keyframes wgstar{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:scale(1);opacity:1}}
+.wg-quote{margin:10px 0;padding:10px 16px;border-radius:14px;background:#eef4f1;font-style:italic;font-weight:600;font-size:1.02rem}
+.wg-tabs{display:flex;gap:8px;flex-wrap:wrap}.wg-tabs button{flex:1 1 100px;height:44px;border-radius:14px;background:#eef4f1!important;box-shadow:0 4px 0 #c7d3ce;font-weight:800}
+.wg-tabs button.on{background:#3cb371!important;color:#fff!important;box-shadow:0 4px 0 #2a8753}
+.wg-page{overflow:auto;min-height:120px;padding:12px 4px 4px;flex:1}
+.wg-bar{display:grid;grid-template-columns:auto 220px 1fr 48px;align-items:center;gap:10px;padding:6px 4px}.wg-bar>.wgi{width:36px;height:36px}
+.wg-bar:not(:has(>.wgi)){grid-template-columns:220px 1fr 48px}
+.wg-bar b{font-size:1rem}.wg-bar em{font-style:normal;font-weight:800;font-size:1.05rem;text-align:right}.wg-bar small{grid-column:1/-1;color:#5f727b;margin-top:-4px}
+.wg-track{height:20px;border-radius:10px;background:#e3e9ec;overflow:hidden}.wg-track i{display:block;height:100%;border-radius:10px;min-width:20px}
+.wg-note{color:#5f727b;margin:8px 4px}.wg-best{color:#2a8753;margin:8px 4px}.wg-qh{margin:4px 4px 10px}
+.wg-sense{display:grid;grid-template-columns:44px 130px 1fr;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#e9f6ee}.wg-sense.bad{background:#fdeceb}
+.wg-quiz{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.wg-quiz>div{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:#e9f6ee}.wg-quiz>div.no{background:#fdeceb}
+.wg-quiz .wgi{width:32px;height:32px}.wg-quiz b{font-size:1.05rem}.wg-quiz small{color:#5f727b;flex:1}.wg-quiz .wg-btn{flex:none;height:40px;font-size:.9rem!important}
+.wg-fix{display:flex;align-items:center;gap:14px;padding:12px 14px;margin-bottom:10px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #d3dfda,0 0 0 1.5px #e2ebe7 inset}
+.wg-fix em{font-style:normal;font-weight:800;font-size:1.8rem;color:#3cb371;width:90px}.wg-fix .wgi{width:56px;height:56px}.wg-fix>div{flex:1;display:flex;flex-direction:column;gap:3px}.wg-fix b{font-size:1.05rem}.wg-fix small{color:#5f727b}
+.wg-fix .wg-btn{flex:0 0 120px}
+.wg-tip{position:fixed;display:none;z-index:30;max-width:320px;padding:10px 14px;border-radius:14px;background:#1d2d34;color:#fff;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.wg-tip b{display:block;font-size:1rem;margin-bottom:3px}.wg-tip small{color:#cfe0e6;font-size:.82rem;line-height:1.35}
+.wg-ghost{position:fixed;display:none;z-index:40;width:90px;height:90px;margin:-45px 0 0 -45px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));transition:transform .1s}
+.wg-ghost.hit{transform:scale(1.25)}
+.wg-back{position:absolute;top:64px;right:12px;flex:none!important;width:auto}.wg-back .wgi{width:24px;height:24px}
+@media (max-width:1100px){.wg-mis{min-width:0}.wg-mgrid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:820px){
+  #wgame{font-size:13px}
+  .wg-top{top:58px;left:8px;right:8px;padding:6px;gap:6px;border-radius:16px}
+  .wg-chip{height:42px;padding:0 8px 0 4px;border-radius:12px}.wg-chip .wgi{width:32px;height:32px}.wg-chip .big{font-size:1.05rem}
+  .wg-mis small{display:none}.wg-mis b{font-size:.95rem}.wg-hz span{width:38px;height:38px}.wg-hz .wgi{width:28px;height:28px}.wg-hz small{display:none}
+  .wg-sp{display:none}.wg-coins .wgi{width:20px;height:20px}.wg-sq{width:42px}
+  .wg-dock{left:0;right:0;bottom:0;height:auto;flex-wrap:wrap;border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .wg-modes{order:2;flex-direction:row;width:auto}.wg-mode{flex:none;width:86px;height:50px;flex-direction:row;gap:6px}.wg-mode .wgi{width:32px;height:32px}
+  .wg-area{order:1;flex:1 0 100%}.wg-tile{flex:0 0 108px}.wg-tile .wg-ti{width:52px;height:52px}.wg-tiles{min-height:128px}
+  .wg-check{order:3;flex:1;width:auto;height:50px;flex-direction:row;gap:8px}.wg-check .wgi{width:36px;height:36px}.wg-check b{font-size:1.05rem}.wg-check small{display:none}
+  .wg-cat{flex:0 0 auto;padding:0 10px 0 4px;height:42px}.wg-cat b{font-size:.85rem}
+  .wg-coach{bottom:258px;font-size:.85rem}
+  body.wgon:not(.gameon) #ptoast[style*="block"]{bottom:300px}
+  .wg-modal{width:calc(100% - 12px);padding:12px;max-height:calc(100% - 76px);top:calc(50% + 30px)}
+  .wg-mgrid{grid-template-columns:repeat(2,1fr)}.wg-quiz{grid-template-columns:1fr 1fr}
+  .wg-hero{margin-top:0}.wg-face{width:70px;height:70px}.wg-hero h2{font-size:1.5rem}.wg-stars .wgi{width:30px;height:30px}.wg-stars em{font-size:1.4rem}
+  .wg-bar{grid-template-columns:auto 120px 1fr 40px}.wg-bar:not(:has(>.wgi)){grid-template-columns:120px 1fr 40px}
+  .wg-sense{grid-template-columns:36px 1fr}.wg-sense span{grid-column:1/-1}
+  .wg-fix{flex-wrap:wrap}.wg-fix em{width:auto;font-size:1.4rem}.wg-fix .wg-btn{flex:1 0 100%}
+  .wg-modal.own .wg-btn{flex:1}
+}
 </style>
 </head>
 <body>
@@ -319,6 +428,7 @@ html,body{overscroll-behavior:none}
 <div id="pad"><div class="g"><button data-k="left" aria-label="Lane left">◀</button><button data-k="right" aria-label="Lane right">▶</button></div><div class="g"><button data-k="jump" aria-label="Jump">⤒</button></div></div>
 <div id="airhud" class="card"><span>🌡️ <b id="ahT">20 °C</b></span><span>NH₃ <b id="ahN">5 ppm</b></span><span>🫁 <b id="ahR">28/min</b></span><canvas id="airTrace" width="150" height="30"></canvas></div>
 <div id="welhud" class="card"></div>
+<div id="wgame"></div>
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -1844,6 +1954,7 @@ function welApply() {
   if ($('welState')) $('welState').innerHTML = welState();
   if ($('welRes')) $('welRes').innerHTML = welResult();
   welPal();
+  wgRender();
 }
 function welClick(a, v) {
   const S = WEL;
@@ -1877,7 +1988,503 @@ function welPick(c, v) {                                    // a tap on the buil
 }
 function welLeave() {
   WEL.on = false; welDull = 0; welFlush = 0; playFlush = 0; WEL.curClip = null; $('welhud').style.display = 'none'; $('ptoast').style.display = 'none';
+  wgRender();
 }
+
+/* ============ WELFARE GAME SCREEN: icons painted in code (same set as the Unity version) ============ */
+const WICO = (() => {
+  const cache = {};
+  class P {
+    constructor() { this.c = document.createElement('canvas'); this.c.width = this.c.height = 128; this.g = this.c.getContext('2d'); this.g.setTransform(128, 0, 0, -128, 0, 128); }
+    f(c) { this.g.fillStyle = c; this.g.fill(); }
+    Circle(x, y, r, c) { const g = this.g; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); this.f(c); }
+    Ring(x, y, r, w, c) { const g = this.g; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+    Arc(x, y, r, w, c) { const g = this.g; g.beginPath(); g.arc(x, y, r, -1.2, 1.2); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); }
+    Ellipse(x, y, rx, ry, c) { const g = this.g; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); this.f(c); }
+    Box(x0, y0, x1, y1, c, r = 0) {
+      const g = this.g; r = Math.min(r, (x1 - x0) / 2, (y1 - y0) / 2); g.beginPath();
+      g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath(); this.f(c);
+    }
+    Line(ax, ay, bx, by, w, c) { const g = this.g; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); }
+    Tri(ax, ay, bx, by, cx, cy, c) { const g = this.g; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.closePath(); this.f(c); }
+    Poly(pts, c) { const g = this.g; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); this.f(c); }
+    Star(cx, cy, r, c) { const pts = []; for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; pts.push(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } this.Poly(pts, c); }
+  }
+const Grass = '#6cbf4a', GrassDark = '#3f8f35', WoodC = '#b5793f', WoodDark = '#7a4c26', Barn = '#d2503c', BarnDark = '#9c3527',
+            StrawC = '#f0cf5a', Slate = '#8e9aa3', SlateDark = '#56636b', Sky = '#55b6ec', Water = '#3aa0e8', WaterDark = '#1f6fb5', Mud = '#7a5634',
+            Sun = '#ffc433', SunHot = '#ff7a2f', Cloud = '#e9f0f4', CloudDark = '#9fb0bb', Pink = '#f4a3a8', PinkDark = '#d06c76', Red = '#e2463b',
+            Green = '#3cb371', Gold = '#ffc83a', GoldDark = '#d18e12', White = '#ffffff', Ink = '#23343c', Grey = '#c3ccd1', Purple = '#8e5bd6', Leaf = '#4caf50';
+        function PigFace(p, cx, cy, r)
+        {
+            p.Tri(cx - r * 0.9, cy + r * 0.4, cx - r * 0.35, cy + r * 0.85, cx - r * 0.95, cy + r * 1.05, PinkDark);
+            p.Tri(cx + r * 0.9, cy + r * 0.4, cx + r * 0.95, cy + r * 1.05, cx + r * 0.35, cy + r * 0.85, PinkDark);
+            p.Circle(cx, cy, r, Pink);
+            p.Ellipse(cx, cy - r * 0.2, r * 0.45, r * 0.32, PinkDark);
+            p.Ellipse(cx - r * 0.16, cy - r * 0.2, r * 0.07, r * 0.12, Ink); p.Ellipse(cx + r * 0.16, cy - r * 0.2, r * 0.07, r * 0.12, Ink);
+            p.Circle(cx - r * 0.4, cy + r * 0.3, r * 0.09, Ink); p.Circle(cx + r * 0.4, cy + r * 0.3, r * 0.09, Ink);
+        }
+        function Bowl(p, food, food2)
+        {
+            p.Circle(0.35, 0.52, 0.09, food); p.Circle(0.5, 0.56, 0.1, food2); p.Circle(0.65, 0.52, 0.09, food);
+            p.Box(0.14, 0.38, 0.86, 0.5, '#5a7f99', 0.03);
+            p.Ellipse(0.5, 0.38, 0.33, 0.18, '#4a6b82');
+            p.Box(0.22, 0.18, 0.78, 0.24, '#3a556a', 0.03);
+        }
+        function Drop(p, c, shine)
+        {
+            p.Tri(0.5, 0.9, 0.27, 0.45, 0.73, 0.45, c);
+            p.Circle(0.5, 0.38, 0.25, c);
+            p.Ellipse(0.42, 0.38, 0.06, 0.1, shine);
+        }
+        function CloudShape(p, cx, cy, s, c)
+        {
+            p.Circle(cx - 0.17 * s, cy, 0.14 * s, c); p.Circle(cx + 0.02 * s, cy + 0.08 * s, 0.19 * s, c); p.Circle(cx + 0.2 * s, cy - 0.01 * s, 0.13 * s, c);
+            p.Box(cx - 0.3 * s, cy - 0.13 * s, cx + 0.33 * s, cy + 0.02 * s, c, 0.06 * s);
+        }
+        function SunShape(p, cx, cy, r, c)
+        {
+            for (let k = 0; k < 8; k++) { let a = k * Math.PI / 4; p.Line(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r * 1.3, cx + Math.cos(a) * r * 1.75, cy + Math.sin(a) * r * 1.75, r * 0.28, c); }
+            p.Circle(cx, cy, r, c);
+        }
+        function BarnShape(p, wall, roof)
+        {
+            p.Box(0.18, 0.2, 0.82, 0.6, wall, 0.02);
+            p.Tri(0.1, 0.58, 0.9, 0.58, 0.5, 0.88, roof);
+            p.Box(0.4, 0.2, 0.6, 0.46, '#f4ead7', 0.02);
+            p.Line(0.4, 0.2, 0.6, 0.46, 0.025, roof); p.Line(0.6, 0.2, 0.4, 0.46, 0.025, roof);
+        }
+        function Fence(p, y0, y1, c)
+        {
+            for (let k = 0; k < 4; k++) { let x = 0.17 + k * 0.22; p.Box(x - 0.03, y0, x + 0.03, y1 + 0.04, c, 0.015); p.Tri(x - 0.03, y1 + 0.04, x + 0.03, y1 + 0.04, x, y1 + 0.09, c); }
+            p.Box(0.1, y0 + (y1 - y0) * 0.25, 0.9, y0 + (y1 - y0) * 0.25 + 0.05, c, 0.01);
+            p.Box(0.1, y0 + (y1 - y0) * 0.7, 0.9, y0 + (y1 - y0) * 0.7 + 0.05, c, 0.01);
+        }
+        function Slash(p) { p.Line(0.2, 0.2, 0.8, 0.8, 0.09, Red); }
+        function Speaker(p, c)
+        {
+            p.Box(0.18, 0.4, 0.34, 0.6, c, 0.02); p.Tri(0.3, 0.5, 0.55, 0.78, 0.55, 0.22, c);
+        }
+        function Person(p, shirt)
+        {
+            p.Circle(0.5, 0.72, 0.13, '#f2c6a0');
+            p.Box(0.3, 0.14, 0.7, 0.56, shirt, 0.1);
+        }
+
+        // ------------------------------------------------------------------ all icons
+        function Draw(p, key)
+        {
+            switch (key)
+            {
+                // homes
+                case "paddock": p.Circle(0.75, 0.78, 0.1, Sun); p.Box(0.04, 0.08, 0.96, 0.34, Grass, 0.06); Fence(p, 0.26, 0.58, WoodC); break;
+                case "straw": BarnShape(p, Barn, BarnDark); p.Box(0.08, 0.08, 0.92, 0.22, StrawC, 0.05); p.Line(0.2, 0.14, 0.35, 0.2, 0.02, GoldDark); p.Line(0.6, 0.12, 0.78, 0.18, 0.02, GoldDark); break;
+                case "slat": BarnShape(p, Slate, SlateDark); p.Box(0.08, 0.08, 0.92, 0.2, SlateDark, 0.03); for (let k = 0; k < 6; k++) p.Box(0.12 + k * 0.135, 0.1, 0.2 + k * 0.135, 0.18, Grey, 0.01); break;
+                // pens
+                case "pens1": case "pens2": case "pens3":
+                    {
+                        let n = +key[4]; let w = 0.84 / n;
+                        for (let k = 0; k < n; k++)
+                        {
+                            let x0 = 0.08 + k * w + 0.02, x1 = 0.08 + (k + 1) * w - 0.02;
+                            p.Box(x0, 0.22, x1, 0.78, WoodC, 0.05); p.Box(x0 + 0.04, 0.26, x1 - 0.04, 0.74, '#e9dcc0', 0.03);
+                            p.Circle((x0 + x1) / 2, 0.5, Math.min(0.1, w * 0.25), Pink);
+                        }
+                        break;
+                    }
+                // feed
+                case "complete": Bowl(p, '#8a5a2b', '#a0703a'); break;
+                case "mix": Bowl(p, '#e8c062', '#c9a66b'); break;
+                case "maize":
+                    p.Ellipse(0.5, 0.52, 0.17, 0.34, Gold);
+                    for (let k = 0; k < 5; k++) p.Line(0.36, 0.3 + k * 0.1, 0.64, 0.3 + k * 0.1, 0.015, GoldDark);
+                    p.Tri(0.5, 0.12, 0.22, 0.62, 0.4, 0.2, Leaf); p.Tri(0.5, 0.12, 0.6, 0.2, 0.78, 0.62, Leaf); break;
+                case "scraps": Bowl(p, '#9a8f7d', '#d86a4a'); p.Ellipse(0.64, 0.66, 0.05, 0.08, '#f0e2b0'); break;
+                case "mouldy": Bowl(p, '#8b8f5a', '#6f7d3a'); p.Circle(0.4, 0.6, 0.04, '#4f9a3c'); p.Circle(0.58, 0.64, 0.05, '#4f9a3c'); p.Circle(0.78, 0.78, 0.13, Red); p.Line(0.72, 0.72, 0.84, 0.84, 0.04, White); p.Line(0.84, 0.72, 0.72, 0.84, 0.04, White); break;
+                // water
+                case "wclean": Drop(p, Water, '#bfe6ff'); break;
+                case "wdirty": Drop(p, '#8a6c3e', '#c9ab7a'); p.Circle(0.58, 0.3, 0.04, '#5a4425'); break;
+                case "wnone": p.Ring(0.5, 0.5, 0.36, 0.07, Red); Drop(p, '#bfd4e0', White); Slash(p); break;
+                // upgrades
+                case "shade": SunShape(p, 0.72, 0.78, 0.1, Sun); p.Line(0.2, 0.15, 0.2, 0.6, 0.04, WoodDark); p.Line(0.8, 0.15, 0.8, 0.6, 0.04, WoodDark); p.Box(0.12, 0.56, 0.88, 0.66, GrassDark, 0.03); p.Box(0.08, 0.08, 0.92, 0.18, '#2f5f30', 0.04); break;
+                case "fan": p.Circle(0.5, 0.5, 0.38, Grey); for (let k = 0; k < 3; k++) { let a = k * 2 * Math.PI / 3; p.Ellipse(0.5 + Math.cos(a) * 0.17, 0.5 + Math.sin(a) * 0.17, 0.14, 0.14, Sky); } p.Circle(0.5, 0.5, 0.07, SlateDark); break;
+                case "spray": p.Box(0.42, 0.74, 0.58, 0.9, Slate, 0.03); p.Box(0.3, 0.66, 0.7, 0.76, SlateDark, 0.04); for (let k = 0; k < 5; k++) { let x = 0.22 + k * 0.14; p.Ellipse(x, 0.45 - (k % 2) * 0.1, 0.04, 0.07, Water); p.Ellipse(x + 0.04, 0.22 + (k % 2) * 0.06, 0.035, 0.06, Water); } break;
+                case "lamp": p.Line(0.5, 0.95, 0.5, 0.72, 0.03, SlateDark); p.Circle(0.5, 0.55, 0.2, SunHot); p.Circle(0.5, 0.55, 0.12, Sun); for (let k = 0; k < 5; k++) { let a = -Math.PI * 0.15 - k * Math.PI * 0.175; p.Line(0.5 + Math.cos(a) * 0.28, 0.55 + Math.sin(a) * 0.28, 0.5 + Math.cos(a) * 0.4, 0.55 + Math.sin(a) * 0.4, 0.04, SunHot); } break;
+                case "shelter": p.Box(0.04, 0.08, 0.96, 0.2, Grass, 0.04); p.Line(0.22, 0.18, 0.22, 0.58, 0.05, WoodDark); p.Line(0.78, 0.18, 0.78, 0.58, 0.05, WoodDark); p.Tri(0.08, 0.55, 0.92, 0.55, 0.5, 0.8, WoodC); for (let k = 0; k < 4; k++) p.Line(0.1 + k * 0.25, 0.98, 0.06 + k * 0.25, 0.86, 0.025, Water); break;
+                case "vent": p.Box(0.18, 0.18, 0.82, 0.82, Slate, 0.06); for (let k = 0; k < 4; k++) p.Box(0.24, 0.26 + k * 0.13, 0.76, 0.32 + k * 0.13, '#e8eef1', 0.02); p.Line(0.04, 0.5, 0.16, 0.5, 0.04, Sky); p.Line(0.84, 0.62, 0.97, 0.62, 0.04, Sky); break;
+                case "clean": p.Line(0.68, 0.92, 0.45, 0.42, 0.06, WoodC); p.Tri(0.2, 0.12, 0.58, 0.12, 0.45, 0.45, StrawC); p.Tri(0.2, 0.12, 0.45, 0.45, 0.32, 0.44, StrawC); for (let k = 0; k < 3; k++) p.Circle(0.7 + k * 0.07, 0.16 + (k % 2) * 0.06, 0.035, Sky); break;
+                case "grip": p.Box(0.1, 0.1, 0.9, 0.9, '#3b4247', 0.08); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) p.Circle(0.22 + x * 0.19, 0.22 + y * 0.19, 0.04, '#75828a'); break;
+                case "enrich": p.Line(0.5, 0.95, 0.5, 0.5, 0.03, Slate); for (let k = 0; k < 3; k++) p.Ring(0.5, 0.82 - k * 0.13, 0.06, 0.025, SlateDark); p.Box(0.36, 0.18, 0.64, 0.42, WoodC, 0.04); p.Line(0.4, 0.3, 0.6, 0.3, 0.02, WoodDark); break;
+                case "wallow": p.Box(0.04, 0.1, 0.96, 0.3, Grass, 0.06); p.Ellipse(0.5, 0.3, 0.4, 0.17, Mud); p.Ellipse(0.44, 0.36, 0.12, 0.05, '#9a7550'); PigFace(p, 0.62, 0.52, 0.16); break;
+                case "light": p.Box(0.18, 0.18, 0.82, 0.82, WoodC, 0.04); p.Box(0.24, 0.24, 0.76, 0.76, '#bfe6ff', 0.02); SunShape(p, 0.62, 0.62, 0.08, Sun); p.Line(0.5, 0.24, 0.5, 0.76, 0.035, WoodC); p.Line(0.24, 0.5, 0.76, 0.5, 0.035, WoodC); break;
+                case "fibre": p.Box(0.16, 0.2, 0.84, 0.62, '#9cc45a', 0.08); for (let k = 0; k < 6; k++) p.Line(0.22 + k * 0.11, 0.24, 0.26 + k * 0.11, 0.58, 0.02, '#6e9a35'); p.Line(0.16, 0.4, 0.84, 0.4, 0.03, WoodDark); for (let k = 0; k < 3; k++) p.Ellipse(0.32 + k * 0.18, 0.72, 0.06, 0.11, Leaf); break;
+                case "feeder": p.Box(0.06, 0.3, 0.94, 0.52, Slate, 0.05); p.Box(0.1, 0.46, 0.9, 0.54, '#8a5a2b', 0.03); p.Line(0.12, 0.3, 0.12, 0.14, 0.04, SlateDark); p.Line(0.88, 0.3, 0.88, 0.14, 0.04, SlateDark); PigFace(p, 0.3, 0.72, 0.12); PigFace(p, 0.7, 0.72, 0.12); break;
+                case "calm": Person(p, Green); p.Circle(0.75, 0.78, 0.07, Red); p.Circle(0.85, 0.78, 0.07, Red); p.Tri(0.68, 0.76, 0.92, 0.76, 0.8, 0.6, Red); break;
+                case "quiet": Speaker(p, Slate); p.Arc(0.5, 0.5, 0.2, 0.05, Slate); p.Arc(0.5, 0.5, 0.33, 0.05, Slate); Slash(p); break;
+                case "group": p.Ring(0.5, 0.5, 0.4, 0.05, Green); PigFace(p, 0.36, 0.42, 0.13); PigFace(p, 0.64, 0.42, 0.13); PigFace(p, 0.5, 0.64, 0.13); break;
+                case "proof": p.Poly([ 0.16, 0.86, 0.84, 0.86, 0.84, 0.55, 0.5, 0.1, 0.16, 0.55 ], Slate); p.Ellipse(0.5, 0.58, 0.14, 0.08, Ink); p.Tri(0.36, 0.6, 0.5, 0.6, 0.28, 0.7, Ink); Slash(p); break;
+                case "double": Fence(p, 0.12, 0.4, WoodDark); Fence(p, 0.5, 0.78, WoodC); break;
+                // weather and climate
+                case "sun": SunShape(p, 0.5, 0.5, 0.2, Sun); break;
+                case "heat": SunShape(p, 0.5, 0.55, 0.2, SunHot); p.Box(0.22, 0.08, 0.78, 0.14, SunHot, 0.03); break;
+                case "cloud": CloudShape(p, 0.5, 0.48, 1.1, CloudDark); break;
+                case "rain": CloudShape(p, 0.5, 0.6, 1, CloudDark); for (let k = 0; k < 4; k++) p.Line(0.28 + k * 0.15, 0.38, 0.24 + k * 0.15, 0.22, 0.04, Water); break;
+                case "storm": CloudShape(p, 0.5, 0.62, 1, SlateDark); p.Tri(0.52, 0.5, 0.36, 0.3, 0.5, 0.3, Sun); p.Tri(0.46, 0.34, 0.6, 0.34, 0.42, 0.08, Sun); break;
+                case "fog": for (let k = 0; k < 4; k++) p.Box(0.12 + (k % 2) * 0.08, 0.24 + k * 0.15, 0.82 + (k % 2) * 0.06, 0.31 + k * 0.15, CloudDark, 0.035); break;
+                case "snow": for (let k = 0; k < 3; k++) { let a = k * Math.PI / 3; p.Line(0.5 + Math.cos(a) * 0.36, 0.5 + Math.sin(a) * 0.36, 0.5 - Math.cos(a) * 0.36, 0.5 - Math.sin(a) * 0.36, 0.06, Sky); } p.Circle(0.5, 0.5, 0.08, White); break;
+                // mission problems
+                case "hz_wet": p.Box(0.08, 0.12, 0.92, 0.3, Slate, 0.04); Drop(p, Water, '#bfe6ff'); break;
+                case "hz_rough": Person(p, Red); p.Line(0.72, 0.3, 0.92, 0.92, 0.05, WoodDark); break;
+                case "hz_wild": p.Ellipse(0.45, 0.45, 0.32, 0.2, '#4a3a2c'); p.Circle(0.75, 0.5, 0.15, '#4a3a2c'); p.Line(0.82, 0.42, 0.92, 0.56, 0.03, White); p.Line(0.3, 0.3, 0.3, 0.12, 0.06, '#4a3a2c'); p.Line(0.58, 0.3, 0.58, 0.12, 0.06, '#4a3a2c'); break;
+                case "hz_noise": Speaker(p, SlateDark); p.Arc(0.5, 0.5, 0.2, 0.05, SunHot); p.Arc(0.5, 0.5, 0.33, 0.05, SunHot); break;
+                case "hz_mix": PigFace(p, 0.3, 0.5, 0.16); PigFace(p, 0.7, 0.5, 0.16); p.Line(0.45, 0.82, 0.55, 0.7, 0.05, Red); p.Line(0.55, 0.82, 0.45, 0.7, 0.05, Red); break;
+                case "hz_dark": p.Circle(0.5, 0.5, 0.42, Ink); p.Circle(0.46, 0.48, 0.26, Gold); p.Circle(0.58, 0.58, 0.24, Ink); p.Circle(0.25, 0.82, 0.03, White); p.Circle(0.85, 0.2, 0.03, White); break;
+                case "hz_rain": Draw(p, "rain"); break;
+                // missions
+                case "m_sun": SunShape(p, 0.5, 0.5, 0.2, SunHot); break;
+                case "m_snow": Draw(p, "snow"); break;
+                case "m_market": p.Box(0.08, 0.3, 0.62, 0.7, Barn, 0.04); p.Box(0.62, 0.3, 0.9, 0.58, '#3d6f8', 0.04); p.Circle(0.25, 0.26, 0.08, Ink); p.Circle(0.75, 0.26, 0.08, Ink); PigFace(p, 0.35, 0.52, 0.11); break;
+                case "m_marsh": p.Ellipse(0.5, 0.24, 0.42, 0.13, Water); for (let k = 0; k < 5; k++) p.Line(0.2 + k * 0.15, 0.26, 0.18 + k * 0.15, 0.7 + (k % 2) * 0.12, 0.035, GrassDark); p.Ellipse(0.74, 0.82, 0.08, 0.04, Ink); break;
+                case "m_spring": for (let k = 0; k < 5; k++) { let a = k * 2 * Math.PI / 5; p.Circle(0.5 + Math.cos(a) * 0.17, 0.58 + Math.sin(a) * 0.17, 0.12, Pink); } p.Circle(0.5, 0.58, 0.09, Sun); p.Line(0.5, 0.38, 0.5, 0.06, 0.04, Leaf); p.Ellipse(0.62, 0.2, 0.1, 0.05, Leaf); break;
+                case "m_storm": Draw(p, "storm"); break;
+                case "m_mixup": Draw(p, "hz_mix"); break;
+                case "m_dark": Draw(p, "hz_dark"); break;
+                case "m_coldrain": CloudShape(p, 0.5, 0.6, 1, CloudDark); for (let k = 0; k < 3; k++) { p.Line(0.3 + k * 0.2, 0.36, 0.27 + k * 0.2, 0.22, 0.04, Water); p.Circle(0.38 + k * 0.2, 0.14, 0.035, White); } break;
+                case "m_pencil": p.Line(0.22, 0.22, 0.76, 0.76, 0.16, Gold); p.Line(0.7, 0.7, 0.8, 0.8, 0.16, PinkDark); p.Tri(0.12, 0.12, 0.27, 0.16, 0.16, 0.27, '#f2c6a0'); break;
+                // bars and buttons
+                case "coin": p.Circle(0.5, 0.5, 0.42, GoldDark); p.Circle(0.5, 0.5, 0.34, Gold); p.Box(0.44, 0.3, 0.56, 0.7, GoldDark, 0.03); break;
+                case "coin_off": p.Circle(0.5, 0.5, 0.42, '#9aa6ad'); p.Circle(0.5, 0.5, 0.34, '#d3dadd'); break;
+                case "star": p.Star(0.5, 0.52, 0.44, Gold); break;
+                case "star_off": p.Star(0.5, 0.52, 0.44, '#cfd6da'); break;
+                case "sound": Speaker(p, Ink); p.Arc(0.5, 0.5, 0.2, 0.06, Ink); p.Arc(0.5, 0.5, 0.34, 0.06, Ink); break;
+                case "mute": Speaker(p, Ink); p.Line(0.66, 0.38, 0.88, 0.62, 0.06, Red); p.Line(0.88, 0.38, 0.66, 0.62, 0.06, Red); break;
+                case "check": p.Line(0.2, 0.52, 0.42, 0.3, 0.12, White); p.Line(0.42, 0.3, 0.82, 0.74, 0.12, White); break;
+                case "tick": p.Circle(0.5, 0.5, 0.45, Green); p.Line(0.28, 0.52, 0.44, 0.36, 0.1, White); p.Line(0.44, 0.36, 0.74, 0.66, 0.1, White); break;
+                case "alert": p.Circle(0.5, 0.5, 0.45, Red); p.Box(0.44, 0.38, 0.56, 0.8, White, 0.05); p.Circle(0.5, 0.24, 0.07, White); break;
+                case "lock": p.Ring(0.5, 0.62, 0.16, 0.07, SlateDark); p.Box(0.26, 0.16, 0.74, 0.56, SlateDark, 0.06); p.Circle(0.5, 0.38, 0.06, Grey); break;
+                case "info": p.Circle(0.5, 0.5, 0.45, Sky); p.Box(0.44, 0.2, 0.56, 0.58, White, 0.05); p.Circle(0.5, 0.74, 0.07, White); break;
+                case "close": p.Line(0.25, 0.25, 0.75, 0.75, 0.12, Ink); p.Line(0.75, 0.25, 0.25, 0.75, 0.12, Ink); break;
+                case "pig": PigFace(p, 0.5, 0.45, 0.34); break;
+                // categories and modes
+                case "c_home": BarnShape(p, Barn, BarnDark); break;
+                case "c_pens": Draw(p, "pens2"); break;
+                case "c_feed": Draw(p, "complete"); break;
+                case "c_water": Draw(p, "wclean"); break;
+                case "c_upgrades": p.Star(0.5, 0.5, 0.42, Purple); p.Circle(0.5, 0.5, 0.12, White); break;
+                case "build": p.Line(0.25, 0.2, 0.62, 0.6, 0.09, WoodC); p.Box(0.5, 0.56, 0.88, 0.76, SlateDark, 0.04); p.Tri(0.5, 0.56, 0.5, 0.76, 0.38, 0.66, SlateDark); break;
+                case "vet": p.Circle(0.5, 0.5, 0.45, White); p.Box(0.39, 0.18, 0.61, 0.82, Red, 0.03); p.Box(0.18, 0.39, 0.82, 0.61, Red, 0.03); break;
+                // vet tools
+                case "t_kit": p.Box(0.14, 0.18, 0.86, 0.7, White, 0.08); p.Box(0.38, 0.7, 0.62, 0.82, SlateDark, 0.03); p.Box(0.44, 0.28, 0.56, 0.6, Red, 0.02); p.Box(0.34, 0.38, 0.66, 0.5, Red, 0.02); p.Box(0.14, 0.18, 0.86, 0.24, Grey, 0.03); break;
+                case "t_spray": p.Box(0.32, 0.12, 0.68, 0.64, Water, 0.06); p.Box(0.4, 0.64, 0.6, 0.76, SlateDark, 0.02); p.Box(0.46, 0.76, 0.72, 0.84, SlateDark, 0.02); for (let k = 0; k < 3; k++) p.Circle(0.8 + k * 0.04, 0.86 + (k - 1) * 0.06, 0.025, Sky); p.Box(0.36, 0.3, 0.64, 0.44, White, 0.02); break;
+                case "t_ointment": p.Box(0.16, 0.27, 0.71, 0.73, '#c9a76a', 0.1); p.Box(0.19, 0.3, 0.68, 0.7, '#faf0dc', 0.08); p.Box(0.68, 0.42, 0.84, 0.58, '#e07b2a', 0.03); p.Box(0.28, 0.42, 0.56, 0.58, '#e07b2a', 0.02); break;
+                case "t_hoof": p.Line(0.25, 0.2, 0.7, 0.8, 0.07, SlateDark); p.Line(0.75, 0.2, 0.3, 0.8, 0.07, SlateDark); p.Line(0.25, 0.2, 0.18, 0.1, 0.09, Red); p.Line(0.75, 0.2, 0.82, 0.1, 0.09, Red); p.Circle(0.5, 0.5, 0.06, Grey); break;
+                case "t_antibiotic": p.Line(0.2, 0.2, 0.62, 0.62, 0.16, '#dfeaf0'); p.Line(0.28, 0.28, 0.52, 0.52, 0.1, Red); p.Line(0.62, 0.62, 0.86, 0.86, 0.03, SlateDark); p.Line(0.1, 0.3, 0.3, 0.1, 0.05, SlateDark); break;
+                case "t_antacid": Bowl(p, White, '#d7f0ff'); break;
+                case "t_shower": p.Line(0.8, 0.92, 0.8, 0.7, 0.05, Slate); p.Line(0.8, 0.92, 0.5, 0.92, 0.05, Slate); p.Box(0.32, 0.72, 0.68, 0.84, Slate, 0.04); for (let k = 0; k < 4; k++) { p.Line(0.36 + k * 0.09, 0.66, 0.32 + k * 0.09, 0.4, 0.03, Water); p.Line(0.36 + k * 0.09, 0.32, 0.33 + k * 0.09, 0.16, 0.03, Water); } break;
+                case "t_disinfect": p.Box(0.3, 0.12, 0.7, 0.66, Purple, 0.08); p.Box(0.42, 0.66, 0.58, 0.8, SlateDark, 0.02); p.Circle(0.78, 0.78, 0.06, '#d8c7f5'); p.Circle(0.86, 0.62, 0.04, '#d8c7f5'); p.Box(0.36, 0.3, 0.64, 0.44, White, 0.02); break;
+                // result: domains and senses
+                case "d_food": Draw(p, "complete"); break;
+                case "d_home": BarnShape(p, Barn, BarnDark); break;
+                case "d_health": Draw(p, "vet"); break;
+                case "d_behaviour": Draw(p, "enrich"); break;
+                case "d_feel": p.Circle(0.36, 0.6, 0.2, Red); p.Circle(0.64, 0.6, 0.2, Red); p.Tri(0.17, 0.54, 0.83, 0.54, 0.5, 0.15, Red); break;
+                default: p.Circle(0.5, 0.5, 0.35, Grey); break;
+            }
+        }
+
+  return (key) => { if (!cache[key]) { const p = new P(); Draw(p, key); cache[key] = p.c.toDataURL(); } return cache[key]; };
+})();
+
+/* ============ WELFARE GAME SCREEN: top bar, coach line, build dock, CHECK, result card, vet tools (same design as the Unity version) ============ */
+// The side card and the Build list are hidden in this tab. Everything is chosen from picture tiles; the old written card is behind "Details".
+const WG = { cat: 0, ov: '', tab: 0, mode: 'build', detail: false, pop: false, tipT: 0, sick: [], exam: false, healed: 0, miss: 0, note: '', drag: null };
+const WG_CATS = [['house', 'Home', 'c_home'], ['pens', 'Pens', 'c_pens'], ['ration', 'Feed', 'c_feed'], ['water', 'Water', 'c_water'], ['x', 'Upgrades', 'c_upgrades']];
+const WG_TOOLS = [['kit', 'Check-up kit', 'Examine the pig first: signs, disease and organ'], ['spray', 'Antiseptic spray', 'For open wounds'], ['ointment', 'Soft ointment', 'For pressure sores on the skin'],
+  ['hoof', 'Hoof trimmer', 'For sore feet and legs'], ['antibiotic', 'Antibiotic syringe', 'For infections of the lungs'], ['antacid', 'Antacid feed', 'For a sore stomach'], ['shower', 'Cool shower', 'For overheating'], ['disinfect', 'Disinfectant and isolation', 'For diseases that spread']];
+const WG_DIS = {
+  tail: { n: 'Tail biting', organ: 'Tail and skin', signs: 'Bleeding tail with bite marks from pen mates.', tool: 'spray' },
+  shoulder: { n: 'Shoulder ulcer', organ: 'Skin and tissue over the shoulder', signs: 'A raw sore on the point of the shoulder.', tool: 'ointment' },
+  lame: { n: 'Lameness', organ: 'Bones, joints and hooves', signs: 'Limping. Will not put weight on one leg.', tool: 'hoof' },
+  pneu: { n: 'Respiratory disease', organ: 'Lungs and trachea', signs: 'Coughing and fast, deep breathing.', tool: 'antibiotic' },
+  gastric: { n: 'Gastric ulcer', organ: 'Stomach', signs: 'Pale skin, off feed, grinding teeth.', tool: 'antacid' },
+  heat: { n: 'Heat stress', organ: 'Circulatory system and breathing', signs: 'Panting, red skin, lying flat on the floor.', tool: 'shower' },
+  bio: { n: 'Infectious disease', organ: 'The whole body', signs: 'Fever and diarrhoea that spreads from pen to pen.', tool: 'disinfect' }
+};
+const WG_HZWHY = { wet: 'Wet floors are slippery and cold. Pigs slip, go lame and get chilled.', rough: 'Shouting and hitting frighten pigs. Fear causes injuries and stomach ulcers.', wild: 'Wild birds and boar can carry diseases into the farm.',
+  noise: 'Loud, sudden noise frightens pigs and stops them resting.', mix: 'Pigs that do not know each other fight to sort out who is boss.', dark: 'Pigs need daylight to be active and behave normally.', rain: 'Rain makes outdoor pigs wet, cold and muddy.' };
+const WG_MICO = { sum: 'm_sun', win: 'm_snow', mar: 'm_market', wet: 'm_marsh', mild: 'm_spring', storm: 'm_storm', mixup: 'm_mixup', dark: 'm_dark', cwet: 'm_coldrain', own: 'm_pencil' };
+const WG_DICO = ['d_food', 'd_home', 'd_health', 'd_behaviour', 'd_feel'];
+const wgEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const wgI = (k, cls = '') => '<img class="wgi ' + cls + '" src="' + WICO(k) + '" alt="" draggable="false">';
+const wgIcon = (g, id) => g === 'pens' ? 'pens' + id : g === 'water' ? 'w' + id : id;
+const wgTips = [];
+const wgTip = (title, body) => ' data-tip="' + (wgTips.push([title, body]) - 1) + '"';
+function wgWhy(g, o) {
+  if (g === 'ration') return WRAT[o[0]].note;
+  if (g === 'pens') return o[2] + '. More pens give every pig more room and easier access to food.';
+  if (g === 'house') return o[0] === 'paddock' ? 'Outdoors with lots of room to root and roam, but open to weather and wild animals.' : o[0] === 'straw' ? 'Warm, soft bedding to rest and root in. It must be kept clean and dry.' : 'Easy to clean, but hard, bare and cold, with nothing to root in.';
+  if (g === 'water') return o[0] === 'clean' ? 'Pigs drink a lot, more in heat. Fresh water must be there all day.' : o[0] === 'dirty' ? 'Dirty water spreads disease and pigs drink less of it.' : 'Without water pigs suffer within hours.';
+  const f = WHY[o[0] === 'clean' ? 'cleanx' : o[0]]; return f ? f() : o[2];
+}
+function wgWx(m) {
+  if (m.hz.rain && m.hz.noise) return 'storm'; if (m.hz.rain) return 'rain'; if (m.clim >= 30) return 'heat';
+  if (m.clim <= 10) return 'snow'; if (m.hz.wet || m.hz.dark) return 'cloud'; if (m.hz.wild) return 'fog'; return 'sun';
+}
+const wgNeed = () => !WEL.picked.house ? 0 : !WEL.picked.ration ? 2 : !WEL.picked.water ? 3 : -1;
+const wgDone = () => WEL.phase === 'done' && WEL.res;
+const wgStarRow = (n, cls = '') => Array.from({ length: 5 }, (_, i) => wgI(i < n ? 'star' : 'star_off', cls)).join('');
+
+function wgTop() {
+  const S = WEL, m = welM(), used = welUsed(S), left = m.slots - used;
+  let got = 0; WMISS.forEach((mm) => { got += welStars(S.best[mm.id] || 0); });
+  let h = '<div class="wg-top">';
+  h += '<button class="wg-chip wg-mis" data-g="ov:missions"' + wgTip(m.n, welMText(m)) + '>' + wgI(WG_MICO[m.id]) + '<span><b>' + m.n + '</b><small>Tap to change the mission</small></span></button>';
+  h += '<div class="wg-chip"' + wgTip('Weather', 'Outside it is ' + m.clim + ' °C.') + '>' + wgI(wgWx(m)) + '<b class="big">' + m.clim + '°C</b></div>';
+  h += '<div class="wg-chip"' + wgTip('The herd', m.herd + ' pigs, ' + STG[m.stage].n + '.') + '>' + wgI('pig') + '<b>' + m.herd + ' ' + STG[m.stage].n.split(',')[0].toLowerCase() + 's</b></div>';
+  const hz = Object.keys(m.hz).filter((k) => m.hz[k]);
+  if (hz.length) h += '<div class="wg-hz"><small>PROBLEMS</small>' + hz.map((k) => '<span' + wgTip(WHZ_TXT[k], WG_HZWHY[k]) + '>' + wgI('hz_' + k) + '</span>').join('') + '</div>';
+  h += '<i class="wg-sp"></i>';
+  h += '<div class="wg-chip wg-coins"' + wgTip(left + ' of ' + m.slots + ' upgrade coins left', 'Each upgrade costs one coin. Spend them on this mission\'s problems.') + '><small>UPGRADES</small><span>' + Array.from({ length: m.slots }, (_, i) => wgI(i < left ? 'coin' : 'coin_off')).join('') + '</span></div>';
+  if (wgDone()) { const E = S.res, n = welStars(E.overall); h += '<button class="wg-chip wg-res" style="background:' + welCol(E.overall) + '" data-g="ov:result"><b>' + Math.round(E.overall) + '%</b><span>' + wgStarRow(n) + '</span></button>'; }
+  h += '<div class="wg-chip"' + wgTip('Stars collected', 'Your best result on every mission. 5 stars each.') + '>' + wgI('star') + '<b>' + got + '/' + WMISS.length * 5 + '</b></div>';
+  h += '<button class="wg-chip wg-sq" data-g="detail"' + wgTip('All the details', 'Opens the full written explanation, for people who want to read everything.') + '>' + wgI('info') + '</button>';
+  return h + '</div>';
+}
+
+function wgCoach() {
+  const S = WEL, m = welM(); let ic = 'info', t;
+  if (WG.mode === 'vet') { ic = 'vet'; t = !WG.sick.length ? 'The pig is treated. Now fix the farm so it stays healthy.' : WG.note || 'Drag the check-up kit onto the pig.'; }
+  else if (!S.picked.house) { ic = 'c_home'; t = 'Step 1 of 4:  choose a home for ' + m.herd + ' pigs.'; }
+  else if (!S.picked.ration) { ic = 'c_feed'; t = 'Step 2 of 4:  choose their feed.'; }
+  else if (!S.picked.water) { ic = 'c_water'; t = 'Step 3 of 4:  give them water.'; }
+  else if (!wgDone()) { ic = 'coin'; t = welUsed(S) < m.slots ? 'Step 4 of 4:  spend your coins on the problems, then press CHECK.' : 'Ready!  Press CHECK to see how the pigs feel.'; }
+  else if (WG.sick.length) { ic = 'vet'; t = 'The pig is sick.  Open the vet kit and treat it.'; }
+  else { ic = 'star'; t = 'Score ' + Math.round(S.res.overall) + '%.  Change something and check again to win more stars.'; }
+  return '<div class="wg-coach">' + wgI(ic) + '<span>' + t + '</span></div>';
+}
+
+function wgTile(g, o) {
+  const S = WEL; let on, lock = false, noCoin = false;
+  if (g.one) on = g.id === 'pens' ? +S.pens === +o[0] : S.picked[g.id] && S[g.id] === o[0];
+  else { on = !!S.x[o[0]]; lock = (o[4] === 'paddock' && S.house !== 'paddock') || (o[4] === 'barn' && S.house === 'paddock'); noCoin = !on && welUsed(S) >= welM().slots; }
+  const badge = on ? wgI('tick', 'wg-b') : lock ? wgI('lock', 'wg-b') : !g.one ? wgI(noCoin ? 'coin_off' : 'coin', 'wg-b') : '';
+  return '<button class="wg-tile' + (on ? ' on' : '') + (lock || noCoin ? ' dim' : '') + '" data-g="pick:' + g.id + ':' + o[0] + '"' + wgTip(o[1], wgWhy(g.id, o)) + '>' + badge + wgI(wgIcon(g.id, o[0]), 'wg-ti') +
+    '<b>' + o[1] + '</b><small>' + (lock ? (o[4] === 'paddock' ? 'Paddock only' : 'Barn only') : o[2]) + '</small></button>';
+}
+
+function wgDock() {
+  const S = WEL, done = wgDone(), vetOk = done && WG.sick.length > 0, ready = welReady(S), need = wgNeed();
+  if (WG.mode === 'vet' && !vetOk && !WG.sick.length && !done) WG.mode = 'build';
+  let h = '<div class="wg-dock"><div class="wg-modes">';
+  h += '<button class="wg-mode' + (WG.mode === 'build' ? ' on' : '') + '" data-g="mode:build">' + wgI('build') + '<b>Build</b></button>';
+  h += '<button class="wg-mode vet' + (WG.mode === 'vet' ? ' on' : '') + (vetOk ? (WG.mode !== 'vet' ? ' pulse' : '') : ' off') + '" data-g="mode:vet">' + wgI('vet') + '<b>Vet</b>' + (vetOk ? '<em>' + WG.sick.length + '</em>' : !done ? wgI('lock', 'wg-b') : '') + '</button></div>';
+  h += '<div class="wg-area">';
+  if (WG.mode === 'vet') {
+    h += '<div class="wg-vethead">Problems left: <b>' + WG.sick.length + '</b>  ·  Treated: <b>' + WG.healed + '</b>  ·  Mistakes: <b>' + WG.miss + '</b></div><div class="wg-tiles tools">';
+    h += WG_TOOLS.map(([id, n, tip], i) => '<div class="wg-tile tool' + (i === 0 ? ' kit' + (!WG.exam ? ' pulse' : '') : '') + '" data-tool="' + id + '"' + wgTip(n, tip + '. Drag it onto the pig.') + '>' + wgI('t_' + id, 'wg-ti') + '<b>' + n + '</b><small>' + (i === 0 ? 'Start here' : 'Drag to the pig') + '</small></div>').join('');
+    h += '</div>';
+  } else {
+    h += '<div class="wg-cats">' + WG_CATS.map(([id, n, ic], i) => {
+      const req = (i === 0 && !S.picked.house) || (i === 2 && !S.picked.ration) || (i === 3 && !S.picked.water);
+      const ok = (i === 0 && S.picked.house) || (i === 2 && S.picked.ration) || (i === 3 && S.picked.water);
+      return '<button class="wg-cat' + (WG.cat === i ? ' on' : '') + (req && need === i && WG.cat !== i ? ' pulse' : '') + '" data-g="cat:' + i + '">' + wgI(ic) + '<b>' + n + '</b>' +
+        (req ? wgI('alert', 'wg-b') : ok ? wgI('tick', 'wg-b') : '') + (id === 'x' ? '<em>' + (welM().slots - welUsed(S)) + '</em>' : '') + '</button>';
+    }).join('') + '</div><div class="wg-tiles">';
+    WB.filter((g) => g.id === WG_CATS[WG.cat][0]).forEach((g) => g.o.forEach((o) => { h += wgTile(g, o); }));
+    h += '</div>';
+  }
+  h += '</div><button class="wg-check' + (ready ? '' : ' off') + (ready && !done ? ' pulse' : '') + '" data-g="check">' + wgI('check') + '<b>' + (done ? 'CHECK AGAIN' : 'CHECK') + '</b><small>' + (ready ? 'See how the pigs feel' : 'Choose home, feed and water') + '</small></button></div>';
+  return h;
+}
+
+function wgModal(title, inner, cls = '') {
+  return '<div class="wg-dim"></div><div class="wg-modal ' + cls + '"><div class="wg-mh"><h2>' + title + '</h2><button class="wg-x" data-g="ov:">' + wgI('close') + '</button></div>' + inner + '</div>';
+}
+
+function wgMissions() {
+  return wgModal('Choose a mission', '<div class="wg-mgrid">' + WMISS.map((m, i) => {
+    const best = welStars(WEL.best[m.id] || 0), hz = Object.keys(m.hz).filter((k) => m.hz[k]);
+    return '<button class="wg-mcard' + (i === WEL.mi ? ' on' : '') + '" data-g="mission:' + i + '">' + wgI(WG_MICO[m.id], 'wg-mi') + '<b>' + m.n + '</b><small>' + (m.own ? 'You decide everything' : m.herd + ' pigs · ' + m.clim + '°C · ' + m.slots + ' coins') + '</small>' +
+      '<span class="wg-mhz">' + hz.map((k) => wgI('hz_' + k)).join('') + '</span><span class="wg-ms">' + wgStarRow(best) + '</span></button>';
+  }).join('') + '</div>');
+}
+
+function wgOwn() {
+  const m = welM(), wx = m.hz.noise && m.hz.rain ? 'storm' : m.hz.rain ? 'rain' : 'dry';
+  const row = (title, items) => '<div class="wg-orow"><small>' + title + '</small><div>' + items.join('') + '</div></div>';
+  const b = (act, on, label, ic) => '<button class="wg-ob' + (on ? ' on' : '') + '" data-g="own:' + act + '">' + (ic ? wgI(ic) : '') + '<b>' + label + '</b></button>';
+  let h = row('PIG SIZE', Object.keys(STG).map((k) => b('stage|' + k, m.stage === k, STG[k].n.split(',')[0])));
+  h += row('HERD SIZE', [8, 12, 16, 20].map((v) => b('herd|' + v, m.herd === v, v + ' pigs')));
+  h += row('CLIMATE OUTSIDE', [[8, 'snow'], [18, 'sun'], [26, 'sun'], [33, 'heat']].map(([v, ic]) => b('clim|' + v, m.clim === v, v + '°C', ic)));
+  h += row('WEATHER EVENT', [['dry', 'Dry', 'sun'], ['rain', 'Rain', 'rain'], ['storm', 'Storm', 'storm']].map(([v, t, ic]) => b('wx|' + v, wx === v, t, ic)));
+  h += row('PROBLEMS  (tap to switch on or off)', ['wet', 'rough', 'wild', 'noise', 'mix', 'dark'].map((k) => b('hz|' + k, !!m.hz[k], WHZ_TXT[k], 'hz_' + k).replace('wg-ob', 'wg-ob hz')));
+  h += row('UPGRADE COINS', [3, 4, 5, 6].map((v) => b('slots|' + v, m.slots === v, String(v), 'coin')));
+  return wgModal('Design your mission', '<div class="wg-own">' + h + '</div><div class="wg-foot"><button class="wg-btn g" data-g="ov:">Start building</button></div>', 'own');
+}
+
+function wgBar(ic, name, v, text) {
+  return '<div class="wg-bar">' + (ic ? wgI(ic) : '') + '<b>' + name + '</b><div class="wg-track"><i style="width:' + Math.round(v) + '%;background:' + welCol(v) + '"></i></div><em style="color:' + welCol(v) + '">' + Math.round(v) + '</em>' + (text ? '<small>' + text + '</small>' : '') + '</div>';
+}
+
+function wgResult() {
+  const S = WEL, E = S.res, n = welStars(E.overall), w = E.feelings.slice().sort((a, b) => a.v - b.v)[0], q = w.v >= 80 ? 'Life is good here. ' + w.t : w.t;
+  const fixes = welFixes(S, E), pass = E.topics.filter((t) => t.v >= 70).length;
+  let h = '<div class="wg-hero">' + wgI('pig', 'wg-face') + '<div><h2>' + WEL_GRADE[n] + ' pigs</h2><div class="wg-stars' + (WG.pop ? ' wgpop' : '') + '">' + wgStarRow(n) + '<em style="color:' + welCol(E.overall) + '">' + Math.round(E.overall) + '%</em></div></div></div>';
+  WG.pop = false;
+  h += '<div class="wg-quote">“' + q + '”</div>';
+  h += '<div class="wg-tabs">' + ['Overview', 'Feelings', 'Senses', 'Quiz', 'Improve'].map((t, i) => '<button class="' + (WG.tab === i ? 'on' : '') + '" data-g="tab:' + i + '">' + t + '</button>').join('') + '</div><div class="wg-page">';
+  if (WG.tab === 0) {
+    h += WEL_DOM.map((d, i) => wgBar(WG_DICO[i], d, E.dom[i])).join('') + '<p class="wg-note">Feelings are not chosen. They come from the other four, and pain and stress pull them down.</p>';
+    if (fixes.length) h += '<p class="wg-best">Best next step: <b>' + fixes[0].t + '</b> (+' + Math.round(fixes[0].g) + '%). Open “Improve” to do it.</p>';
+  } else if (WG.tab === 1) h += E.feelings.map((f) => wgBar(null, f.n, f.v, f.t)).join('');
+  else if (WG.tab === 2) h += E.senses.map((x) => '<div class="wg-sense' + (x.bad ? ' bad' : '') + '">' + wgI(x.bad ? 'alert' : 'tick') + '<b>' + x.n + '</b><span>' + x.t + '</span></div>').join('');
+  else if (WG.tab === 3) {
+    h += '<p class="wg-qh"><b>' + pass + ' of 6 topics passed.</b> Tap “Revise” to open that lesson.</p><div class="wg-quiz">' + E.topics.map((t) => '<div class="' + (t.v >= 70 ? 'ok' : 'no') + '">' + wgI(t.v >= 70 ? 'tick' : 'alert') + '<b>' + t.n + '</b><small>' + t.why + '</small>' +
+      (t.v >= 70 ? '' : '<button class="wg-btn b" data-g="go:' + t.k + '">Revise ' + t.n + '</button>') + '</div>').join('') + '</div>';
+  } else {
+    h += fixes.length ? '<p class="wg-note">The changes that would help the most. Tap “Do it” and then check again.</p>' : '<p class="wg-best">You found the best farm for this mission. Try another mission!</p>';
+    h += fixes.map((f, i) => { const k = wgFixKey(f); return '<div class="wg-fix"><em>+' + Math.round(f.g) + '%</em>' + (k ? wgI(k[0] === 'x' ? k[1] : wgIcon(k[0], k[1])) : '') + '<div><b>' + f.t + '</b><small>' + (f.why || (k ? wgWhy(k[0], WB.find((g) => g.id === k[0]).o.find((o) => o[0] === k[1])) : '')) + '</small></div><button class="wg-btn g" data-g="fix:' + i + '">Do it</button></div>'; }).join('');
+  }
+  h += '</div><div class="wg-foot"><button class="wg-btn g" data-g="ov:">Back to the farm</button>' + (WG.sick.length ? '<button class="wg-btn r" data-g="vetgo">Treat the sick pig</button>' : '') + '<button class="wg-btn b" data-g="crowd">See this herd in Crowding</button></div>';
+  return wgModal('', h, 'res');
+}
+
+/* which menu choice a tip is: the tip texts are made in welFixes, so they are matched back to the menu here */
+function wgFixKey(f) {
+  for (const g of WB) for (const o of g.o) {
+    const t = g.one ? (g.id === 'pens' ? 'Split the herd into ' + o[1] : 'Choose ' + o[1].toLowerCase()) : 'Add ' + o[1].toLowerCase();
+    if (t === f.t) return [g.id, o[0]];
+  }
+  return null;
+}
+
+function wgRender() {
+  const el = $('wgame'); if (!el) return;
+  const on = WEL.on && sc === 'welfare';
+  document.body.classList.toggle('wgon', on && !WG.detail);
+  el.style.display = on ? 'block' : 'none';
+  if (!on) return;
+  wgTips.length = 0;
+  let h = '';
+  if (WG.detail) h += '<button class="wg-back wg-btn b" data-g="detail">' + wgI('close') + ' Back to the game view</button>';
+  else {
+    h += wgTop() + wgCoach() + wgDock();
+    if (WG.ov === 'missions') h += wgMissions(); else if (WG.ov === 'own' && welM().own) h += wgOwn(); else if (WG.ov === 'result' && wgDone()) h += wgResult();
+  }
+  h += '<div class="wg-tip" id="wgTip"></div><img class="wg-ghost" id="wgGhost" alt="">';
+  el.innerHTML = h;
+  if (Date.now() < WG.tipT && WG.tipNow) wgShowTip(WG.tipNow[0], WG.tipNow[1], innerWidth / 2, innerHeight / 2);
+}
+
+function wgShowTip(title, body, x, y, yb) {
+  const t = $('wgTip'); if (!t) return;
+  t.innerHTML = '<b>' + title + '</b><small>' + body + '</small>'; t.style.display = 'block';
+  const w = t.offsetWidth, hh = t.offsetHeight;
+  let left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)), top = y - hh - 14; if (top < 70) top = (yb || y) + 12;
+  t.style.left = left + 'px'; t.style.top = Math.min(innerHeight - hh - 8, top) + 'px';
+}
+
+/* ---------- actions ---------- */
+function wgAct(a) {
+  const [k, v, v2] = a.split(':'), S = WEL;
+  if (k === 'ov') { WG.ov = v || ''; if (v === 'result') { WG.tab = 0; } wgRender(); return; }
+  if (k === 'cat') { WG.cat = +v; wgRender(); return; }
+  if (k === 'tab') { WG.tab = +v; wgRender(); return; }
+  if (k === 'mode') {
+    if (v === 'vet' && !(wgDone() && WG.sick.length)) { welToast(wgDone() ? 'The pig is healthy right now.' : 'Check the farm first.'); return; }
+    WG.mode = v; wgRender(); return;
+  }
+  if (k === 'pick') {
+    const g = WB.find((c) => c.id === v), o = g.o.find((x) => x[0] === v2);
+    if (!g.one && ((o[4] === 'paddock' && S.house !== 'paddock') || (o[4] === 'barn' && S.house === 'paddock'))) { welToast(o[4] === 'paddock' ? 'Only for an outdoor paddock.' : 'Only inside a barn.'); return; }
+    WG.tipNow = [o[1], wgWhy(v, o)]; WG.tipT = Date.now() + 3000;
+    WG.mode = 'build'; WG.sick = [];
+    welPick(v, v2);
+    if (g.one) { const n = wgNeed(); WG.cat = n >= 0 ? n : (v === 'pens' ? WG.cat : 4); }
+    wgRender(); if (WG.detail) extra(); return;
+  }
+  if (k === 'check') {
+    if (!welReady(S)) { welToast('Choose a home, the feed and the water first.'); return; }
+    welClick('check');
+    const E = S.res; WG.sick = Object.keys(WG_DIS).filter((d) => E.risk[d] > 0.3).sort((a2, b2) => E.risk[b2] - E.risk[a2]);
+    WG.exam = false; WG.healed = 0; WG.miss = 0; WG.note = ''; WG.mode = 'build'; WG.ov = 'result'; WG.tab = 0; WG.pop = true;
+    wgSound(E.overall >= 75 ? 'pig_happy' : E.overall >= 50 ? null : E.overall >= 35 ? 'pig_pain' : 'pig_no');
+    wgRender(); if (WG.detail) extra(); return;
+  }
+  if (k === 'mission') { const i = +v; WG.ov = WMISS[i].own ? 'own' : ''; WG.sick = []; WG.mode = 'build'; WG.cat = 0; welClick('mission', i); wgRender(); if (WG.detail) extra(); return; }
+  if (k === 'own') { welClick('own', v); wgRender(); return; }
+  if (k === 'fix') {
+    const f = welFixes(S, S.res)[+v], key = f && wgFixKey(f); if (!key) return;
+    WG.ov = ''; WG.sick = []; WG.mode = 'build';
+    if (key[0] === 'x') { if (!S.x[key[1]]) welPick('x', key[1]); } else welPick(key[0], key[1]);
+    welToast('Done. Press CHECK again.'); wgRender(); return;
+  }
+  if (k === 'go') { WG.ov = ''; setScenario(v); return; }
+  if (k === 'crowd') { WG.ov = ''; welClick('crowd'); return; }
+  if (k === 'vetgo') { WG.ov = ''; WG.mode = 'vet'; wgRender(); return; }
+  if (k === 'detail') { WG.detail = !WG.detail; if (WG.detail) extra(); wgRender(); return; }
+}
+
+/* the vet tools: drag a tile from the dock and drop it on the pig */
+function wgUseTool(tool) {
+  if (!WG.sick.length) { welToast('The pig is healthy.'); return; }
+  const d = WG_DIS[WG.sick[0]];
+  if (tool === 'kit') { WG.exam = true; WG.note = d.n + '. ' + d.signs + ' Organ: ' + d.organ + '.'; welToast('<b>' + d.n + '</b><br>' + d.signs + '<br><small>Organ: ' + d.organ + '</small>'); }
+  else if (!WG.exam) { WG.note = 'A good vet examines before treating.'; welToast('Examine first with the check-up kit.'); }
+  else if (tool === d.tool) {
+    const k = WG.sick.shift(); WG.healed++; WG.exam = false;
+    if (WEL.vis[k] !== undefined) WEL.vis[k] = 0;
+    if (k === 'heat') welFlush = 0; if (k === 'pneu') welFlush = 0;
+    applyPath();
+    const clip = WEL.vis.lame > 0.5 ? 'Walking_Lame' : WEL.vis.heat > 0.5 ? 'Lying' : 'Idle'; if (clip !== WEL.curClip) { WEL.curClip = clip; playClip(clip); }
+    wgSound('pig_happy');
+    WG.note = WG.sick.length ? d.n + ' treated. Examine the pig again: there is more.' : d.n + ' treated. The cause on the farm is still there: improve the farm.';
+    welToast('✔ ' + d.n + ' treated.');
+  } else { WG.miss++; wgSound('pig_no'); WG.note = 'Wrong tool for ' + d.n + '. Read the signs again: ' + d.signs; welToast('Wrong treatment. Read the signs again.'); }
+  wgRender();
+}
+function wgOverPig(x, y) {
+  const stack = document.elementsFromPoint(x, y); if (stack.some((e) => e.closest && e.closest('.wg-dock,.wg-top,.wg-modal,.wg-coach,#top'))) return false;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+  const cand = items.filter((i) => !i.hide && i.mesh.visible && i.op > 0.1).map((i) => i.mesh);
+  if (ray.intersectObjects(cand, false).length > 0) return true;
+  // there is only one pig: a drop near it counts too (its bounding box on the screen, made a little larger)
+  const box = new THREE.Box3(); cand.forEach((m) => box.expandByObject(m)); if (box.isEmpty()) return false;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  return ptr.x > x0 - 0.05 && ptr.x < x1 + 0.05 && ptr.y > y0 - 0.05 && ptr.y < y1 + 0.05;
+}
+const WG_SND = {};
+function wgSound(name) {
+  if (!name) return;
+  try { const a = WG_SND[name] || (WG_SND[name] = new Audio('sounds/' + name + '.wav')); a.currentTime = 0; a.volume = 0.7; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* no sound file: stay quiet */ }
+}
+
+/* ---------- input ---------- */
+(() => {
+  const el = $('wgame');
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) wgAct(b.dataset.g); });
+  el.addEventListener('pointerover', (e) => {
+    if (WG.drag) return; const t = e.target.closest('[data-tip]'), tip = $('wgTip'); if (!tip) return;
+    if (!t) { if (Date.now() > WG.tipT) tip.style.display = 'none'; return; }
+    const r = t.getBoundingClientRect(), d = wgTips[+t.dataset.tip]; if (d) wgShowTip(d[0], d[1], r.left + r.width / 2, r.top, r.bottom);
+  });
+  el.addEventListener('pointerleave', () => { const tip = $('wgTip'); if (tip && Date.now() > WG.tipT) tip.style.display = 'none'; });
+  el.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('[data-tool]'); if (!t) return;
+    e.preventDefault(); WG.drag = t.dataset.tool; const g = $('wgGhost'); g.src = WICO('t_' + WG.drag); g.style.display = 'block';
+    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; controls.enabled = false; const tip = $('wgTip'); if (tip) tip.style.display = 'none';
+  });
+  addEventListener('pointermove', (e) => {
+    if (!WG.drag) return; const g = $('wgGhost'); if (!g) return;
+    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; g.classList.toggle('hit', wgOverPig(e.clientX, e.clientY));
+  });
+  addEventListener('pointerup', (e) => {
+    if (!WG.drag) return; const tool = WG.drag; WG.drag = null; controls.enabled = true;
+    const g = $('wgGhost'); if (g) { g.style.display = 'none'; g.classList.remove('hit'); }
+    if (wgOverPig(e.clientX, e.clientY)) wgUseTool(tool); else welToast('Drop the tool on the pig.');
+  });
+})();
 
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
