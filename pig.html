@@ -1222,7 +1222,7 @@ function updateWeather(dt) {
     rain.material.opacity = 0.5 * R;
     for (let i = 0; i < RN; i++) {
       ry[i] -= rv[i] * dt; rx[i] += 1.0 * dt;
-      if (ry[i] < groundY) { ry[i] = groundY + RB.y; rx[i] = wc.x + (Math.random() * 2 - 1) * RB.x; rz[i] = wc.z + (Math.random() * 2 - 1) * RB.z; }
+      if (ry[i] < groundY || rx[i] < sunFocus.x - RB.x * 1.5) { ry[i] = groundY + (rx[i] < sunFocus.x - RB.x * 1.5 ? Math.random() : 1) * RB.y; rx[i] = sunFocus.x + (sc === 'play' ? 2 : 0) + (Math.random() * 2 - 1) * RB.x; rz[i] = sunFocus.z + (Math.random() * 2 - 1) * RB.z; }
       const j = i * 6; rp[j] = rx[i]; rp[j + 1] = ry[i]; rp[j + 2] = rz[i]; rp[j + 3] = rx[i] - 0.012; rp[j + 4] = ry[i] + 0.1; rp[j + 5] = rz[i];
     }
     rainG.attributes.position.needsUpdate = true;
@@ -1230,7 +1230,7 @@ function updateWeather(dt) {
   splashes.forEach((m) => {
     m.visible = rain.visible; if (!m.visible) return;
     m.userData.t += dt * 2.2;
-    if (m.userData.t > 1) { m.userData.t = 0; const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 1.8; m.position.set(wc.x + Math.cos(a) * r, groundY + 0.004, wc.z + Math.sin(a) * r); }
+    if (m.userData.t > 1) { m.userData.t = 0; const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 1.8; m.position.set(sunFocus.x + Math.cos(a) * r, groundY + 0.004, sunFocus.z + Math.sin(a) * r); }
     const u = m.userData.t; m.scale.setScalar(0.01 + 0.06 * u); m.material.opacity = (1 - u) * 0.5 * R;
   });
 }
@@ -1640,6 +1640,7 @@ const WF = { sp: 1.5, off: 0 };
 function updatePens(dt, k) {
   const walk = sc === 'walk'; walkFence.visible = walk;
   if (walk) { WF.off -= head * 0.3375 * speed * dt; walkFence.position.x = ((WF.off % WF.sp) + WF.sp) % WF.sp; }
+  welHerdTick(dt * mixer.timeScale);
   if (!penRoot.visible) return;
   const inPen = sc === 'pen' || sc === 'welfare';
   penDyn.walls.forEach((w) => { const to = tmpV.copy(camera.position).sub(w.c).dot(w.n) > 0.1 ? 0.1 : 1; w.cur += (to - w.cur) * k; w.m.opacity = w.cur; w.m.depthWrite = w.cur > 0.99; });   // walls you look at from outside turn transparent
@@ -1943,7 +1944,7 @@ function welApply() {
   const S = WEL, E = S.res = welEval(S), V = S.vis, rev = S.phase === 'done';
   S.T = E.T; S.N = E.N; S.opt = { wallow: !!S.x.wallow, double: !!S.x.double, enrich: !!S.x.enrich, dirty: !!E.dirty, crate: false };
   Object.keys(V).forEach((k) => { V[k] = rev ? sstep(0.2, 0.85, E.risk[k]) : 0; });
-  penMode(); welTrough();
+  penMode(); welTrough(); welHerdSync();
   welDull = rev ? welCl((70 - E.dom[0]) / 70, 0, 1) * 0.5 : 0; welFlush = rev ? 0.3 * V.pneu : 0;
   applyPath();
   const clip = rev ? (V.lame > 0.5 ? 'Walking_Lame' : V.heat > 0.5 ? 'Lying' : 'Idle') : 'Idle';
@@ -1988,8 +1989,56 @@ function welPick(c, v) {                                    // a tap on the buil
 }
 function welLeave() {
   WEL.on = false; welDull = 0; welFlush = 0; playFlush = 0; WEL.curClip = null; $('welhud').style.display = 'none'; $('ptoast').style.display = 'none';
-  wgRender();
+  wgRender(); welHerdSync();
 }
+/* ---------- the whole herd and the extra pens in 3D (the welfare score already counted them; now you can see them) ---------- */
+const welHerd = new THREE.Group(); welHerd.visible = false; scene.add(welHerd);
+const WH = { sig: '', pigs: [], pens: [], pool: [] };
+const welPenSize = () => WEL.house === 'paddock' ? [7.2, 5.6] : [3.2, 2.4];
+const welPenOff = (i) => [0, 1, -1][i] * (welPenSize()[0] + 0.35);      // pen 1 is the main pen; pen 2 to one side, pen 3 to the other
+function welHerdClear() {
+  WH.pens.forEach((g) => scene.remove(g)); WH.pens.length = 0;
+  WH.pigs.forEach((p) => { welHerd.remove(p.root); p.root.visible = false; WH.pool.push(p); }); WH.pigs.length = 0;
+}
+function welHerdSync() {
+  const on = WEL.on && sc === 'welfare' && penRoot.visible, E = WEL.res, done = WEL.phase === 'done' && E;
+  const sig = on ? [WEL.house, WEL.pens, WEL.n, WEL.stage, penSig, done ? Math.round(E.overall) : 'b'].join('|') : '';
+  welHerd.visible = on;
+  if (sig === WH.sig) return; WH.sig = sig; welHerdClear(); if (!on) return;
+  const [W, D] = welPenSize(), pens = +WEL.pens, H = head > 0 ? 1 : -1;
+  /* extra pens: copies of the pen that is already built (same floor, fences, feeder and drinker) */
+  for (let i = 1; i < pens; i++) {
+    const c = penRoot.clone(true);
+    c.traverse((o) => { const p = o.geometry && o.geometry.parameters; if (p && p.width >= 10) o.visible = false; });   // the big barn floor is shared, so it is not copied
+    c.position.x = penRoot.position.x + welPenOff(i); scene.add(c); WH.pens.push(c);
+  }
+  /* the pigs: one per pig in the herd, shared between the pens; the main pig is pig 1 in pen 1 */
+  const S = (STG[WEL.stage] || STG.grow).s, n = Math.max(1, WEL.n), hot = done && E.risk.heat > 0.3, cold = done && E.T < 13, mixF = WEL.hz.mix && !WEL.x.group;
+  welHerd.position.set(bodyC.x, groundY, bodyC.z);
+  const per = Math.ceil(n / pens); let k = 1;
+  for (let pi = 0; pi < pens && k < n; pi++) {
+    const want = pi === 0 ? per - 1 : Math.min(per, n - k), cols = Math.max(1, Math.ceil(Math.sqrt((want + (pi === 0 ? 1 : 0)) * W / D))), rows = Math.max(1, Math.ceil((want + (pi === 0 ? 1 : 0)) / cols));
+    const cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = -W / 2 + 0.45 + (c + 0.5) * (W - 0.9) / cols, z = -D / 2 + 0.35 + (r + 0.5) * (D - 0.7) / rows;
+      if (pi === 0 && Math.abs(x) < 0.85 && Math.abs(z) < 0.45) continue;   // the main pig stands here
+      cells.push([x, z]);
+    }
+    cells.sort(() => Math.random() - 0.5);
+    for (let j = 0; j < want && k < n; j++, k++) {
+      const cell = cells[j % Math.max(1, cells.length)] || [0, 0];
+      const p = WH.pool.pop() || cloneSkin(S); p.root.scale.setScalar(S); p.root.visible = true;
+      const jx = (Math.random() - 0.5) * 0.25, jz = (Math.random() - 0.5) * 0.15;
+      p.root.position.set(welPenOff(pi) + cell[0] * (cold ? 0.55 : 1) + jx - (cold ? W * 0.2 : 0) - S * bodyC.x, -groundY * S, cell[1] * (cold ? 0.55 : 1) + jz - S * bodyC.z);   // cold pigs huddle together
+      p.root.rotation.y = (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6;
+      const u = Math.random(), clip = hot ? (u < 0.7 ? 'Lying' : 'Idle') : cold ? (u < 0.8 ? 'Lying' : 'Idle') : mixF && u < 0.3 ? 'Walking' : u < 0.35 ? 'Lying' : u < 0.55 ? 'Eating' : 'Idle';
+      p.mx.stopAllAction(); const a = p.acts[clip] || p.acts.Idle; if (a) { a.reset().play(); a.time = Math.random() * a.getClip().duration; }
+      welHerd.add(p.root); WH.pigs.push(p);
+    }
+  }
+}
+function welHerdTick(dt) { if (welHerd.visible) WH.pigs.forEach((p) => p.mx.update(dt)); }
+
 
 /* ============ WELFARE GAME SCREEN: icons painted in code (same set as the Unity version) ============ */
 const WICO = (() => {
@@ -2187,6 +2236,12 @@ const Grass = '#6cbf4a', GrassDark = '#3f8f35', WoodC = '#b5793f', WoodDark = '#
                 case "d_health": Draw(p, "vet"); break;
                 case "d_behaviour": Draw(p, "enrich"); break;
                 case "d_feel": p.Circle(0.36, 0.6, 0.2, Red); p.Circle(0.64, 0.6, 0.2, Red); p.Tri(0.17, 0.54, 0.83, 0.54, 0.5, 0.15, Red); break;
+                case "shield": p.Poly([0.18, 0.84, 0.82, 0.84, 0.82, 0.52, 0.5, 0.08, 0.18, 0.52], '#4fe0ff'); p.Poly([0.28, 0.76, 0.72, 0.76, 0.72, 0.52, 0.5, 0.2, 0.28, 0.52], '#bff6ff'); p.Line(0.36, 0.5, 0.47, 0.38, 0.07, '#1a9fc4'); p.Line(0.47, 0.38, 0.66, 0.62, 0.07, '#1a9fc4'); break;
+                case "boost": p.Box(0.16, 0.1, 0.84, 0.9, '#ff9a1f', 0.08); p.Box(0.22, 0.16, 0.78, 0.84, '#ffd08a', 0.05); p.Poly([0.56, 0.8, 0.32, 0.46, 0.48, 0.46, 0.42, 0.2, 0.68, 0.56, 0.52, 0.56], '#e2463b'); break;
+                case "lyte": p.Box(0.34, 0.12, 0.66, 0.7, Water, 0.08); p.Box(0.42, 0.7, 0.58, 0.82, SlateDark, 0.02); p.Box(0.38, 0.3, 0.62, 0.46, White, 0.02); p.Line(0.5, 0.33, 0.5, 0.43, 0.04, Water); p.Line(0.45, 0.38, 0.55, 0.38, 0.04, Water); break;
+                case "charcoal": p.Box(0.24, 0.12, 0.76, 0.66, Ink, 0.08); p.Box(0.2, 0.66, 0.8, 0.78, Grey, 0.03); for (let k = 0; k < 4; k++) p.Circle(0.34 + k * 0.1, 0.3 + (k % 2) * 0.14, 0.05, '#55616a'); break;
+                case "vetkit": Draw(p, "t_kit"); break;
+                case "vip": p.Line(0.12, 0.62, 0.88, 0.62, 0.05, Ink); p.Ellipse(0.32, 0.5, 0.17, 0.13, '#8e44d6'); p.Ellipse(0.68, 0.5, 0.17, 0.13, '#8e44d6'); p.Ellipse(0.27, 0.54, 0.05, 0.03, '#e8d4ff'); p.Ellipse(0.63, 0.54, 0.05, 0.03, '#e8d4ff'); p.Star(0.84, 0.84, 0.1, Gold); break;
                 default: p.Circle(0.5, 0.5, 0.35, Grey); break;
             }
         }
@@ -2363,6 +2418,7 @@ function wgRender() {
   document.body.classList.toggle('wgon', on && !WG.detail);
   el.style.display = on ? 'block' : 'none';
   if (!on) return;
+  WG.k = innerWidth <= 820 ? Math.min(1, innerHeight / 760) : Math.max(0.55, Math.min(1, innerHeight / 920, innerWidth / 1500)); el.style.zoom = WG.k;
   wgTips.length = 0;
   let h = '';
   if (WG.detail) h += '<button class="wg-back wg-btn b" data-g="detail">' + wgI('close') + ' Back to the game view</button>';
@@ -2377,10 +2433,10 @@ function wgRender() {
 
 function wgShowTip(title, body, x, y, yb) {
   const t = $('wgTip'); if (!t) return;
-  t.innerHTML = '<b>' + title + '</b><small>' + body + '</small>'; t.style.display = 'block';
+  t.innerHTML = '<b>' + title + '</b><small>' + body + '</small>'; t.style.display = 'block'; const z = WG.k || 1; x /= z; y /= z; if (yb) yb /= z; const IW = innerWidth / z, IH = innerHeight / z;
   const w = t.offsetWidth, hh = t.offsetHeight;
-  let left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)), top = y - hh - 14; if (top < 70) top = (yb || y) + 12;
-  t.style.left = left + 'px'; t.style.top = Math.min(innerHeight - hh - 8, top) + 'px';
+  let left = Math.max(8, Math.min(IW - w - 8, x - w / 2)), top = y - hh - 14; if (top < 70) top = (yb || y) + 12;
+  t.style.left = left + 'px'; t.style.top = Math.min(IH - hh - 8, top) + 'px';
 }
 
 /* ---------- actions ---------- */
@@ -2398,7 +2454,7 @@ function wgAct(a) {
     if (!g.one && ((o[4] === 'paddock' && S.house !== 'paddock') || (o[4] === 'barn' && S.house === 'paddock'))) { welToast(o[4] === 'paddock' ? 'Only for an outdoor paddock.' : 'Only inside a barn.'); return; }
     WG.tipNow = [o[1], wgWhy(v, o)]; WG.tipT = Date.now() + 3000;
     WG.mode = 'build'; WG.sick = [];
-    welPick(v, v2);
+    welPick(v, v2); if (v === 'pens') home();
     if (g.one) { const n = wgNeed(); WG.cat = n >= 0 ? n : (v === 'pens' ? WG.cat : 4); }
     wgRender(); if (WG.detail) extra(); return;
   }
@@ -2473,11 +2529,11 @@ function wgSound(name) {
   el.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('[data-tool]'); if (!t) return;
     e.preventDefault(); WG.drag = t.dataset.tool; const g = $('wgGhost'); g.src = WICO('t_' + WG.drag); g.style.display = 'block';
-    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; controls.enabled = false; const tip = $('wgTip'); if (tip) tip.style.display = 'none';
+    g.style.left = e.clientX / (WG.k || 1) + 'px'; g.style.top = e.clientY / (WG.k || 1) + 'px'; controls.enabled = false; const tip = $('wgTip'); if (tip) tip.style.display = 'none';
   });
   addEventListener('pointermove', (e) => {
     if (!WG.drag) return; const g = $('wgGhost'); if (!g) return;
-    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; g.classList.toggle('hit', wgOverPig(e.clientX, e.clientY));
+    g.style.left = e.clientX / (WG.k || 1) + 'px'; g.style.top = e.clientY / (WG.k || 1) + 'px'; g.classList.toggle('hit', wgOverPig(e.clientX, e.clientY));
   });
   addEventListener('pointerup', (e) => {
     if (!WG.drag) return; const tool = WG.drag; WG.drag = null; controls.enabled = true;
@@ -2637,7 +2693,7 @@ function makeItem(key, bad, x, z) {
 }
 function spawnRow(x) {                                                // one row = up to 3 items across the lanes; never 3 harmful at once
   const d = DIFF[PLAY.diff], W = foodWeights(), gp = HERD.on ? 0.45 * 1.5 * HERD.rules.food : 0.45; let bads = 0;
-  const kinds = [0, 1, 2].map(() => { const r = Math.random(); if (r < d.bad && bads < 2) { bads++; return 'bad'; } return r < d.bad + gp ? 'good' : null; });
+  const kinds = [0, 1, 2].map(() => { const r = Math.random(); if (r < d.bad && bads < 2 && RUN.vipT <= 0) { bads++; return 'bad'; } return r < d.bad + gp ? 'good' : null; });
   const S = PLAY.streak;
   if (S.left > 0) { kinds[S.lane] = 'good'; S.left--; } else if (Math.random() < 0.22) { const l = (Math.random() * 3) | 0; S.lane = l; S.left = 2 + ((Math.random() * 3) | 0); kinds[l] = 'good'; }
   kinds.forEach((k, i) => { if (!k) return; const bad = k === 'bad'; PLAY.items.push(makeItem(bad ? Object.keys(BAD)[(Math.random() * 5) | 0] : pickWeighted(W), bad, x, LANES[i])); });
@@ -2682,6 +2738,7 @@ function saveBest() { if (PLAY.score > (PLAY.best[PLAY.diff] || 0)) { PLAY.best[
 const iconSvg = (k, w = 30) => '<svg viewBox="0 0 40 30" width="' + w + '" height="' + Math.round(w * 0.75) + '" style="vertical-align:middle">' + svgOf(k) + '</svg>';
 function showCard(h) { $('gmsg').innerHTML = h; $('gmsg').style.display = 'block'; }
 function vetCard() {
+  wav('pig_no', 0.8);
   const k = PLAY.lastHarm, c = BAD[k];
   showCard('<h2 style="color:#c8561b">Needs a vet</h2><div style="margin-top:8px">' + iconSvg(k, 84) + '</div><div style="font-weight:700;margin-top:4px">Case notes: ' + c.n + '</div><p>' + c.case + '</p>' +
     '<div class="mini">After treatment the pig is back to 40% health. Treatment costs 50 points.</div><div class="btns"><button class="on" data-a="pcont">Continue</button></div>');
@@ -2703,6 +2760,7 @@ function resetRun() {
   herdClear(); const d = DIFF[PLAY.diff];
   Object.assign(PLAY, { x: 0, lane: 1, z: 0, y: 0, vy: 0, launch: 0, base: d.v0, boost: 0, speed: 0, score: 0, combo: 1, last: null, collected: 0, shake: 0, health: 100, nut: { e: 60, p: 60, f: 60, m: 60 }, weight: W0, stumble: 0, invuln: 0, nextMs: 100, stage1Done: false, eats: 0, glowHold: 0, lastHarm: null, stats: newStats() });
   PLAY.sym = { appetite: 0, thirst: 0, tremor: 0, fever: 0, weak: 0 }; PLAY.scale = Math.cbrt(W0 / 100); playGlow = 0; playFlush = 0; placeTrack(); resetItems(); $('ptoast').style.display = 'none';
+  runReset();
 }
 function startGame() { resetRun(); PLAY.st = 'live'; document.body.classList.add('gameon'); $('gmsg').style.display = 'none'; hud(true); chase(true, 0.016); audio(); beep(440, 880, 0.12); beep(660, 1320, 0.16, 'sine', 0.08, 0.12); musicStart(); }
 function pauseGame() { if (PLAY.st !== 'live') return; PLAY.st = 'paused'; document.body.classList.remove('gameon'); musicStop(); extra(); }
@@ -2715,7 +2773,7 @@ function continueGame() {                                             // after a
 }
 function milestone() {
   if (HERD.on) { PLAY.nextMs += 300; PLAY.glowHold = 1.0; glowCol.set(0xffe08a); beep(784, 1050, 0.14, 'triangle', 0.05); return; }      // in the herd stage: a single soft note, no card
-  const P = PLAY, ms = P.nextMs; P.nextMs += 100; P.glowHold = 1.4; glowCol.set(0xffe08a); beep(523, 660, 0.12, 'triangle', 0.08); beep(659, 830, 0.12, 'triangle', 0.08, 0.1); beep(784, 1050, 0.14, 'triangle', 0.08, 0.2); beep(1047, 1568, 0.3, 'sine', 0.06, 0.3); SFX.happy();
+  const P = PLAY, ms = P.nextMs; P.nextMs += 100; P.glowHold = 1.4; glowCol.set(0xffe08a); beep(523, 660, 0.12, 'triangle', 0.08); beep(659, 830, 0.12, 'triangle', 0.08, 0.1); beep(784, 1050, 0.14, 'triangle', 0.08, 0.2); beep(1047, 1568, 0.3, 'sine', 0.06, 0.3); if (!wav('pig_happy', 0.7)) SFX.happy();
   if (ms === 500 && !P.stage1Done) { P.stage1Done = true; saveBest(); toCard(reportCard); return; }
   const c = MILESTONES[ms] || MILESTONES.any; toast(ms + ' points: ' + c.t + ' (' + P.weight.toFixed(0) + ' kg, ' + stageName(P.weight) + ')', c.x, 9000);
 }
@@ -2731,7 +2789,7 @@ function eatItem(it) {
   P.base = Math.min(HERD.on ? HERD_VMAX : d.vmax, P.base + 0.1);                           // every good food makes the pig faster
   P.boost = Math.min(1.4, P.boost + (0.35 + f.pts * 0.05) * (P.sym.tremor > 0 ? 0.5 : 1));       // ...and a bigger food gives a bigger surge
   glowCol.set(TIER[t].col); playGlow = 0.85; burst(it.x, it.z, TIER[t].col, 0.9 + 0.35 * t);
-  popup(it, pts, P.combo); chime(f.pts, P.combo); if (P.eats % 3 === 0) SFX.grunt(); try { navigator.vibrate && navigator.vibrate(8 + 8 * t); } catch (e) { /* no vibration */ }
+  popup(it, pts, P.combo); chime(f.pts, P.combo); wav('pig_crunch', 0.45, 0.95 + Math.random() * 0.15); if (P.eats % 3 === 0) SFX.grunt(); try { navigator.vibrate && navigator.vibrate(8 + 8 * t); } catch (e) { /* no vibration */ }
   if (HERD.on && it.key === 'maize') {                 // the highest-energy food launches the player forward and up
     P.vy = 8.5; P.launch = 1.5; P.boost = 1.4; P.invuln = Math.max(P.invuln, 1.8); P.shake = 0.3;
     popText('⚡ Energy launch!', '#e8a200'); beep(260, 1040, 0.35, 'triangle', 0.07);
@@ -2742,6 +2800,8 @@ function eatItem(it) {
 function hitBad(it) {                                                 // harmful food: the pig stumbles, loses health and gets a symptom (no game over)
   const P = PLAY, b = BAD[it.key];
   if (P.invuln > 0) { dropItem(it); return; }
+  if (blockedByShield(it)) return;
+  wav('pig_pain', 0.7);
   P.health = Math.max(0, P.health - b.dmg); P.stumble = P.stumbleMax = b.stumble; P.sym[b.sym] = b.dur; P.combo = 1; P.last = null; P.shake = 0.3; P.lastHarm = it.key; P.stats.harm[it.key] = (P.stats.harm[it.key] || 0) + 1;
   burst(it.x, it.z, 0xff5a3a, 1.3); playGlow = 0.8; glowCol.set(0xff5a3a); popText('-' + b.dmg + ' health', '#c8561b'); BAD_SFX[it.key](); try { navigator.vibrate && navigator.vibrate([40, 30, 60]); } catch (e) { /* no vibration */ }
   toast(b.n, b.why + ' ' + SYM[b.sym] + '.', 4500); dropItem(it);
@@ -2759,7 +2819,7 @@ function playEnter() {
   chase(true, 0.016); hud(true); extra();
 }
 function playLeave() {
-  if (!PLAY.on) return; PLAY.on = false; herdClear(); musicStop(); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1); setDull(0); playGlow = 0; playFlush = 0; playRoot.visible = false; clearItems(); controls.enabled = true;
+  if (!PLAY.on) return; PLAY.on = false; herdClear(); musicStop(); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1); setDull(0); playGlow = 0; playFlush = 0; playRoot.visible = false; clearItems(); clearSpc(); RUN.shieldT = 0; RUN.vipT = 0; controls.enabled = true;
   document.body.classList.remove('gameon'); $('gmsg').style.display = 'none'; $('ptoast').style.display = 'none'; PLAY.st = 'ready'; sunFocus.copy(wc); ground.position.x = 0; gTex.offset.x = 0;
   camera.fov = 45; camera.updateProjectionMatrix(); $('speedfx').style.opacity = 0;
 }
@@ -2798,13 +2858,13 @@ function updatePlay(dt) {
     P.base = Math.min(HERD.on ? HERD_VMAX : d.vmax, P.base + d.ramp * dt); P.boost = Math.max(0, P.boost - dt / 1.2);
     let mult = 1; if (P.stumble > 0) mult *= 0.25 + 0.75 * (1 - P.stumble / P.stumbleMax); if (S.fever > 0) mult *= 0.9; if (S.weak > 0) mult *= 0.8; if (S.thirst > 0) mult *= 0.95; if (P.nut.e < 20) mult *= 0.9;
     P.launch = Math.max(0, (P.launch || 0) - dt); P.speed = P.base * (1 + 0.3 * Math.min(1.4, P.boost)) * mult * (P.launch > 0 ? 1.8 : 1); P.x += P.speed * dt;
-    if (P.y > 0 || P.vy > 0) { P.vy -= 15 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
+    if (P.y > 0 || P.vy > 0) { P.vy -= 15 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; wav('pig_step', 0.35); } }
   } else P.speed = 0;
   /* growth: the pig's size follows its weight; the body looks duller when the health is low */
   const target = Math.cbrt(P.weight / 100); P.scale += (target - P.scale) * Math.min(1, dt * 2); model.scale.setScalar(P.scale);
   const dull = live || P.st === 'card' ? clamp01((100 - P.health) / 100) * 0.55 : 0; setDull(dull);
   playFlush += ((S.fever > 0 ? 0.28 + 0.06 * Math.sin(tt * 6) : 0) - playFlush) * Math.min(1, dt * 3);
-  const dz = LANES[P.lane] - P.z; P.z += dz * Math.min(1, dt * 11); P.shake = Math.max(0, P.shake - dt);
+  const dz = LANES[P.lane] - P.z; P.z += dz * Math.min(1, dt * laneGrip()); P.shake = Math.max(0, P.shake - dt);
   const u = P.stumble > 0 ? 1 - P.stumble / P.stumbleMax : 1, pitch = P.stumble > 0 ? -0.4 * Math.sin(Math.PI * u) : 0, roll = P.stumble > 0 ? 0.18 * Math.sin(u * 14) * (1 - u) : 0, trem = S.tremor > 0 ? 1 : 0;
   model.position.set(P.x + trem * (Math.random() - 0.5) * 0.02, P.y, P.z + trem * (Math.random() - 0.5) * 0.02);
   model.rotation.set(roll, (head > 0 ? 0 : Math.PI) + THREE.MathUtils.clamp(-dz * 0.5, -0.42, 0.42) + trem * (Math.random() - 0.5) * 0.06, pitch); sunFocus.set(P.x, wc.y, P.z);
@@ -2819,6 +2879,7 @@ function updatePlay(dt) {
     }
   });
   herdUpdate(dt, P.st === 'live');
+  runUpdate(dt, live);
   if (live) fillRows();
   updateTrack(); updateFx(dt, tt);
   /* the pig runs faster and the screen shows it */
@@ -2833,12 +2894,156 @@ function playUI() {
   let h = '<h3>Difficulty</h3><div class="row">' + Object.keys(DIFF).map((k) => btn('pdiff', k, DIFF[k].n, P.diff === k)).join('') + '</div><div class="mini">' + d.note + '</div>';
   h += '<button class="start" data-a="pstart">' + label + '</button><div class="mini">Best score (' + d.n + '): <b>' + (P.best[P.diff] || 0) + '</b></div>';
   h += '<h3>How to play</h3>' + list(['The pig runs by itself, faster and faster. Change lane with ← → (or A D). Jump with ↑, W or Space. On a phone: swipe or use the buttons', 'Eat good food to score and to grow. A bigger food gives more points and a bigger speed surge. Different foods in a row build a Variety bonus (x2, x3)', 'Keep the four nutrition meters balanced: if any one runs low, growth slows', 'Harmful food does not end the run: the pig stumbles, loses health and shows a symptom. At zero health it needs a vet', 'Reach 500 points for the stage report. P or Esc pauses']);
+  h += '<h3>Power-ups</h3>' + list(['🛡️ Shield: it floats in the air, so jump to grab it. Harmful food is blocked for about 4.5 s', '⚡ Energy poster: a huge leap, a speed surge and +20 points', '💧 Electrolytes, charcoal and the vet kit: they heal and clear symptoms (they come more often when the pig is unwell)', '😎 VIP glasses (herd stage): the herd leaves and harmful food vanishes for 10 s']) + '<h3>Areas and weather</h3><div class="mini">Every 500 points the pig reaches a new area, and each area teaches one welfare freedom. The weather changes by itself: rain and storms make the ground slippery, a heatwave drains health, fog hides the food. After the fifth area (2500 points) comes the final Welfare Check with a grade A, B or C.</div>';
   h += '<h3>Good food</h3><div class="mini"><span class="dot" style="background:#4bd37b"></span>small · <span class="dot" style="background:#ffc83d"></span>medium · <span class="dot" style="background:#4fe0ff"></span>big: a bigger value gives a brighter glow and a higher sound. Letters show the meters a food fills: E energy, P protein, F fibre, M minerals and vitamins.</div>';
   h += Object.keys(FOODS).map((k) => '<div class="fl">' + iconSvg(k) + '<span>' + FOODS[k].n + ' <small>' + FOODS[k].tag + '</small></span><span class="dot" style="background:#' + TIER[tierOf(FOODS[k].pts)].col.toString(16).padStart(6, '0') + ';flex:none"></span><b>+' + FOODS[k].pts + '</b></div>').join('');
   h += '<h3>Harmful food</h3>' + Object.keys(BAD).map((k) => '<div class="fl bad">' + iconSvg(k) + '<span>' + BAD[k].n + ' <small>(' + BAD[k].short + ')</small></span><b>-' + BAD[k].dmg + '</b></div>').join('');
   h += '<h3>About this simulation</h3><div class="mini">Educational model. Foods, nutrient values, symptoms and numbers are simplified teaching approximations, not feeding advice. General references: NRC Nutrient Requirements of Swine; Diseases of Swine (Zimmerman et al.); Merck Veterinary Manual; WOAH Terrestrial Animal Health Code; EFSA scientific opinions on pig welfare. Ask a veterinarian or nutritionist about real rations.</div>';
   return h;
 }
+/* ============ FEED RUN UPDATES (ported from the Unity "Pig Feed Run") ============ */
+// Real pig sounds, special items (shield, energy poster, medicines, VIP glasses), a weather director, five areas with the five freedoms, and a final Welfare Check.
+/* ---------- real pig sounds (sounds/*.wav), the synth stays as the fallback ---------- */
+const WAV = {}, WAV_NAMES = ['pig_crunch', 'pig_happy', 'pig_no', 'pig_pain', 'pig_step', 'pig_vip'];
+let wavAsked = false;
+function wavLoad() {
+  if (wavAsked || !audio()) return; wavAsked = true;
+  WAV_NAMES.forEach((n) => fetch('sounds/' + n + '.wav').then((r) => r.ok ? r.arrayBuffer() : Promise.reject()).then((b) => actx.decodeAudioData(b)).then((buf) => { WAV[n] = buf; }).catch(() => { /* no file: the synth sounds are used */ }));
+}
+function wav(name, vol = 0.7, rate = 1) {                              // true when the real sound was played
+  if (!sndOn || !audio() || !WAV[name]) return false;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = WAV[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(bus); s.start(); return true;
+}
+
+/* ---------- five areas: one welfare freedom each (every 500 points) ---------- */
+const AREAS = [
+  { n: 'Spring meadow', top: 0x86bde8, hor: 0xdbecf2, ground: 0x7fa24f, weather: ['sun', 'rain', 'fog'], freedom: 'Freedom from hunger and thirst', lesson: 'Good welfare starts with the right feed and clean water. Spoiled, salty or toxic food hurts even a hungry pig.' },
+  { n: 'Summer farm', top: 0x4a96e0, hor: 0xf8e0b0, ground: 0x9aa64a, weather: ['sun', 'heat', 'storm'], freedom: 'Freedom from discomfort', lesson: 'Heat, rain and a hard floor make pigs uncomfortable. Shade, shelter and a dry place to lie keep them well.' },
+  { n: 'Golden autumn', top: 0x7aa8d8, hor: 0xf3dcae, ground: 0xb08a45, weather: ['sun', 'rain', 'fog', 'storm'], freedom: 'Freedom from pain, injury and disease', lesson: 'Harmful food, slippery ground and rough handling cause pain and disease. Prevention is better than treatment.' },
+  { n: 'Sunset orchard', top: 0x6b7fc4, hor: 0xffc79a, ground: 0x8f8a45, weather: ['sun', 'heat', 'fog'], freedom: 'Freedom to express normal behaviour', lesson: 'Pigs root, explore and live in groups. Space, things to chew and enough food let them behave naturally.' },
+  { n: 'Twilight fields', top: 0x3c4f86, hor: 0xc9a9c9, ground: 0x5f7a45, weather: ['sun', 'rain', 'storm', 'fog'], freedom: 'Freedom from fear and distress', lesson: 'Calm handling and enough food for everyone prevent fear and fighting. This is the final welfare inspection.' }
+];
+const PWX = {                                                          // weather in the run: numbers for the sky, light and rain, and what it does to the pig
+  sun: { n: 'Sunny', fx: 'Perfect running weather.', sun: 0.9, elev: 38, cloud: 0.25, rain: 0, fog: 0.026, sunI: 1.9, hemi: 0.85, heat: 0, wet: 0, cold: 0 },
+  rain: { n: 'Rain', fx: 'The ground is slippery: changing lanes is slower.', sun: 0, elev: 40, cloud: 1, rain: 0.8, fog: 0.05, sunI: 0.6, hemi: 0.9, heat: 0, wet: 0.9, cold: 0.4, top: 0x6b7680, hor: 0xb1bac0 },
+  storm: { n: 'Storm', fx: 'Heavy rain and a very slippery ground.', sun: 0, elev: 40, cloud: 1, rain: 1, fog: 0.07, sunI: 0.4, hemi: 0.8, heat: 0, wet: 1, cold: 0.7, top: 0x454e58, hor: 0x8d969c },
+  heat: { n: 'Heatwave', fx: 'The pig loses health in the heat. Water or electrolytes help.', sun: 1, elev: 55, cloud: 0, rain: 0, fog: 0.03, sunI: 2.8, hemi: 0.9, heat: 1, wet: 0, cold: 0, hor: 0xf8e0b0 },
+  fog: { n: 'Fog', fx: 'Food is hard to see until it is close.', sun: 0.2, elev: 30, cloud: 0.7, rain: 0, fog: 0.11, sunI: 1.1, hemi: 0.95, heat: 0, wet: 0.1, cold: 0.2, top: 0xb9c3c8, hor: 0xd8dee0 }
+};
+const RUN = { area: 0, wx: 'sun', wxT: 25, shieldT: 0, heatImm: 0, vipT: 0, spc: [], nShield: 60, nBoost: 40, nMed: 70, nVip: 55, checked: false, bubble: null };
+function setArea(i, quiet) {
+  RUN.area = i; const A = AREAS[i]; setGround(A.ground, 0.95); applyRunWx(RUN.wx);
+  if (!quiet) { toast('Area ' + (i + 1) + ': ' + A.n, A.lesson, 6000); popText('🌍 ' + A.n, '#2f7f86'); }
+}
+function applyRunWx(k) {
+  const A = AREAS[RUN.area], W = PWX[k]; RUN.wx = k;
+  Object.assign(WX_PLAY, W, { top: W.top || A.top, hor: W.hor || A.hor, sunC: k === 'heat' ? 0xffd59a : 0xfff4e0 });
+}
+function weatherDirector(dt) {                                          // every 30 to 45 s; kinder when the pig struggles, harsher when it does very well
+  RUN.wxT -= dt; if (RUN.wxT > 0) return; RUN.wxT = 30 + Math.random() * 15;
+  const P = PLAY, struggling = P.health < 40, dominating = P.health > 85 && P.combo >= 2, pool = [];
+  AREAS[RUN.area].weather.forEach((w) => { if (w === RUN.wx) return; const harsh = w === 'storm' || w === 'heat' || w === 'rain'; pool.push([w, struggling ? (harsh ? 0.15 : 2.5) : dominating ? (harsh ? 2.2 : 0.6) : 1]); });
+  if (!pool.length) return;
+  let u = Math.random() * pool.reduce((a, p) => a + p[1], 0), pick = pool[0][0]; for (const p of pool) { if (u < p[1]) { pick = p[0]; break; } u -= p[1]; }
+  applyRunWx(pick); toast(PWX[pick].n + ': ' + PWX[pick].fx, '', 4000);
+}
+
+/* ---------- special items ---------- */
+const MEDS = { lyte: { n: 'Electrolytes', heal: 15, w: 3, what: 'Cleared thirst and weakness, and protects from the heat for a while.' }, charcoal: { n: 'Activated charcoal', heal: 20, w: 2, all: true, what: 'Absorbed the toxins: all symptoms cleared.' }, vetkit: { n: 'Vet kit', heal: 40, w: 0.7, all: true, what: 'A full treatment: big heal and all symptoms cleared.' } };
+const SPC_COL = { shield: 0x4fe0ff, boost: 0xff9a1f, med: 0x5fd38b, vip: 0xb967ff };
+const SPC_TEX = {};
+function spcTex(key) { if (!SPC_TEX[key]) { SPC_TEX[key] = new THREE.TextureLoader().load(WICO(key)); SPC_TEX[key].colorSpace = THREE.SRGBColorSpace; } return SPC_TEX[key]; }
+function makeSpc(kind, x, z, med) {
+  const key = kind === 'med' ? med : kind, g = new THREE.Group(), high = kind === 'shield';
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spcTex(key), transparent: true, depthWrite: false, fog: true })); sp.scale.set(0.8, 0.8, 1); sp.position.y = high ? 1.35 : 0.65; g.add(sp);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: SPC_COL[kind], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.45 })); halo.scale.set(1.1, 1.1, 1); halo.position.y = sp.position.y; g.add(halo);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.24, 16), SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; g.add(sh);
+  g.position.set(x, 0, z); playRoot.add(g);
+  const it = { kind, med, x, z, g, sp, halo, high, ph: Math.random() * 6.28 }; RUN.spc.push(it); return it;
+}
+function dropSpc(it) { const i = RUN.spc.indexOf(it); if (i < 0) return; RUN.spc.splice(i, 1); playRoot.remove(it.g); it.sp.material.dispose(); it.halo.material.dispose(); it.g.children[2].geometry.dispose(); }
+function clearSpc() { RUN.spc.slice().forEach(dropSpc); }
+function spawnSpc() {
+  const P = PLAY, ahead = P.x + 32, lane = () => LANES[(Math.random() * 3) | 0];
+  if (ahead >= RUN.nShield) { makeSpc('shield', ahead, lane()); RUN.nShield = ahead + 110 + Math.random() * 50; }
+  if (ahead >= RUN.nBoost) { makeSpc('boost', ahead + 0.8, lane()); RUN.nBoost = ahead + 70 + Math.random() * 30; }
+  if (ahead >= RUN.nMed) {                                              // medicines come more often when the pig is unwell
+    const ks = Object.keys(MEDS); let u = Math.random() * ks.reduce((a, k) => a + MEDS[k].w, 0), m = ks[0]; for (const k of ks) { if (u < MEDS[k].w) { m = k; break; } u -= MEDS[k].w; }
+    makeSpc('med', ahead + 1.6, lane(), m); RUN.nMed = ahead + (P.health < 60 ? 45 : 80) + Math.random() * 30;
+  }
+  if (HERD.on && ahead >= RUN.nVip && RUN.vipT <= 0) { makeSpc('vip', ahead + 2.2, lane()); RUN.nVip = ahead + 120 + Math.random() * 50; }
+}
+function takeSpc(it) {
+  const P = PLAY, S = P.sym, col = SPC_COL[it.kind];
+  burst(it.x, it.z, col, 1.6); glowCol.set(col); playGlow = 1;
+  if (it.kind === 'shield') {
+    RUN.shieldT = 4 + Math.random(); popText('🛡️ SHIELD!', '#1a9fc4'); toast('Shield on! Harmful food is blocked for ' + RUN.shieldT.toFixed(1) + ' s.', '', 3000);
+    beep(500, 1200, 0.2, 'sine', 0.1); beep(800, 1800, 0.25, 'sine', 0.09, 0.12);
+  } else if (it.kind === 'boost') {
+    P.vy = 9.5; P.y = Math.max(P.y, 0.02); P.launch = 1.6; P.boost = 1.4; P.shake = 0.25; P.invuln = Math.max(P.invuln, 1.6);
+    P.score += 20; P.health = Math.min(100, P.health + 4); popText('⚡ POWER JUMP! +20', '#e07b00'); toast('Energy poster! A huge leap and a speed surge.', '', 3000);
+    beep(350, 700, 0.12, 'triangle', 0.09); beep(520, 1040, 0.14, 'triangle', 0.09, 0.09); beep(780, 1560, 0.22, 'triangle', 0.09, 0.19); wav('pig_happy', 0.6, 1.1);
+    if (P.score >= P.nextMs) milestone();
+  } else if (it.kind === 'med') {
+    const m = MEDS[it.med]; P.health = Math.min(100, P.health + m.heal);
+    if (m.all) Object.keys(S).forEach((k) => { S[k] = 0; }); else { S.thirst = 0; S.weak = 0; RUN.heatImm = 14; }
+    popText('+' + m.heal + ' health', '#2f9a5a'); toast(m.n + ': ' + m.what, '', 3500); beep(660, 990, 0.12, 'sine', 0.09); beep(990, 1320, 0.14, 'sine', 0.09, 0.1);
+  } else if (it.kind === 'vip') {
+    RUN.vipT = 10; if (!wav('pig_vip', 0.8)) { beep(523, 660, 0.1, 'sine', 0.09); beep(784, 1047, 0.1, 'sine', 0.09, 0.2); beep(1047, 1568, 0.3, 'sine', 0.08, 0.3); }
+    P.items.slice().forEach((x) => { if (x.bad) { burst(x.x, x.z, 0xd8d8e6, 1); dropItem(x); } });
+    HERD.pigs.forEach((p) => burst(p.x, p.z, 0xd8d8e6, 1.3));
+    popText('😎 VIP!', '#8e44d6'); toast('VIP! The herd leaves and harmful food vanishes for 10 seconds.', '', 4000);
+  }
+  dropSpc(it);
+}
+function blockedByShield(it) {                                           // called from hitBad
+  if (RUN.shieldT <= 0) return false;
+  burst(it.x, it.z, SPC_COL.shield, 1.2); popText('BLOCKED: ' + BAD[it.key].n, '#1a9fc4'); beep(900, 600, 0.12, 'square', 0.04); dropItem(it); return true;
+}
+
+/* ---------- the final Welfare Check (after the fifth area) ---------- */
+function welfareCheckCard() {
+  const P = PLAY, bad = Object.keys(P.stats.harm).reduce((a, k) => a + P.stats.harm[k], 0), grade = bad <= 2 && P.health >= 85 ? 'A' : bad <= 6 && P.health >= 60 ? 'B' : 'C';
+  const col = grade === 'A' ? '#2f9a5a' : grade === 'B' ? '#d4a017' : '#c8561b';
+  showCard('<h2 style="color:' + col + '">Welfare Check: Grade ' + grade + '</h2><div class="mini">' + P.score + ' points · ' + P.weight.toFixed(1) + ' kg · health ' + Math.round(P.health) + '% · ' + bad + ' harmful foods</div>' +
+    '<p>The pig ran through all five areas. Each one was a welfare freedom:</p><div class="reps">' + AREAS.map((a, i) => '<div class="rep"><span>' + (i + 1) + '. ' + a.freedom + '</span></div>').join('') + '</div>' +
+    '<p>' + (grade === 'A' ? 'Excellent: healthy, well fed and almost no harmful food.' : grade === 'B' ? 'Good, but some harmful food or low health on the way. Read the foods list and try again.' : 'The pig got hurt too often. Learn which foods are harmful and pick up medicines when it is unwell.') + '</p>' +
+    '<div class="btns"><button class="on" data-a="pcont">Keep running</button><button data-a="pmenu">Menu</button></div>');
+  wav(grade === 'C' ? 'pig_no' : 'pig_happy', 0.8);
+}
+
+/* ---------- per frame (called from updatePlay) ---------- */
+function runReset() {
+  clearSpc(); Object.assign(RUN, { area: 0, wxT: 25, shieldT: 0, heatImm: 0, vipT: 0, nShield: 60, nBoost: 40, nMed: 70, nVip: 55, checked: false });
+  applyRunWx('sun'); setArea(0, true); wavLoad();
+}
+function runUpdate(dt, live) {
+  const P = PLAY, tt = performance.now() / 1000;
+  if (!RUN.bubble) { RUN.bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: SPC_COL.shield, transparent: true, opacity: 0.18, depthWrite: false })); RUN.bubble.visible = false; playRoot.add(RUN.bubble); }
+  if (live) {
+    RUN.shieldT = Math.max(0, RUN.shieldT - dt); RUN.heatImm = Math.max(0, RUN.heatImm - dt);
+    if (RUN.vipT > 0) { RUN.vipT -= dt; if (RUN.vipT <= 0) { HERD.pigs.forEach((p) => { p.x = P.x + 3 + Math.random() * 4; if (p.root) p.root.visible = true; if (p.badge) p.badge.visible = true; }); toast('The herd is back.', '', 2500); } }
+    weatherDirector(dt);
+    if (RUN.wx === 'heat' && RUN.heatImm <= 0 && P.invuln <= 0) P.health = Math.max(0, P.health - 0.8 * dt);   // the heat drains health (water clears thirst, electrolytes protect)
+    const area = Math.min(AREAS.length - 1, Math.floor(P.score / 500));
+    if (area !== RUN.area) setArea(area);
+    if (!RUN.checked && P.score >= 2500) { RUN.checked = true; saveBest(); toCard(welfareCheckCard); }
+    spawnSpc();
+  }
+  if (RUN.vipT > 0) HERD.pigs.forEach((p) => { if (p.root) p.root.visible = false; if (p.badge) p.badge.visible = false; if (p.mark) p.mark.visible = false; });
+  const win = 0.35 + 0.4 * P.scale;
+  RUN.spc.slice().forEach((it) => {
+    const base = it.high ? 1.35 : 0.65; it.sp.position.y = base + 0.08 * Math.sin(tt * 3 + it.ph); it.halo.position.y = it.sp.position.y; it.halo.material.opacity = (0.32 + 0.14 * Math.sin(tt * 5 + it.ph)) * clamp01((it.x - camera.position.x - 0.8) / 2.4);
+    const fade = clamp01((it.x - camera.position.x - 0.8) / 2.4); it.sp.material.opacity = fade;
+    if (it.x < P.x - 8) { dropSpc(it); return; }
+    const near = Math.abs(it.x - (P.x + 0.2 * P.scale)) < win && Math.abs(it.z - P.z) < 0.65;
+    if (live && near && (it.high ? P.y > 0.35 : P.y < 0.9)) takeSpc(it);    // the shield floats: jump to grab it
+  });
+  RUN.bubble.visible = RUN.shieldT > 0 && P.on;
+  if (RUN.bubble.visible) { const s = 0.45 + 0.4 * P.scale; RUN.bubble.position.set(P.x + 0.1, P.y + 0.4 * P.scale + 0.12, P.z); RUN.bubble.scale.setScalar(s * (1 + 0.04 * Math.sin(tt * 8))); RUN.bubble.material.opacity = RUN.shieldT < 1 ? 0.13 * (0.5 + 0.5 * Math.sin(tt * 20)) : 0.13; }
+}
+const laneGrip = () => (RUN.wx === 'rain' || RUN.wx === 'storm') ? 5.5 : 11;   // slippery ground: slower lane changes
+
 /* controls: keyboard, swipes, touch buttons */
 const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump' };
 window.addEventListener('keydown', (e) => {
@@ -2942,12 +3147,14 @@ function herdPick(p) {                                                 // what d
   return best;
 }
 function herdClaim(it, dPlayer) {                                      // the pig that reaches this item before the player (or null): first to arrive takes it
+  if (RUN.vipT > 0) return null;                                       // VIP: the herd is away
   let best = null, bd = dPlayer;
   HERD.pigs.forEach((p) => { if (p.st === 'lie' || p.flinch > 0 || p.eatT > 0.3 || (p.hunger < 0.2 && p.tgt !== it)) return;
     const dx = Math.abs(it.x - (p.x + 0.2 * p.S)), dz = Math.abs(it.z - p.z); if (dx < 0.45 + 0.3 * p.S && dz < 0.55 && dx + dz < bd) { bd = dx + dz; best = p; } });
   return best;
 }
 function herdEat(p, it) {
+  if (RUN.vipT > 0) return;
   const f = FOODS[it.key], gf = 0.4 + 0.6 * clamp(p.cond / 60, 0, 1), kg = f.pts * 0.07 * HGROW * gf;
   p.hunger = Math.max(0, p.hunger - (0.10 + 0.02 * f.pts)); p.since = 0; p.eatT = 0.7; p.tgt = null; p.fed++; p.w += kg; p.flagged = false;
   if (it.key === 'water') p.cond = Math.min(100, p.cond + 8);
@@ -3132,7 +3339,7 @@ function applyPath() {
 }
 
 function home() {
-  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d, dir: c.dir }; return; }
+  if (sc === 'pen' || sc === 'welfare') { const c = (sc === 'pen' ? PEN_STEPS[si] : PEN_STEPS.find((d) => d.id === WEL.house)).cam, H = head > 0 ? 1 : -1; const np = sc === 'welfare' ? +WEL.pens : 1, sx = np === 2 ? welPenOff(1) / 2 : 0; fly = { target: new THREE.Vector3(bodyC.x + c.t[0] * H + sx, groundY + c.t[1], bodyC.z + c.t[2]), dist: c.d * (1 + 0.8 * (np - 1)), dir: c.dir }; return; }
   if (sc === 'crowd') { fly = { target: new THREE.Vector3(0, 0.25 * CR.S, 0.1 * CR.S), dist: 5.4 * CR.S + 0.6, dir: [0.3, 0.9, 1] }; return; }
   const w = sc === 'walk'; fly = { target: homeBox.getCenter(new THREE.Vector3()), dist: homeBox.getSize(new THREE.Vector3()).length() * (w ? 1.4 : 1.25), dir: w ? WALK_DIR : DIR }; }
 function focus() {
@@ -3321,6 +3528,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', () => { if (WEL.on && sc === 'welfare') wgRender(); });
 window.addEventListener('resize', resize); resize();
 /* phone: the 3D view is only the area above the sheet, and the sheet can be dragged or tapped to fold */
 {
