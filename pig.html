@@ -419,6 +419,7 @@ body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #a
 #life h2,#life h3{margin:0}
 .lf-card,.lf-total,.lf-strip{position:absolute;background:rgba(255,255,255,.97);border-radius:20px;box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 30px rgba(20,50,40,.12)}
 .lf-card{top:var(--lftop,64px);left:12px;width:420px;max-height:calc(100% - var(--lftop,64px) - 212px);padding:14px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.lf-fold{display:none!important;margin-left:auto;place-items:center;width:34px;height:34px;flex:none;border:0;border-radius:10px;background:#eef4f1;font-size:.9rem;color:#23343c}
 .lf-head{display:flex;align-items:center;gap:12px}.lf-hi{width:52px;height:52px}.lf-head small{color:#5f727b;font-weight:700;font-size:.75rem}.lf-head h2{font-size:1.45rem}
 .lf-card>p{margin:0;color:#3d4f57;line-height:1.4}
 .lf-list{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px;min-height:0}
@@ -446,7 +447,9 @@ body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #a
 @media (max-width:1100px){.lf-total{display:none}}
 @media (max-width:820px){
   #life{font-size:13px}
-  .lf-card{left:8px;right:8px;width:auto;top:auto;bottom:188px;max-height:46%;padding:10px 12px}.lf-head h2{font-size:1.15rem}.lf-hi{width:40px;height:40px}.lf-card>p{font-size:.85rem}
+  .lf-card{left:8px;right:8px;width:auto;top:auto;bottom:186px;max-height:36%;padding:10px 12px;gap:6px}
+  .lf-head{cursor:pointer}.lf-fold{display:grid!important}.lf-card.fold>p,.lf-card.fold .lf-list{display:none}
+  .lf-top h3{display:none}.lf-seg{flex:1}.lf-seg button{flex:1}.lf-head h2{font-size:1.15rem}.lf-hi{width:40px;height:40px}.lf-card>p{font-size:.85rem}
   .lf-strip{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:178px}.lf-key{display:none}.lf-st{flex:0 0 132px}.lf-top{flex-wrap:nowrap;gap:8px}.lf-top h3{font-size:.8rem;line-height:1.1}.lf-seg button{padding:5px 8px!important;font-size:.7rem}.lf-strip{gap:6px}
 }
 /* ============ ONE LOOK FOR EVERY TAB ============ */
@@ -465,8 +468,8 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 #bEye{background:#ffe1e4;color:#8a2c3b;box-shadow:0 4px 0 #e9a9b2;padding:0 14px 0 8px;gap:6px;font-size:.84rem}#bEye img{width:30px;height:30px}#bEye:hover{background:#ffd3d8}
 #bEye:not(.on){animation:eyehi 2.4s ease-in-out 3}@keyframes eyehi{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}#bEye.on{background:#e2463b;color:#fff;box-shadow:0 4px 0 #a8302a}
 #bSrc{background:#fff;box-shadow:0 4px 0 #c7d3ce}
-#info,#layers{top:var(--itop,64px)}
-#info{width:380px;max-height:calc(100% - var(--itop,64px) - 16px)}
+#layers{top:var(--itop,64px)}
+@media (min-width:821px){#info{top:var(--itop,64px);width:380px;max-height:calc(100% - var(--itop,64px) - 16px)}}
 #ihead{background:#fff;padding:16px 18px 8px;border-radius:20px 20px 0 0}
 #ibody{padding:0 18px 16px}
 #tag,#info h3,#layers .lt{font-size:.68rem;letter-spacing:.08em;font-weight:800;color:#5f727b}
@@ -498,7 +501,7 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 .src-i a{color:#23343c;font-weight:700;text-decoration:none;line-height:1.35;display:block}.src-i a:hover{color:#2a75ad}
 .src-i small{display:block;color:#5f727b;margin-top:4px}
 .src-f{font-size:.8rem;color:#5f727b!important}
-@media (max-width:820px){#bEye,#bSrc{height:36px;min-width:36px;padding:0 7px}#info{width:auto;right:12px}}
+@media (max-width:820px){#bEye,#bSrc{height:36px;min-width:36px;padding:0 7px}#ihead{border-radius:18px 18px 0 0}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -2717,14 +2720,14 @@ function lfRender() {
   const on = sc === 'life';
   document.body.classList.toggle('lfon', on);
   el.style.display = on ? 'block' : 'none';
-  if (!on) return;
+  if (!on) { if (window.syncSheet) requestAnimationFrame(window.syncSheet); return; }
   LF.si = si;
   el.style.zoom = innerWidth <= 820 ? Math.min(1, innerHeight / 760) : Math.max(0.55, Math.min(1, innerHeight / 920, innerWidth / 1500));
   const z = parseFloat(el.style.zoom) || 1, tb = $('top').getBoundingClientRect(), vb = el.getBoundingClientRect();
   el.style.setProperty('--lftop', Math.max(52, tb.bottom - vb.top + 8) / z + 'px');
   const S = LIFE[si];
   /* the stage card */
-  let h = '<div class="lf-card"><div class="lf-head">' + wgI(S.ico, 'lf-hi') + '<div><small>Stage ' + (si + 1) + ' of ' + LIFE.length + ' · ' + S.age + '</small><h2>' + S.n + '</h2></div></div><p>' + S.d + '</p>';
+  let h = '<div class="lf-card' + (LF.fold ? ' fold' : '') + '"><div class="lf-head" data-l="fold">' + wgI(S.ico, 'lf-hi') + '<div><small>Stage ' + (si + 1) + ' of ' + LIFE.length + ' · ' + S.age + '</small><h2>' + S.n + '</h2></div><button class="lf-fold" data-l="fold" aria-label="Show or hide the challenges">' + (LF.fold ? '▴' : '▾') + '</button></div><p>' + S.d + '</p>';
   h += '<div class="lf-list">' + S.ch.map((x, i) => {
     const k = lfCase(x), open = LF.open === i;
     const pill = k ? '<span class="lf-pill" style="background:' + LF_LV[k.lv][1] + (k.lv === 3 ? ';color:#fff' : '') + '">' + LF_LV[k.lv][0] + '</span>' : '<span class="lf-pill ok">Avoided</span>';
@@ -2749,6 +2752,16 @@ function lfRender() {
     return (i ? '<span class="lf-arr">›</span>' : '') + '<button class="lf-st' + (i === si ? ' on' : '') + '" data-l="st:' + i + '">' + wgI(st.ico) + '<b>' + st.n + '</b><small>' + st.age + '</small>' + lfBar(parts, LF_MAX) + '</button>';
   }).join('') + '</div></div>';
   el.innerHTML = h;
+  const on1 = el.querySelector('.lf-st.on'), row = el.querySelector('.lf-stages');   // keep the current stage in view in the strip
+  if (on1 && row) row.scrollLeft = Math.max(0, on1.offsetLeft - (row.clientWidth - on1.offsetWidth) / 2 - row.offsetLeft);
+  lfSheet();
+}
+/* phone: the 3D view is the area above the Life card, so the pig is never behind it */
+function lfSheet() {
+  const card = document.querySelector('#life .lf-card');
+  if (!card || innerWidth > 820) return;
+  document.documentElement.style.setProperty('--sheet', Math.max(0, innerHeight - card.getBoundingClientRect().top + 6) + 'px');
+  clearTimeout(lfSheet.t); lfSheet.t = setTimeout(() => { if (sc === 'life') home(); }, 120);
 }
 function lfGo(go) {
   if (go.t === 'path') { sc = 'path'; si = Math.max(0, PATH_STEPS.findIndex((d) => d.id === go.id)); render(); }
@@ -2763,6 +2776,7 @@ $('life').addEventListener('click', (e) => {
   if (k === 'st') { LF.open = -1; si = +v; render(); return; }
   if (k === 'mode') { LF.better = v === '1'; lfRender(); return; }
   if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); return; }
+  if (k === 'fold') { if (innerWidth > 820) return; LF.fold = !LF.fold; lfRender(); return; }
   if (k === 'go') { const g = LIFE[si].ch[+v].go; if (g) lfGo(g); }
   if (k === 'src') { e.preventDefault(); showSources(); }
 });
@@ -3858,10 +3872,11 @@ window.addEventListener('resize', resize); resize();
   let r1, r2, tf;
   const refit = () => { clearTimeout(tf); tf = setTimeout(() => { if (mq.matches && sc !== 'play') focus(); }, 280); };
   if (window.ResizeObserver) {
-    new ResizeObserver(() => { cancelAnimationFrame(r1); r1 = requestAnimationFrame(() => { syncSheet(); refit(); }); }).observe(info);
+    new ResizeObserver(() => { cancelAnimationFrame(r1); r1 = requestAnimationFrame(() => { if (sc === 'life') return; syncSheet(); refit(); }); }).observe(info);
     new ResizeObserver(() => { cancelAnimationFrame(r2); r2 = requestAnimationFrame(resize); }).observe(box);
   }
   mq.addEventListener('change', () => { syncSheet(); resize(); }); syncSheet();
+  window.syncSheet = syncSheet;
   let y0 = null, h0 = 0, moved = false;
   hd.addEventListener('pointerdown', (e) => { if (!mq.matches || e.target.closest('button')) return; y0 = e.clientY; h0 = info.offsetHeight; moved = false; hd.setPointerCapture(e.pointerId); });
   hd.addEventListener('pointermove', (e) => {
