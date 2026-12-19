@@ -1605,8 +1605,16 @@ const nextWood = () => woodMats[penCtr++ % woodMats.length];
 const PM = { steel: mkMat(0xaab4bb, 0.35, { metalness: 0.7 }), dark: mkMat(0x2c2a26, 1), concrete: mkMat(0xb3b1aa, 0.95), concrete2: mkMat(0xa6a49d, 0.95), mud: mkMat(0x5a4630, 0.15),
   roof: mkMat(0x6f7f89, 0.55, { metalness: 0.35 }), hay: mkMat(0xd8b858, 1), feed: mkMat(0xc9a35a, 1), rubber: mkMat(0x3b3f44, 0.9), gate: mkMat(0xb8935a, 0.8), plastic: mkMat(0xcf3a3a, 0.5), lamp: mkMat(0x9a2f2f, 0.5, { metalness: 0.4 }) };
 const wallMat = (c) => mkMat(c, 0.9, { transparent: true });
-const effOpt = () => sc === 'welfare' ? Object.assign({}, penOpt, WEL.opt, { dirty: WEL.opt.dirty || WEL.N >= 25 }) : Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
-function activePen() { return sc === 'life' ? LIFE[si].pen : sc === 'pen' ? PEN_STEPS[si].id : sc === 'welfare' ? WEL.house : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
+const effOpt = () => sc === 'life' ? Object.assign({ wallow: true, double: false, dirty: false, enrich: false, crate: false }, lifePen()[1]) : sc === 'welfare' ? Object.assign({}, penOpt, WEL.opt, { dirty: WEL.opt.dirty || WEL.N >= 25 }) : Object.assign({}, penOpt, { dirty: sc === 'air' ? AIR.N >= 25 : penOpt.dirty });
+/* Life tab: the pen and its options for common and better practice at each stage */
+const LIFE_PEN = {
+  birth: { c: ['farrow', { crate: true }], b: ['farrow', { crate: false }] },
+  wean: { c: ['slat', {}], b: ['straw', {}] },
+  nursery: { c: ['slat', { enrich: false }], b: ['slat', { enrich: true }] },
+  grow: { c: ['slat', {}], b: ['straw', {}] }
+};
+const lifePen = () => { const p = LIFE_PEN[LIFE[si].id]; return p ? p[LF.better ? 'b' : 'c'] : [LIFE[si].pen, {}]; };
+function activePen() { return sc === 'life' ? lifePen()[0] : sc === 'pen' ? PEN_STEPS[si].id : sc === 'welfare' ? WEL.house : sc === 'air' ? 'straw' : (sc === 'overview' || sc === 'eating' || sc === 'path') ? 'paddock' : null; }
 
 function pbox(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); g.add(b); return b; }
 function pcyl(g, r, h, x, y, z, m, rz = 0) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), m); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
@@ -2776,7 +2784,7 @@ $('life').addEventListener('click', (e) => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   const [k, v] = b.dataset.l.split(':');
   if (k === 'st') { LF.open = -1; si = +v; render(); return; }
-  if (k === 'mode') { LF.better = v === '1'; lfRender(); return; }
+  if (k === 'mode') { LF.better = v === '1'; lfRender(); penMode(); return; }
   if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); return; }
   if (k === 'fold') { if (innerWidth > 820) return; LF.fold = !LF.fold; lfRender(); return; }
   if (k === 'go') { const g = LIFE[si].ch[+v].go; if (g) lfGo(g); }
