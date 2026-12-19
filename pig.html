@@ -302,6 +302,12 @@ html,body{overscroll-behavior:none}
   #tabs button{font-size:0;gap:0;padding:8px 10px}
   #tabs button.on{font-size:.82rem;gap:6px;padding:8px 13px}
 }
+/* phone: Walking weather chip and Breathing readout become small, translucent pills so they do not cover the pig */
+@media (max-width:820px){
+  #wxhud,#airhud{top:calc(56px + env(safe-area-inset-top));gap:8px;padding:3px 10px;font-size:.68rem;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 2px 8px rgba(20,50,40,.12);max-width:calc(100% - 16px)}
+  #wxhud b,#airhud b{font-size:.8rem}
+  #airTrace{display:none}
+}
 /* ============ WELFARE GAME SCREEN ============ */
 body.wgon #info,body.wgon #layers,body.wgon #welhud,body.wgon #bLay,body.wgon #legend,body.wgon #axis,body.wgon #pick{display:none!important}
 body.wgon:not(.gameon) #ptoast[style*="block"]{display:block!important;top:auto;bottom:262px;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:min(420px,calc(100% - 24px));text-align:center;z-index:9;background:#1d2d34;color:#fff;border-radius:14px}
