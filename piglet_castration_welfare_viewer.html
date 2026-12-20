@@ -178,6 +178,61 @@ a{color:#176249;text-decoration:underline;text-underline-offset:2px}
   .cumBox{font-size:10.2px}
   .sliderHint,#orientHint{display:none}
 }
+
+/* Compact desktop & laptop layout to maximize unobstructed 3D viewport */
+#top{top:7px;left:8px;right:8px;gap:8px}
+#headlineCard{padding:6px 10px;max-width:440px;border-radius:11px}
+#headlineCard h1{font-size:13.5px;line-height:1.2}
+#headlineCard p.lead{font-size:10.8px;line-height:1.3;margin-top:2px}
+.legendRow{gap:4px;margin-top:4px}
+.pChip{font-size:10px;padding:2px 7px}
+.badgeRow{gap:3px;margin-top:4px}
+.schematicBadge,.atlasBadge,.discBadge{font-size:9.4px;line-height:1.22;padding:1.5px 5.5px;border-radius:5px}
+#topActions{gap:4px}
+#topActions button{padding:5px 9px;font-size:11px}
+#sideCard{left:8px;width:264px;padding:8px 10px;border-radius:11px}
+#phaseTitle{font-size:13px;margin-top:3px;line-height:1.25}
+#phaseDur{font-size:10.6px}
+#phaseSummary{font-size:11.2px;line-height:1.36;margin-top:4px}
+.secTitle{font-size:9.4px;margin:6px 0 3px}
+.probRow{grid-template-columns:74px 1fr 42px;gap:5px;font-size:10.5px}
+.probTrack{height:7px}
+.noteBox{margin-top:6px;padding:5px 7px;font-size:10.5px;line-height:1.34;border-radius:7px}
+.tagBadge{font-size:9px;padding:1.5px 5.5px}
+#layers{right:8px;width:206px;padding:8px 10px;border-radius:11px}
+.sw{padding:3.5px 1px;font-size:11px;gap:6px}
+.sw .dot{width:8px;height:8px;margin-right:5px}
+.sw input{width:28px;height:15px}
+.sw input::after{width:11px;height:11px;top:2px;left:2px}
+.sw input:checked::after{left:15px}
+.btnGrid{gap:3px;margin-top:4px}
+.btnGrid button{padding:4.5px 4px;font-size:10.5px;border-radius:6px}
+.btnFull{padding:4px 6px;font-size:10.5px;margin-top:4px;border-radius:6px}
+.brainCtl{margin-top:5px;padding:5px 6px;border-radius:7px}
+.brainCtl label.rng{font-size:10.5px;margin-bottom:2px}
+.regBtn{padding:3.5px 6px;font-size:10.4px;border-radius:6px}
+.pathwayNote{font-size:9.6px;margin-top:3px;line-height:1.28}
+#timeline{left:8px;right:8px;bottom:7px;padding:6px 10px;border-radius:11px}
+.tlTop{gap:4px;margin-bottom:4px}
+.segTabs{gap:4px}
+.segTabs button{font-size:10.8px;padding:3.5px 8px}
+.cumBox{font-size:10px;line-height:1.25}
+.stripWrap{height:12px;border-radius:6px}
+.sliderRow{margin-top:3px;gap:8px}
+.sliderRow input[type=range]{height:5px}
+.sliderHint{font-size:9.8px}
+#orientHint{font-size:9.6px;padding:2px 8px}
+.deskToggle{display:inline-flex}
+@media (min-width:981px){
+  #sideCard.deskHidden,#layers.deskHidden{display:none!important}
+}
+@media (max-height:680px){
+  #orientHint{display:none}
+}
+@media (max-width:980px){
+  .deskToggle{display:none!important}
+  #sideCard,#layers{width:auto}
+}
 </style>
 </head>
 <body>
@@ -199,14 +254,16 @@ a{color:#176249;text-decoration:underline;text-underline-offset:2px}
       <button class="pChip excru" data-pdef="excru">Excruciating</button>
     </div>
     <div class="badgeRow">
-      <span class="schematicBadge">Grower-pig base mesh (full-resolution skin &amp; hooves), not to scale. Castration is done at about 1–7 days old.</span>
-      <span class="atlasBadge">Brain: 4-week-old piglet magnetic resonance imaging atlas (CC0 1.0) — not 1–7 days old.</span>
+      <span class="schematicBadge">Grower-pig mesh, not to scale (castration ~1–7 days old).</span>
+      <span class="atlasBadge">Brain: 4-week piglet magnetic resonance imaging atlas (CC0 1.0), not 1–7 days.</span>
       <span class="discBadge">Independent educational piece. Not produced, reviewed, or endorsed by the Welfare Footprint Institute.</span>
     </div>
   </div>
   <div id="topActions">
     <button id="btnBrain">Brain &amp; evidence tiers</button>
     <button id="btnSources">Sources &amp; confidence</button>
+    <button id="btnDeskInfo" class="deskToggle">Hide phase</button>
+    <button id="btnDeskLayers" class="deskToggle">Hide layers</button>
     <button id="btnMobileInfo" class="mobileToggle">Phase</button>
     <button id="btnMobileLayers" class="mobileToggle">Layers</button>
     <button id="btnMobileRegions" class="mobileToggle">Brain sheet</button>
@@ -1011,6 +1068,14 @@ $('btnSources').addEventListener('click', () => $('sourcesModal').classList.add(
 document.querySelectorAll('.closeModal').forEach((b) => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
 document.querySelectorAll('.modalWrap').forEach((m) => m.addEventListener('click', (e) => { if(e.target === m) m.classList.remove('open'); }));
 
+$('btnDeskInfo').addEventListener('click', (e) => {
+  const hidden = $('sideCard').classList.toggle('deskHidden');
+  e.currentTarget.textContent = hidden ? 'Show phase' : 'Hide phase';
+});
+$('btnDeskLayers').addEventListener('click', (e) => {
+  const hidden = $('layers').classList.toggle('deskHidden');
+  e.currentTarget.textContent = hidden ? 'Show layers' : 'Hide layers';
+});
 $('btnMobileInfo').addEventListener('click', () => { $('layers').classList.remove('open'); $('sideCard').classList.toggle('open'); });
 $('btnMobileLayers').addEventListener('click', () => { $('sideCard').classList.remove('open'); $('layers').classList.toggle('open'); });
 $('btnMobileRegions').addEventListener('click', () => {
@@ -1067,11 +1132,13 @@ function layoutPanels(){
       $(id).style.top = 'auto'; $(id).style.bottom = bot + 'px'; $(id).style.maxHeight = maxH + 'px';
     });
   } else {
-    const topL = Math.round($('headlineCard').getBoundingClientRect().bottom + 10);
-    const topR = Math.round($('topActions').getBoundingClientRect().bottom + 10);
-    $('sideCard').style.top = topL + 'px'; $('sideCard').style.bottom = 'auto'; $('sideCard').style.maxHeight = `calc(100% - ${topL + tlH + 24}px)`;
-    $('layers').style.top = topR + 'px'; $('layers').style.bottom = 'auto'; $('layers').style.maxHeight = `calc(100% - ${topR + tlH + 24}px)`;
-    $('orientHint').style.bottom = (tlH + 14) + 'px';
+    const topL = Math.round($('headlineCard').getBoundingClientRect().bottom + 6);
+    const topR = Math.round($('topActions').getBoundingClientRect().bottom + 6);
+    const availL = Math.max(120, Math.round(window.innerHeight - topL - tlH - 14));
+    const availR = Math.max(120, Math.round(window.innerHeight - topR - tlH - 14));
+    $('sideCard').style.top = topL + 'px'; $('sideCard').style.bottom = 'auto'; $('sideCard').style.maxHeight = availL + 'px';
+    $('layers').style.top = topR + 'px'; $('layers').style.bottom = 'auto'; $('layers').style.maxHeight = availR + 'px';
+    $('orientHint').style.bottom = (tlH + 11) + 'px';
   }
 }
 function resize(){
