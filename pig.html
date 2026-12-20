@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pig Anatomy & Pathology | Interactive 3D</title>
+<meta name="description" content="Interactive 3D pig anatomy, welfare lab, and featured evidence viewer exploring surgical castration of piglets without pain relief over time.">
+<meta property="og:title" content="Pig Virtual Lab &amp; Piglet Castration: Pain Over Time">
+<meta property="og:description" content="Interactive 3D pig anatomy, farm welfare scenarios, and an independent educational diagram exploring piglet castration pain over time.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://emanwaly1.github.io/organ-interactive/pig.html#castration">
+<meta property="og:image" content="https://emanwaly1.github.io/organ-interactive/preview_piglet_castration.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pig Virtual Lab &amp; Piglet Castration: Pain Over Time">
+<meta name="twitter:description" content="Interactive 3D pig anatomy, welfare lab, and independent educational viewer on piglet castration pain over time.">
+<meta name="twitter:image" content="https://emanwaly1.github.io/organ-interactive/preview_piglet_castration.png">
 <style>
 :root{--bg:#eef4f1;--card:rgba(255,255,255,.88);--line:#d3e0dc;--text:#1f2f38;--muted:#5a6b73;--c:#2f9a5a;--c2:#1f7a45;--warn:#c8561b;--r:16px;--sh:0 8px 28px rgba(20,50,40,.12)}
 *{box-sizing:border-box;margin:0}
@@ -522,6 +532,25 @@ body,button,input,#wgame,#life{font-family:"Nunito",system-ui,-apple-system,"Seg
 body.caston #castrationPane{display:flex}
 body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body.caston #bEye,body.caston #legend,body.caston #axis,body.caston #pick,body.caston #wxfx,body.caston #wxhud,body.caston #airhud,body.caston #welhud,body.caston #wgame,body.caston #life{display:none!important}
 .cast-note{flex:none;padding:4px 12px;font-size:.73rem;line-height:1.25;background:#fbf4f6;color:#5b2234;border-bottom:1px solid #e6cbd3;text-align:center}
+/* Decluttered single-row top bar so all 11 tabs fit cleanly at 1280px */
+@media (min-width:821px){
+  #top{gap:6px;left:8px;right:8px}
+  #brand{padding:6px 10px;font-size:.82rem;gap:5px}
+  #tabs{gap:2px;padding:3px}
+  #tabs button{padding:6px 8px;font-size:.74rem;gap:4px}
+  #tabs button svg{width:14px;height:14px}
+  #tabs button[data-s=castration]{padding:5px 9px}
+  #tabs button[data-s=castration] .feat-badge{font-size:.52rem;padding:1.5px 5px}
+  #bEye{padding:0 9px;font-size:.74rem;height:36px}
+  #bSrc{width:36px;height:36px;min-width:36px}
+}
+@media (min-width:821px) and (max-width:1360px){
+  #brand{display:none}
+}
+.pain-cue-btn{font:700 .7rem/1.15 system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid #cad8d2;color:#23343c;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pain-cue-btn:hover{border-color:#7d1d39}
+.pain-cue-btn.on{background:#7d1d39!important;border-color:#7d1d39!important;color:#fff!important;box-shadow:none!important}
+.pain-cue-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 #castrationFrame{flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;display:block;background:var(--bg)}
 .wg-painlink{background:#fdf1f4!important;color:#7d1d39!important;border:1.5px solid #e0a8b8!important;font-size:.78rem;padding:0 12px!important;height:50px;box-shadow:0 4px 0 #e6cbd3!important}
 .wg-painlink:hover{border-color:#9e2a4b!important;background:#fae4ea!important}
@@ -533,6 +562,49 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
   #tabs button[data-s=castration] .feat-badge{font-size:.54rem;padding:1.5px 5px}
   .cast-note{font-size:.71rem;padding:6px 10px}
   .wg-painlink{height:40px;font-size:.72rem;padding:0 10px!important}
+}
+
+/* ============ HEADER v2: the tab bar never gets clipped ============ */
+/* Desktop / laptop: if the tabs do not fit on one line they wrap onto a second line inside the same card, so every tab stays visible */
+@media (min-width:821px){
+  #top{align-items:center}
+  #tabs{flex:0 1 auto;min-width:0;max-width:100%;overflow:visible;flex-wrap:wrap;justify-content:center;row-gap:3px}
+  #tabs button{flex:none}
+}
+/* Small laptops / large tablets: slightly tighter so the 11 tabs still fit on one line */
+@media (min-width:821px) and (max-width:1000px){
+  #tabs button{padding:6px 6px;font-size:.72rem}
+  #tabs button[data-s=castration]{padding:5px 8px}
+}
+/* Big screens: more comfortable sizes (the wrap above is the safety net) */
+@media (min-width:1560px){
+  #tabs{gap:3px;padding:4px}
+  #tabs button{padding:8px 12px;font-size:.84rem;gap:6px}
+  #tabs button svg{width:16px;height:16px}
+  #tabs button[data-s=castration]{padding:7px 12px}
+  #tabs button[data-s=castration] .feat-badge{font-size:.56rem;padding:2px 6px}
+  #brand{padding:8px 14px;font-size:.9rem}
+  #bEye{font-size:.82rem}
+}
+/* Tablet / phone: one scrolling strip that takes all the free space, with soft fades that show there is more on that side */
+@media (max-width:820px){
+  #top{gap:6px}
+  #tabs{flex:1 1 0;min-width:0;max-width:none;margin:0;gap:2px;padding:4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px);mask-image:linear-gradient(90deg,transparent 0,#000 22px)}
+  #tabs.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+  #tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 26px),transparent)}
+  /* the idle tabs are icons only and the selected one shows its name (the earlier rules of the same kind were overridden by later ones and never took effect) */
+  #tabs button svg{display:block;width:18px;height:18px}
+  #tabs button{font-size:0;gap:0;padding:8px 11px}
+  #tabs button.on{font-size:.84rem;gap:6px;padding:8px 13px}
+  /* featured tab: icon + small dot when idle, full name when selected, so it does not eat the whole strip */
+  #tabs button[data-s=castration]:not(.on){font-size:0;gap:0;padding:7px 10px}
+  #tabs button[data-s=castration]:not(.on) .feat-lbl{display:none}
+  #tabs button[data-s=castration]:not(.on) .feat-badge{width:8px;height:8px;padding:0;margin-left:5px;font-size:0;line-height:0}
+  #tabs button[data-s=castration].on .feat-badge{display:none}
+  #bEye,#bSrc{height:36px;min-width:36px}
+  #bEye{padding:0 6px}
+  #bLay{padding:0 12px;height:36px;border-radius:14px}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -565,7 +637,7 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
 <div id="top">
   <div id="brand" class="card">🐖 <span>Pig</span> Virtual Lab</div>
   <nav id="tabs" class="card">
-    <button data-s="castration"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="feat-lbl">Piglet castration: pain over time</span><span class="feat-badge">Featured</span></button>
+    <button data-s="castration" aria-label="Piglet castration: pain over time" title="Piglet castration: pain over time"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="feat-lbl">Castration: pain</span><span class="feat-badge">Featured</span></button>
     <button data-s="life" class="on"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h4M14 12h4"/></svg>Life</button>
     <button data-s="overview"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Anatomy</button>
     <button data-s="eating"><svg viewBox="0 0 24 24"><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v5M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 8 0 9v9"/></svg>Eating</button>
@@ -628,9 +700,41 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createPainAudio } from './pain_audio.js';
+
+const painAudio = createPainAudio();
+let painCueOn = false;
+function pathAudioLevel() {
+  if (sc !== 'path' || !stepOf().rule || prog <= 0.01) return -1;
+  if (prog <= 0.30) return 0; // Annoying
+  if (prog <= 0.60) return 1; // Hurtful
+  if (prog <= 0.85) return 2; // Disabling
+  return 3;                   // Excruciating
+}
+function lifeAudioLevel() {
+  if (sc !== 'life') return -1;
+  const st = LIFE[si];
+  if (!st) return -1;
+  if (LF.open >= 0 && st.ch[LF.open]) {
+    const k = lfCase(st.ch[LF.open]);
+    return k ? k.lv : -1;
+  }
+  let maxLv = -1;
+  st.ch.forEach((x) => { const k = lfCase(x); if (k && k.lv > maxLv) maxLv = k.lv; });
+  return maxLv;
+}
+function syncPainAudio() {
+  if (!painCueOn || (sc !== 'life' && sc !== 'path')) {
+    painAudio.setEnabled(false);
+    painAudio.stop();
+    return;
+  }
+  painAudio.setEnabled(true);
+  painAudio.setLevel(sc === 'life' ? lifeAudioLevel() : pathAudioLevel());
+}
 
 /* ============ SETTINGS ============ */
-const MODELS = ['./pig_animated_1.glb', './pig_animated.glb', './models/pig_animated_1.glb', './models/pig_animated.glb'];   // tried in order: next to this page, then models/ folder
+const MODELS = ['./models/pig_animated.glb', './pig_animated_1.glb', './pig_animated.glb', './models/pig_animated_1.glb'];   // models/ first to avoid 404 probes
 const GLOW = new THREE.Color(0xff7a45);
 const SKIN_OP = [1, 0.22, 0], SKIN_LABEL = ['Solid', 'X-ray', 'Off'];   // X-ray = transparent 0.22, depthWrite false
 const GROUND_SPEED = 0.45;
@@ -2794,6 +2898,7 @@ function lfRender() {
     '<small>Relative burden = how long × how many pigs. An illustrative teaching model, not measured hours of pain. Intensity names follow the ' + srcLinks(['wfp']) + ' framework; the welfare challenges follow EFSA. <a href="#" data-l="src">All sources</a></small></div>';
   /* the timeline strip */
   h += '<div class="lf-strip"><div class="lf-top"><h3>Life of a farmed pig</h3><div class="lf-seg"><button data-l="mode:0"' + (LF.better ? '' : ' class="on"') + '>Common practice</button><button data-l="mode:1"' + (LF.better ? ' class="on"' : '') + '>Better practice</button></div>' +
+    '<button type="button" class="pain-cue-btn' + (painCueOn ? ' on' : '') + '" data-l="sound" aria-pressed="' + (painCueOn ? 'true' : 'false') + '" aria-label="Toggle synthesized pain-intensity audio cues">' + (painCueOn ? '🔊 Sound cues: On' : '🔇 Sound cues: Off') + '</button>' +
     '<div class="lf-key">' + LF_LV.map(([n, col]) => '<span><i style="background:' + col + '"></i>' + n + '</span>').join('') + '</div></div><div class="lf-stages">';
   h += LIFE.map((st, i) => {
     const parts = lfStage(i, LF.better);
@@ -2822,8 +2927,9 @@ $('life').addEventListener('click', (e) => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   const [k, v] = b.dataset.l.split(':');
   if (k === 'st') { LF.open = -1; si = +v; render(); return; }
-  if (k === 'mode') { LF.better = v === '1'; lfRender(); penMode(); return; }
-  if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); return; }
+  if (k === 'mode') { LF.better = v === '1'; lfRender(); penMode(); syncPainAudio(); return; }
+  if (k === 'open') { LF.open = LF.open === +v ? -1 : +v; lfRender(); syncPainAudio(); return; }
+  if (k === 'sound') { painCueOn = !painCueOn; syncPainAudio(); lfRender(); return; }
   if (k === 'fold') { if (innerWidth > 820) return; LF.fold = !LF.fold; lfRender(); return; }
   if (k === 'go') { const g = LIFE[si].ch[+v].go; if (g) lfGo(g); }
   if (k === 'src') { e.preventDefault(); showSources(); }
@@ -2923,6 +3029,22 @@ function topGap() {                                                      // pane
   const t = $('top'); document.documentElement.style.setProperty('--itop', (t.offsetTop + t.offsetHeight + 10) + 'px');
 }
 window.addEventListener('resize', topGap);
+if (window.ResizeObserver) new ResizeObserver(topGap).observe($('top'));   // panels follow the header height when the tabs wrap or the font loads
+{                                                                      // tab strip: soft fades on the side that has more tabs, and the selected tab is kept in view
+  const tb = $('tabs');
+  const edges = () => { const m = tb.scrollWidth - tb.clientWidth; tb.classList.toggle('fade-l', m > 4 && tb.scrollLeft > 4); tb.classList.toggle('fade-r', m > 4 && tb.scrollLeft < m - 4); };
+  let ct = 0;
+  const keepOn = (smooth) => { clearTimeout(ct); ct = setTimeout(() => {
+    const on = tb.querySelector('button.on'), m = tb.scrollWidth - tb.clientWidth;
+    if (on && m > 4) { const r = on.getBoundingClientRect(), c = tb.getBoundingClientRect(); tb.scrollTo({ left: tb.scrollLeft + (r.left + r.width / 2) - (c.left + c.width / 2), behavior: smooth ? 'smooth' : 'auto' }); }
+    edges(); }, 40); };
+  tb.querySelectorAll('button').forEach((b) => { if (!b.title) b.title = b.textContent.trim(); });   // names on hover / long-press when the tabs are icons only
+  tb.addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', () => keepOn(false));
+  new MutationObserver(() => keepOn(true)).observe(tb, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => keepOn(false));
+  keepOn(false);
+}
 
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
@@ -3786,7 +3908,8 @@ function extra() {
     if (s.rule) {
       h += '<h3>Severity</h3><div class="sev"><input id="sev" type="range" min="0" max="100" value="' + Math.round(prog * 100) + '" aria-label="Severity">' +
         '<div class="sevl"><span>Healthy</span><b id="sevv">' + Math.round(prog * 100) + '%</b><span>Severe</span></div>' +
-        '<button id="bPlay" data-a="play">' + playLabel() + '</button></div>';
+        '<button id="bPlay" data-a="play">' + playLabel() + '</button>' +
+        '<div class="pain-cue-row"><span style="font-size:.7rem;color:var(--muted)">Opt-in clinical cue (off by default)</span><button type="button" class="pain-cue-btn' + (painCueOn ? ' on' : '') + '" data-a="psound" aria-pressed="' + (painCueOn ? 'true' : 'false') + '">' + (painCueOn ? '🔊 Sound cues: On' : '🔇 Sound cues: Off') + '</button></div></div>';
       if (s.note) h += '<div class="mini">' + s.note + '</div>';
       h += '<h3>What you see in 3D</h3>' + list(s.see) + '<h3>Signs on the farm</h3>' + list(s.signs) +
         '<h3>Common causes</h3>' + list(s.causes) + (s.link ? '<button class="cause" data-a="cause" data-v="' + si + '">▶ ' + s.link.label + '</button>' : '') + '<h3>Prevention and control</h3>' + list(s.control) +
@@ -3799,6 +3922,7 @@ const playLabel = () => playing ? '⏸ Pause' : prog >= 0.999 ? '↺ Replay lesi
 function syncSev() {
   const r = $('sev'); if (!r) return;
   r.value = Math.round(prog * 100); $('sevv').textContent = Math.round(prog * 100) + '%'; $('bPlay').textContent = playLabel();
+  if (sc === 'path') syncPainAudio();
 }
 $('extra').addEventListener('click', (ev) => {
   const b = ev.target.closest('button,a[data-a]'); if (!b) return;
@@ -3806,6 +3930,7 @@ $('extra').addEventListener('click', (ev) => {
   if (a === 'dz') { si = +v; render(); return; }
   if (a === 'src') { ev.preventDefault(); showSources(); return; }
   if (a === 'play') { if (playing) playing = false; else { if (prog >= 0.999) prog = 0; playing = true; } syncSev(); return; }
+  if (a === 'psound') { painCueOn = !painCueOn; syncPainAudio(); extra(); return; }
   if (a === 'stage') { ration.stage = v; ration.feed = null; buildPile(); }
   else if (a === 'feed') { ration.feed = ration.feed === v ? null : v; buildPile(); }
   else if (a === 'mv') { const d = 0.02, ax = v[1]; pile.position[ax] += (v[0] === '+' ? d : -d); }
@@ -3846,10 +3971,13 @@ function syncCastration() {
     if (frame.getAttribute('src') !== CASTRATION_SRC) frame.setAttribute('src', CASTRATION_SRC);
     const cb = document.querySelector('#tabs button[data-s=castration]');
     if (cb && cb.scrollIntoView) cb.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' });
+    if (location.hash !== '#castration') try { history.replaceState(null, '', '#castration'); } catch (_) {}
   } else {
     const cur = frame.getAttribute('src');
     if (cur && cur !== 'about:blank') frame.setAttribute('src', 'about:blank');
+    if (location.hash === '#castration') try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
   }
+  syncPainAudio();
 }
 function render() {
   if (EYE.on) eyeOff();
@@ -3962,6 +4090,14 @@ window.addEventListener('resize', resize); resize();
 const c0 = homeBox.getCenter(new THREE.Vector3());
 camera.position.copy(c0).add(new THREE.Vector3(...DIR).normalize().multiplyScalar(homeBox.getSize(new THREE.Vector3()).length() * 1.25));
 controls.target.copy(c0);
+{
+  const initHash = location.hash.replace(/^#/, '').toLowerCase();
+  if (initHash && SCENARIOS[initHash]) { sc = initHash; si = initHash === 'life' ? LF.si : 0; }
+}
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace(/^#/, '').toLowerCase();
+  if (h && SCENARIOS[h] && h !== sc) setScenario(h);
+});
 render();
 
 const clock = new THREE.Clock();
