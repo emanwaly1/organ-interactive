@@ -193,6 +193,8 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 #orientHint{position:absolute;left:50%;transform:translateX(-50%);font-size:9.6px;color:var(--muted);background:rgba(255,255,255,.82);padding:2px 8px;border-radius:999px;border:1px solid var(--line);pointer-events:none;z-index:5;white-space:nowrap}
 @media (max-height:690px){#orientHint,.sliderHint{display:none}}
 
+#tourCap{position:absolute;left:50%;transform:translateX(-50%);bottom:90px;z-index:8;display:none;pointer-events:none;background:rgba(20,38,46,.92);color:#fff;border-radius:999px;padding:6px 14px;font:700 11.5px/1.25 system-ui,sans-serif;text-align:center;max-width:calc(100% - 24px);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+#tourCap.show{display:block}
 /* Mobile responsive layout */
 @media (max-width:980px){
   #top{flex-direction:column;gap:4px}
@@ -218,7 +220,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
   #topActions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 18px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
   #topActions::-webkit-scrollbar{display:none}
   #topActions button{flex:none;white-space:nowrap;min-height:32px;padding:6px 12px;font-size:11px}
-  #btnTopBrain{order:1}#btnTopSag{order:2}#btnMobileInfo{order:3}#btnMobileLayers{order:4}#btnMobileRegions{order:5}#btnSound{order:6}#btnBrain{order:7}#btnSources{order:8}
+  #btnTour{order:0}#btnTopBrain{order:1}#btnTopSag{order:2}#btnMobileInfo{order:3}#btnMobileLayers{order:4}#btnMobileRegions{order:5}#btnSound{order:6}#btnBrain{order:7}#btnSources{order:8}
   .segTabs{width:100%;flex-wrap:nowrap}
   .segTabs button{flex:1 1 0;min-height:32px;padding:5px 4px;font-size:10.2px;line-height:1.12;white-space:normal;text-align:center}
   .tlTop{gap:4px}
@@ -275,6 +277,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     </p>
   </div>
   <div id="topActions">
+    <button type="button" id="btnTour" aria-label="Replay the camera tour from the surgery site to the brain">&#9654; Tour</button>
     <button type="button" id="btnTopBrain" class="accentBtn" aria-label="Zoom to glowing brain regions and hide skull">Brain view</button>
     <button type="button" id="btnTopSag" aria-pressed="false" aria-label="Toggle sagittal cross-section clip">Sagittal</button>
     <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="true">Hide phase</button>
@@ -346,6 +349,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
   </div>
 </aside>
 
+<div id="tourCap" role="status" aria-live="polite"></div>
 <div id="orientHint">Drag to orbit · Scroll to zoom · Click any organ or glowing brain region · Press Brain view to inspect cortex &amp; deep regions</div>
 
 <footer id="timeline" class="card">
@@ -952,7 +956,7 @@ Promise.all([
 
   applyLayers();
   applyPhase(0);
-  enterBrainView();   // Brain view is selected from the start (button highlighted, brain region labels shown)
+  startTour();   // intro: surgery site -> brain -> whole body
   layoutPanels();
   $('loading').style.display = 'none';
 }).catch((err) => {
@@ -1154,11 +1158,60 @@ $('btnSound').addEventListener('click', (e) => {
   e.currentTarget.textContent = on ? 'Sound: On' : 'Sound: Off';
 });
 
-let flyGoal = null;
-function flyTo(pos, target){
+let flyGoal = null, tour = null, flyK = 0.09;
+function flyTo(pos, target, fromTour){
+  if(tour && !fromTour) cancelTour();
   const tg = new THREE.Vector3(...target), ps = new THREE.Vector3(...pos);
   if(camera.aspect < 1) ps.sub(tg).multiplyScalar(1 / Math.max(0.5, camera.aspect)).add(tg);   // portrait screens: stand back so the subject fits the narrow width
   flyGoal = { pos:ps, target:tg };
+}
+
+/* ============ INTRO CAMERA TOUR: surgery site -> along the signal path -> brain -> whole body ============ */
+const TOUR_SITE = new THREE.Vector3(-0.692, 0.495, 0.010);
+const TOUR_OFF_A = new THREE.Vector3(-0.22, 0.04, 0.26), TOUR_OFF_B = new THREE.Vector3(-0.005, 0.028, 0.205);
+const TOUR_A = 2200, TOUR_B = 6200, TOUR_C = 2600, TOUR_END = 3600;   // ms: hold at the site, travel, hold at the brain, pull back
+const OVERVIEW_POS = [-1.35, 0.85, 1.45], OVERVIEW_TGT = [-0.18, 0.49, 0.01];
+const tmpP = new THREE.Vector3(), tmpO = new THREE.Vector3();
+function tourCap(t){ const c = $('tourCap'); if(!t){ c.classList.remove('show'); return; } if(c.textContent !== t) c.textContent = t; c.classList.add('show'); }
+function cancelTour(){ tour = null; flyK = 0.09; tourCap(''); }
+function startTour(){
+  brainFocusOn = false; selectedBrainKey = null;
+  document.querySelectorAll('.regBtn').forEach((b) => b.classList.remove('on'));
+  brainPinNodes.forEach((p) => p.el.classList.remove('sel'));
+  applyLayers();
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){ cancelTour(); flyTo(OVERVIEW_POS, OVERVIEW_TGT, true); return; }
+  flyGoal = null; flyK = 0.09;
+  tour = { t0: performance.now(), phase: 0 };
+}
+function tourStep(){
+  const e = performance.now() - tour.t0;
+  const asp = camera.aspect < 1 ? 1 / Math.max(0.5, camera.aspect) : 1;
+  if(e < TOUR_A){
+    const k = e / TOUR_A;
+    camera.position.copy(TOUR_SITE).addScaledVector(TOUR_OFF_A, asp * (1.3 - 0.3 * k));
+    controls.target.copy(TOUR_SITE);
+    tourCap('1 · The surgery site: the scrotum');
+  } else if(e < TOUR_A + TOUR_B){
+    const u = (e - TOUR_A) / TOUR_B, sm = u * u * (3 - 2 * u);
+    curveCord.getPointAt(sm, tmpP);
+    tmpO.lerpVectors(TOUR_OFF_A, TOUR_OFF_B, sm).multiplyScalar(asp);
+    camera.position.copy(tmpP).add(tmpO);
+    controls.target.copy(tmpP);
+    tourCap(sm < 0.35 ? '2 · Pain signals leave the cord and nerves' : sm < 0.85 ? '2 · They travel up the spinal cord' : '2 · Approaching the brain');
+  } else if(e < TOUR_A + TOUR_B + TOUR_C){
+    if(tour.phase < 2){
+      tour.phase = 2; brainFocusOn = true; applyLayers(); flyK = 0.07;
+      flyTo([0.495, 0.672, 0.215], [0.500, 0.644, 0.010], true);
+    }
+    tourCap('3 · The brain: where the signal arrives');
+  } else {
+    if(tour.phase < 3){
+      tour.phase = 3; tour.endAt = e + TOUR_END; brainFocusOn = false; applyLayers(); flyK = 0.035;
+      flyTo(OVERVIEW_POS, OVERVIEW_TGT, true);
+    }
+    tourCap('The whole body');
+    if(e > tour.endAt) cancelTour();
+  }
 }
 $('camOverview').addEventListener('click', () => { brainFocusOn = false; applyLayers(); flyTo([-1.35, 0.85, 1.45], [-0.18, 0.49, 0.01]); });
 $('camPerineal').addEventListener('click', () => { brainFocusOn = false; applyLayers(); flyTo([-1.18, 0.57, 0.50], [-0.58, 0.47, 0.01]); });
@@ -1171,8 +1224,11 @@ $('camReset').addEventListener('click', () => {
   selectedBrainKey = null;
   document.querySelectorAll('.regBtn').forEach((b) => b.classList.remove('on'));
   brainPinNodes.forEach((p) => p.el.classList.remove('sel'));
-  enterBrainView();   // Reset returns to the Brain view
+  applyLayers();
+  flyTo(OVERVIEW_POS, OVERVIEW_TGT);
 });
+$('btnTour').addEventListener('click', startTour);
+controls.addEventListener('start', () => { if(tour) cancelTour(); });
 
 let lastModalTrigger = null;
 function openModal(id, trigger){
@@ -1273,6 +1329,7 @@ function layoutPanels(){
     $('layers').style.top = topR + 'px'; $('layers').style.bottom = 'auto'; $('layers').style.maxHeight = availR + 'px';
     $('orientHint').style.bottom = (tlH + 10) + 'px';
   }
+  $('tourCap').style.bottom = (tlH + 16) + 'px';
 }
 function resize(){
   const w = container.clientWidth, h = container.clientHeight;
@@ -1330,9 +1387,10 @@ renderer.setAnimationLoop(() => {
       pl.curve.getPointAt(u, pl.mesh.position);
     });
   }
+  if(tour) tourStep();
   if(flyGoal){
-    camera.position.lerp(flyGoal.pos, 0.09);
-    controls.target.lerp(flyGoal.target, 0.09);
+    camera.position.lerp(flyGoal.pos, flyK);
+    controls.target.lerp(flyGoal.target, flyK);
     if(camera.position.distanceTo(flyGoal.pos) < 0.008 && controls.target.distanceTo(flyGoal.target) < 0.008) flyGoal = null;
   }
   controls.update();
