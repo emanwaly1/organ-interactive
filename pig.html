@@ -563,49 +563,6 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
   .cast-note{font-size:.71rem;padding:6px 10px}
   .wg-painlink{height:40px;font-size:.72rem;padding:0 10px!important}
 }
-
-/* ============ HEADER v2: the tab bar never gets clipped ============ */
-/* Desktop / laptop: if the tabs do not fit on one line they wrap onto a second line inside the same card, so every tab stays visible */
-@media (min-width:821px){
-  #top{align-items:center}
-  #tabs{flex:0 1 auto;min-width:0;max-width:100%;overflow:visible;flex-wrap:wrap;justify-content:center;row-gap:3px}
-  #tabs button{flex:none}
-}
-/* Small laptops / large tablets: slightly tighter so the 11 tabs still fit on one line */
-@media (min-width:821px) and (max-width:1000px){
-  #tabs button{padding:6px 6px;font-size:.72rem}
-  #tabs button[data-s=castration]{padding:5px 8px}
-}
-/* Big screens: more comfortable sizes (the wrap above is the safety net) */
-@media (min-width:1560px){
-  #tabs{gap:3px;padding:4px}
-  #tabs button{padding:8px 12px;font-size:.84rem;gap:6px}
-  #tabs button svg{width:16px;height:16px}
-  #tabs button[data-s=castration]{padding:7px 12px}
-  #tabs button[data-s=castration] .feat-badge{font-size:.56rem;padding:2px 6px}
-  #brand{padding:8px 14px;font-size:.9rem}
-  #bEye{font-size:.82rem}
-}
-/* Tablet / phone: one scrolling strip that takes all the free space, with soft fades that show there is more on that side */
-@media (max-width:820px){
-  #top{gap:6px}
-  #tabs{flex:1 1 0;min-width:0;max-width:none;margin:0;gap:2px;padding:4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-  #tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px);mask-image:linear-gradient(90deg,transparent 0,#000 22px)}
-  #tabs.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
-  #tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 26px),transparent)}
-  /* the idle tabs are icons only and the selected one shows its name (the earlier rules of the same kind were overridden by later ones and never took effect) */
-  #tabs button svg{display:block;width:18px;height:18px}
-  #tabs button{font-size:0;gap:0;padding:8px 11px}
-  #tabs button.on{font-size:.84rem;gap:6px;padding:8px 13px}
-  /* featured tab: icon + small dot when idle, full name when selected, so it does not eat the whole strip */
-  #tabs button[data-s=castration]:not(.on){font-size:0;gap:0;padding:7px 10px}
-  #tabs button[data-s=castration]:not(.on) .feat-lbl{display:none}
-  #tabs button[data-s=castration]:not(.on) .feat-badge{width:8px;height:8px;padding:0;margin-left:5px;font-size:0;line-height:0}
-  #tabs button[data-s=castration].on .feat-badge{display:none}
-  #bEye,#bSrc{height:36px;min-width:36px}
-  #bEye{padding:0 6px}
-  #bLay{padding:0 12px;height:36px;border-radius:14px}
-}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -3029,22 +2986,6 @@ function topGap() {                                                      // pane
   const t = $('top'); document.documentElement.style.setProperty('--itop', (t.offsetTop + t.offsetHeight + 10) + 'px');
 }
 window.addEventListener('resize', topGap);
-if (window.ResizeObserver) new ResizeObserver(topGap).observe($('top'));   // panels follow the header height when the tabs wrap or the font loads
-{                                                                      // tab strip: soft fades on the side that has more tabs, and the selected tab is kept in view
-  const tb = $('tabs');
-  const edges = () => { const m = tb.scrollWidth - tb.clientWidth; tb.classList.toggle('fade-l', m > 4 && tb.scrollLeft > 4); tb.classList.toggle('fade-r', m > 4 && tb.scrollLeft < m - 4); };
-  let ct = 0;
-  const keepOn = (smooth) => { clearTimeout(ct); ct = setTimeout(() => {
-    const on = tb.querySelector('button.on'), m = tb.scrollWidth - tb.clientWidth;
-    if (on && m > 4) { const r = on.getBoundingClientRect(), c = tb.getBoundingClientRect(); tb.scrollTo({ left: tb.scrollLeft + (r.left + r.width / 2) - (c.left + c.width / 2), behavior: smooth ? 'smooth' : 'auto' }); }
-    edges(); }, 40); };
-  tb.querySelectorAll('button').forEach((b) => { if (!b.title) b.title = b.textContent.trim(); });   // names on hover / long-press when the tabs are icons only
-  tb.addEventListener('scroll', edges, { passive: true });
-  window.addEventListener('resize', () => keepOn(false));
-  new MutationObserver(() => keepOn(true)).observe(tb, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => keepOn(false));
-  keepOn(false);
-}
 
 /* ============ PLAY: Pig Feed Run (endless lane runner with health, nutrition and growth) ============ */
 const WX_PLAY = Object.assign({}, WX.cool, { elev: 38, sun: 0.9, cloud: 0.25, sunI: 1.9, fog: 0.026 });
