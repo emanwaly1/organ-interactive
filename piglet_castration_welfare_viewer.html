@@ -796,12 +796,9 @@ function updateLoadText(){
   txt.textContent = `Loading 3D pig model & 4-week piglet brain atlas… ${pct}%`;
 }
 
-// Smart initial drawer state: collapse right Layers panel on <=1420px wide or <=720px tall
-if(window.innerWidth > 980 && (window.innerWidth <= 1420 || window.innerHeight <= 720)){
-  $('layers').classList.add('deskHidden');
-  $('btnDeskLayers').textContent = 'Layers';
-  $('btnDeskLayers').setAttribute('aria-expanded', 'false');
-} else if(window.innerWidth > 980){
+// Layers panel (with the Brain controls) starts open on desktop at every screen size
+if(window.innerWidth > 980){
+  $('layers').classList.remove('deskHidden');
   $('btnDeskLayers').textContent = 'Hide layers';
   $('btnDeskLayers').setAttribute('aria-expanded', 'true');
 }
@@ -922,6 +919,7 @@ Promise.all([
 
   applyLayers();
   applyPhase(0);
+  enterBrainView();   // Brain view is selected from the start (button highlighted, brain region labels shown)
   layoutPanels();
   $('loading').style.display = 'none';
 }).catch((err) => {
@@ -1136,8 +1134,7 @@ $('camReset').addEventListener('click', () => {
   selectedBrainKey = null;
   document.querySelectorAll('.regBtn').forEach((b) => b.classList.remove('on'));
   brainPinNodes.forEach((p) => p.el.classList.remove('sel'));
-  applyLayers();
-  flyTo([-1.35, 0.85, 1.45], [-0.18, 0.49, 0.01]);
+  enterBrainView();   // Reset returns to the Brain view
 });
 
 let lastModalTrigger = null;
