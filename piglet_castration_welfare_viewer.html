@@ -210,52 +210,52 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 
 #tourCap{position:absolute;left:50%;transform:translateX(-50%);bottom:90px;z-index:8;display:none;pointer-events:none;background:rgba(20,38,46,.92);color:#fff;border-radius:999px;padding:6px 14px;font:700 11.5px/1.25 system-ui,sans-serif;text-align:center;max-width:calc(100% - 24px);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 #tourCap.show{display:block}
-/* Mobile responsive layout */
+/* Mobile responsive layout — compact, thumb-friendly, 65%+ viewport left for 3D */
+.sheetHead{display:none}
 @media (max-width:980px){
-  #top{flex-direction:column;gap:4px}
+  #top{top:calc(4px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));flex-direction:column;gap:4px}
   #headlineCard{max-width:none;width:100%;padding:5px 8px}
-  #headlineCard h1{font-size:12.6px}
-  .hdRow2{font-size:9.2px}
-  #topActions{width:100%;justify-content:flex-start}
-  #topActions button{padding:4px 7px;font-size:10px}
+  #headlineCard h1{font-size:11.8px;line-height:1.15}
+  .hdRow1{gap:4px}
+  .hdRow2{display:none}
+  .pChip{font-size:8.6px;padding:1.5px 5.5px}
+  #topActions{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 16px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}
+  #topActions::-webkit-scrollbar{display:none}
+  #topActions button{flex:none;white-space:nowrap;min-height:28px;padding:4px 9px;font-size:10.4px}
+  #btnTour{order:0}#btnTopBrain{order:1}#btnTopSag{order:2}#btnMobileInfo{order:3}#btnMobileLayers{order:4}#btnMobileRegions{order:5}#btnSound{order:6}#btnReplayCue{order:7}#btnBrain{order:8}#btnSources{order:9}
   .deskToggle{display:none!important}
   .mobileToggle{display:inline-flex}
-  #sideCard,#layers{left:8px;right:8px;width:auto;top:auto;display:none}
-  #sideCard.open,#layers.open{display:block}
-  #timeline{padding:5px 8px}
-  .cumBox{font-size:9.3px}
-  .sliderHint,#orientHint{display:none}
-}
 
-/* ===== Phone / tablet polish ===== */
-@media (max-width:980px){
-  #top{top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
-  #timeline{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom))}
-  #topActions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 18px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
-  #topActions::-webkit-scrollbar{display:none}
-  #topActions button{flex:none;white-space:nowrap;min-height:32px;padding:6px 12px;font-size:11px}
-  #btnTour{order:0}#btnTopBrain{order:1}#btnTopSag{order:2}#btnMobileInfo{order:3}#btnMobileLayers{order:4}#btnMobileRegions{order:5}#btnSound{order:6}#btnBrain{order:7}#btnSources{order:8}
-  .segTabs{width:100%;flex-wrap:nowrap}
-  .segTabs button{flex:1 1 0;min-height:32px;padding:5px 4px;font-size:10.2px;line-height:1.12;white-space:normal;text-align:center}
-  .tlTop{gap:4px}
-  .bPin{min-height:24px}
-}
-@media (max-width:600px){
-  #headlineCard h1{font-size:12px}
-  .hdRow1{gap:4px}
-  .pChip{font-size:9px;padding:3px 7px}
-  .hdRow2{font-size:8.8px;line-height:1.22}
-  .cumBox{font-size:9px}
-  .cumBox em{display:none}
-  #sliderText{font-size:9.4px}
-  .bPin{font-size:9px;padding:3px 7px}
+  /* Bottom-sheet drawers with crisp close header */
+  .sheetHead{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line);position:sticky;top:-7px;background:rgba(255,255,255,.97);z-index:2;padding-top:2px}
+  .sheetHead b{font-size:11.5px;color:#14282f}
+  .sheetClose{font-size:11px;padding:2px 8px;background:#eef4f1;border-color:var(--line)}
+  #sideCard,#layers{left:6px;right:6px;width:auto;top:auto;display:none;z-index:22;border-radius:12px;box-shadow:0 10px 28px rgba(10,30,25,.24);padding:8px 10px}
+  #sideCard.open,#layers.open{display:block}
+
+  /* Slim bottom timeline & single-row scrollable behaviour pills */
+  #timeline{left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom));padding:5px 7px}
+  .tlTop{gap:3px;margin-bottom:3px}
+  .segTabs{width:100%;flex-wrap:nowrap;gap:3px}
+  .segTabs button{flex:1 1 0;min-height:27px;padding:3px 3px;font-size:9.8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .cumBox,.sliderRow,.sliderHint,#orientHint{display:none}
+  .stripWrap{height:7px}
+  #behCard{margin-top:4px;padding:4px 0 1px 6px;gap:3px}
+  .behTop{flex-wrap:nowrap;gap:4px;align-items:center}
+  .behPills{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:8px}
+  .behPills::-webkit-scrollbar{display:none}
+  .behPills button{flex:none;white-space:nowrap;font-size:9.6px;padding:3px 7px}
+  .behCatBadge{display:none}
+  #btnAutoPlay,#btnPauseAnim{flex:none;font-size:9.4px;padding:3px 6.5px;white-space:nowrap}
+  .behMeta{font-size:9.5px;line-height:1.25}
+  .behNote{display:none}
+  .bPin{min-height:22px;font-size:9px;padding:2px 6px}
   .bPin span.tr{display:none}
 }
 @media (max-width:980px) and (max-height:520px){
-  .hdRow2,.cumBox,.stripWrap{display:none}
-  #headlineCard h1{font-size:11.5px}
-  .legendRow{display:none}
-  #timeline{padding:4px 8px}
+  .legendRow,.stripWrap,.behMeta{display:none}
+  #headlineCard h1{font-size:11px}
+  #timeline{padding:4px 6px}
 }
 </style>
 <script type="importmap">
@@ -296,8 +296,8 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     <button type="button" id="btnTopSag" aria-pressed="false" aria-label="Toggle sagittal cross-section clip">Sagittal</button>
     <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="true">Hide phase</button>
     <button type="button" id="btnDeskLayers" class="deskToggle" aria-expanded="false">Layers</button>
-    <button type="button" id="btnSound" aria-pressed="false" aria-label="Toggle synthesized pain-intensity audio cues">Sound: Off</button>
-    <button type="button" id="btnReplayCue" style="display:none" aria-label="Replay current pain category audio cue">Hear this cue</button>
+    <button type="button" id="btnSound" class="on-sound" aria-pressed="true" aria-label="Toggle synthesized pain-intensity audio cues">Sound: On</button>
+    <button type="button" id="btnReplayCue" aria-label="Replay current pain category audio cue">Hear this cue</button>
     <button type="button" id="btnBrain" aria-label="Open brain atlas and evidence tiers explanation">Brain tiers</button>
     <button type="button" id="btnSources" aria-label="Open sources, confidence labels, and licence credits">Sources</button>
     <button type="button" id="btnMobileInfo" class="mobileToggle">Phase</button>
@@ -307,6 +307,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 </header>
 
 <aside id="sideCard" class="card" aria-label="Pain phase details">
+  <div class="sheetHead"><b>Pain phase &amp; evidence</b><button type="button" class="sheetClose" data-close-sheet="sideCard" aria-label="Close phase sheet">× Close</button></div>
   <div id="phaseMeta"></div>
   <div id="phaseTitle"></div>
   <div id="phaseDur"></div>
@@ -326,6 +327,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 </aside>
 
 <aside id="layers" class="card" aria-label="Anatomical layers and brain controls">
+  <div class="sheetHead"><b>Layers &amp; brain regions</b><button type="button" class="sheetClose" data-close-sheet="layers" aria-label="Close layers sheet">× Close</button></div>
   <div class="secTitle">Skin &amp; hooves</div>
   <div class="seg3" id="skinSeg" role="group" aria-label="Skin display mode">
     <button type="button" data-skin="0">Solid</button>
@@ -498,10 +500,19 @@ $('err').addEventListener('click', () => $('err').style.display='none');
 window.addEventListener('error', (e) => showErr(e.message || e.type));
 window.addEventListener('unhandledrejection', (e) => showErr((e.reason && e.reason.message) || String(e.reason)));
 
-/* ============ OPT-IN WEB AUDIO PAIN CUES (STRICTLY OFF BY DEFAULT) ============ */
+/* ============ WEB AUDIO PAIN CUES (ON BY DEFAULT + AUTOPLAY GESTURE UNLOCK) ============ */
 const painAudio = createPainAudio();
 // Segment I: [2, 3] (Disabling then Excruciating, 50/50); Segment II: 2 (Disabling); Segment III: 1 (Hurtful)
 const SEG_AUDIO_CUE = [[2, 3], 2, 1];
+painAudio.setEnabled(true);
+function unlockAudioOnce(){
+  if(painAudio.isEnabled()){
+    if(typeof painAudio.replay === 'function') painAudio.replay();
+    else if(typeof painAudio.play === 'function') painAudio.play(SEG_AUDIO_CUE[curSeg]);
+  }
+}
+window.addEventListener('pointerdown', unlockAudioOnce, { once:true });
+window.addEventListener('keydown', unlockAudioOnce, { once:true });
 
 /* ============ PLAIN-ENGLISH GLOSSARY ============ */
 const TERMS = {
@@ -1598,6 +1609,7 @@ $('btnMobileRegions').addEventListener('click', () => {
   $('layers').classList.add('open');
   $('brainCtlBox').scrollIntoView({ behavior:'smooth', block:'start' });
 });
+document.querySelectorAll('.sheetClose').forEach((b) => b.addEventListener('click', () => $(b.dataset.closeSheet).classList.remove('open')));
 $('closePart').addEventListener('click', () => $('partDetail').style.display = 'none');
 $('evDet').addEventListener('toggle', layoutPanels);
 
@@ -1642,9 +1654,9 @@ renderer.domElement.addEventListener('pointerleave', () => $('pickLabel').style.
 function layoutPanels(){
   const tlH = $('timeline').offsetHeight || 60;
   if(window.innerWidth <= 980){
-    const bot = tlH + 10;
+    const bot = tlH + 8;
     const topBarBot = Math.max($('headlineCard').getBoundingClientRect().bottom, $('topActions').getBoundingClientRect().bottom);
-    const maxH = Math.max(140, Math.min(Math.round(window.innerHeight - topBarBot - bot - 10), Math.round(window.innerHeight * 0.55)));
+    const maxH = Math.max(150, Math.min(Math.round(window.innerHeight - topBarBot - bot - 8), Math.round(window.innerHeight * 0.46)));
     ['sideCard','layers'].forEach((id) => {
       $(id).style.top = 'auto'; $(id).style.bottom = bot + 'px'; $(id).style.maxHeight = maxH + 'px';
     });
