@@ -127,8 +127,8 @@ Every URL below was checked directly where accessible; labels reflect what was a
 ### A. Piglet Pain Behaviours & Vocalisations
 | # | Source | Used for | Verified Status & Short Quote (<15 words) |
 |---|---|---|---|
-| 1 | Hansson et al. (2011), *Acta Veterinaria Scandinavica* 53:34, Table 1 (`https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/`) | Definitions: huddled up, spasms, rump-scratching, stiffness, prostrated, trembling *(note: tail wagging is in source 2, not Table 1)* | **VERIFIED (definitions)** — *"Lying with at least three legs tucked under the body"* |
-| 2 | Viscardi & Turner (2018), *BMC Veterinary Research* 14:106, Table 2 (`https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2`) | Definitions: trembling, spasms, scratching, tail wagging, stiffness | **VERIFIED (definitions)** — *"Tail’s movements from side to side (or up and down)"* |
+| 1 | Hansson, M., Lundeheim, N., Nyman, G., & Johansson, G. (2011), *Acta Veterinaria Scandinavica* 53(1):34, Table 1 (`https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/`) | Definitions: huddled up, spasms, rump-scratching, stiffness, prostrated, trembling *(note: tail wagging is in source 2, not Table 1)* | **VERIFIED (definitions)** — *"Lying with at least three legs tucked under the body"* |
+| 2 | Viscardi, A. V., & Turner, P. V. (2018), *BMC Veterinary Research* 14(1):318, Table 2 (`https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2`) | Definitions: trembling, spasms, scratching, tail wagging, stiffness | **VERIFIED (definitions)** — *"Tail’s movements from side to side (or up and down)"* |
 | 3 | Robles et al. (2023), *PLOS ONE* 18(4):e0284218 (Unesp-Botucatu Pig Composite Acute Pain Scale) (`https://pmc.ncbi.nlm.nih.gov/articles/PMC10101451/`) | Six behavioural items of a validated pig acute pain scale | **VERIFIED** — *"six behavioral items: posture, interaction and interest in surroundings, activity..."* |
 | 4 | Hay et al. (2003), *Applied Animal Behaviour Science* 82:201–218 | Timing of behaviours after castration | **UNVERIFIED** (paywalled; seen via secondary citation); timing is **ESTIMATED** |
 | 5 | Park et al. (2023), *Animal Welfare* | Measured scratching, spasms, stiffness, tail wagging, trembling | **UNVERIFIED** (full text not opened) |
@@ -158,4 +158,4 @@ Every URL below was checked directly where accessible; labels reflect what was a
 ### E. Flash and Motion Safety
 | # | Source | Used for | Status & Short Quote (<15 words) |
 |---|---|---|---|
-| 14 | Web Content Accessibility Guidelines 2.3.1 (`https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html`) | No more than three flashes in any one second (viewer halo pulses at ≤1.15 Hz) | **VERIFIED via W3C summary (HTTP 403 on direct script fetch)** — *"nothing that flashes more than three times in any one second period"* |
+| 14 | Web Content Accessibility Guidelines 2.3.1 (`https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html`) | No flashing anywhere: scrotal tint fades in once over 1.5 s and holds steady; static phase colour dot; static mid-hold poses under `prefers-reduced-motion: reduce` | **VERIFIED via W3C summary (HTTP 403 on direct script fetch)** — *"nothing that flashes more than three times in any one second period"* |

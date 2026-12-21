@@ -57,7 +57,7 @@ a{color:#145840;text-decoration:underline;text-underline-offset:2px}
 #top{position:absolute;top:6px;left:8px;right:8px;z-index:12;display:flex;gap:6px;align-items:flex-start;justify-content:space-between;pointer-events:none}
 #headlineCard{pointer-events:auto;padding:5px 9px;max-width:560px;flex:0 1 auto}
 .hdRow1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-#painPulseDot{width:10px;height:10px;border-radius:50%;background:#e8242b;flex:none;box-shadow:0 0 0 0 rgba(232,36,43,.65);transition:background .25s ease}
+#painPulseDot{width:10px;height:10px;border-radius:50%;background:#a82027;flex:none;transition:background .25s ease}
 #headlineCard h1{font-size:12.6px;line-height:1.18;color:#14282f;font-weight:750;letter-spacing:-.01em}
 .legendRow{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center}
 .pChip{font-size:9.3px;font-weight:700;padding:1.5px 6px;border-radius:999px;color:#fff;border:0}
@@ -72,6 +72,7 @@ a{color:#145840;text-decoration:underline;text-underline-offset:2px}
 #topActions button{padding:4.5px 8.5px;font-size:10.6px;background:var(--card)}
 #topActions button.accentBtn{background:#1b7f6c;border-color:#1b7f6c;color:#fff}
 #topActions button.accentBtn.on{background:#135b4d;border-color:#135b4d}
+#topActions button.on-sound{background:#7d1d39;border-color:#7d1d39;color:#fff}
 
 /* Compact left phase card */
 #sideCard{position:absolute;left:8px;top:64px;width:236px;overflow:auto;z-index:9;padding:7px 9px}
@@ -158,11 +159,13 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 .sliderHint{font-size:9.2px;color:var(--muted);white-space:nowrap}
 
 /* Compact Behaviour card directly beneath the timeline controls */
-#behCard{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);display:grid;gap:3px}
+#behCard{margin-top:4px;padding:4px 0 2px 8px;border-top:1px solid var(--line);border-left:4px solid var(--p-excru);border-radius:0 0 0 4px;display:grid;gap:3px;transition:border-left-color .25s ease}
 .behTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
 .behPills{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
-.behPills button{font-size:9.8px;padding:2.5px 7px}
+.behPills button{position:relative;overflow:hidden;font-size:9.8px;padding:2.5px 7px}
 .behPills button.on{background:#1b7f6c;border-color:#1b7f6c;color:#fff}
+.behPills button.on.autoFill::after{content:"";position:absolute;left:0;bottom:0;height:2.5px;width:var(--p,0%);background:rgba(255,255,255,.88);pointer-events:none}
+.behCatBadge{font-size:9.2px;font-weight:750;padding:1.5px 6px;border-radius:999px;color:#fff;white-space:nowrap}
 .behMeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:10px;line-height:1.3}
 .behNote{font-size:9.5px;color:var(--muted);line-height:1.28}
 .callStrip{display:flex;align-items:flex-end;gap:2px;height:18px;padding:2px 6px;background:#fdf2f3;border:1px solid #e6b8bc;border-radius:6px}
@@ -293,7 +296,8 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     <button type="button" id="btnTopSag" aria-pressed="false" aria-label="Toggle sagittal cross-section clip">Sagittal</button>
     <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="true">Hide phase</button>
     <button type="button" id="btnDeskLayers" class="deskToggle" aria-expanded="false">Layers</button>
-    <button type="button" id="btnSound" class="on-sound" aria-pressed="true" aria-label="Toggle synthesized pain-intensity audio cues">Sound: On</button>
+    <button type="button" id="btnSound" aria-pressed="false" aria-label="Toggle synthesized pain-intensity audio cues">Sound: Off</button>
+    <button type="button" id="btnReplayCue" style="display:none" aria-label="Replay current pain category audio cue">Hear this cue</button>
     <button type="button" id="btnBrain" aria-label="Open brain atlas and evidence tiers explanation">Brain tiers</button>
     <button type="button" id="btnSources" aria-label="Open sources, confidence labels, and licence credits">Sources</button>
     <button type="button" id="btnMobileInfo" class="mobileToggle">Phase</button>
@@ -404,6 +408,8 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     <div class="behTop">
       <div class="behPills" id="behPills" role="group" aria-label="Select piglet behaviour pose"></div>
       <div style="display:flex;gap:4px;align-items:center">
+        <span id="behCatBadge" class="behCatBadge"></span>
+        <button type="button" id="btnAutoPlay" class="on" aria-pressed="true" aria-label="Toggle automatic cycling through behaviours">Auto</button>
         <button type="button" id="btnPauseAnim" aria-pressed="false">Pause animation</button>
       </div>
     </div>
@@ -492,20 +498,10 @@ $('err').addEventListener('click', () => $('err').style.display='none');
 window.addEventListener('error', (e) => showErr(e.message || e.type));
 window.addEventListener('unhandledrejection', (e) => showErr((e.reason && e.reason.message) || String(e.reason)));
 
-/* ============ WEB AUDIO PAIN CUES (ON BY DEFAULT + AUTOPLAY GESTURE UNLOCK) ============ */
+/* ============ OPT-IN WEB AUDIO PAIN CUES (STRICTLY OFF BY DEFAULT) ============ */
 const painAudio = createPainAudio();
-const SEG_AUDIO_LEVEL = [3, 2, 1]; // Seg I -> Excruciating cue, Seg II -> Disabling cue, Seg III -> Hurtful cue
-painAudio.setLevel(SEG_AUDIO_LEVEL[0]);
-painAudio.setEnabled(true);
-// If the browser blocks autoplay until the first user interaction, resume seamlessly on first tap/key
-function unlockAudioOnce(){
-  if(painAudio.isEnabled()){
-    painAudio.setEnabled(true);
-    painAudio.setLevel(SEG_AUDIO_LEVEL[curSeg]);
-  }
-}
-window.addEventListener('pointerdown', unlockAudioOnce, { once:true });
-window.addEventListener('keydown', unlockAudioOnce, { once:true });
+// Segment I: [2, 3] (Disabling then Excruciating, 50/50); Segment II: 2 (Disabling); Segment III: 1 (Hurtful)
+const SEG_AUDIO_CUE = [[2, 3], 2, 1];
 
 /* ============ PLAIN-ENGLISH GLOSSARY ============ */
 const TERMS = {
@@ -556,7 +552,7 @@ const PHASES = [
     summary: `Two ~1 cm vertical incisions open the scrotal skin; each testis is extracted and the ${termHtml('spermatic_cord','spermatic cord')} is severed (schematic, no blood) [4]. Evidence cannot distinguish Disabling from Excruciating pain, so the institute assigns 50% probability to each [2].`,
     probs: [['Excruciating','excru',50,'50%'],['Disabling','disab',50,'50%'],['Hurtful','hurt',0,'Rejected'],['Annoying','annoy',0,'Rejected']],
     evidence: `<div class="noteBox warn"><strong>Excruciating context (Uncertain / Estimated):</strong> Per-piglet duration covering both testes averaged <b>23.64 ± 10.06 s</b> (tearing) and <b>28.43 ± 10.03 s</b> (cutting), with vocalisation <b>25.33 ± 10.70 s</b> and <b>28.91 ± 10.07 s</b> in 2–7-day-old piglets (mean 4.18 days) [4]. Escape attempts [10, 11] and cortical ${termHtml('nociception','nociceptive')} response under anaesthesia (signal arrival only, not suffering) [7] match Excruciating descriptors [1], without claiming certainty.</div>`,
-    pulseSpeed: 1.5, pulseCount: 5, pulseColor: 0xe8242b, glowColor: 0xe8242b, glowMin: 0.18, glowMax: 0.54, glowFreq: 7.2, glowScale: 1.18, dotHex: '#e8242b', dotRgb: '232,36,43',
+    pulseSpeed: 1.5, pulseCount: 5, pulseColor: 0xa82027, glowColor: 0xa82027, glowSteady: 0.36, glowScale: 1.12, dotHex: '#a82027', catText: 'Excruciating / Disabling (50/50)',
     brainGlowScale: 1.0,
     highlight: ['Repro_Scrotum','Repro_Testis_Left','Repro_Testis_Right','Repro_TunicaVaginalis_Left','Repro_TunicaVaginalis_Right','Repro_SpermaticCord_Left','Repro_SpermaticCord_Right']
   },
@@ -569,7 +565,7 @@ const PHASES = [
     summary: `Acute inflammation drives ongoing pain. No Pain and Annoying are rejected; Disabling is assigned 60%, with Hurtful (20%) and Excruciating (20%) marked "cannot be ruled out" [2].`,
     probs: [['Excruciating','excru',20,'20% *'],['Disabling','disab',60,'60%'],['Hurtful','hurt',20,'20%'],['Annoying','annoy',0,'Rejected']],
     evidence: `<div class="noteBox"><strong>Behaviour &amp; hormones:</strong> Stiffness, prostration, trembling, reduced activity ~2.5 h, less suckling [5, 12]. ${termHtml('cortisol','Cortisol')} in 3-day-old piglets (single study) [8]: 15 min <b>74.48 ± 9.50</b> vs 33.99 ng/ml, 30 min <b>102.01 ± 9.5</b> vs 47.81 ng/ml, 180 min <b>42.69 ± 9.50</b> vs 11.18 ng/ml, baseline at 24 h. In 7–8-day-old piglets [9]: ${termHtml('acth','adrenocorticotropic hormone')} 5–60 min, cortisol 15–90 min, lactate 5–30 min.</div>`,
-    pulseSpeed: 0.78, pulseCount: 3, pulseColor: 0xcf581e, glowColor: 0xcf581e, glowMin: 0.10, glowMax: 0.32, glowFreq: 3.4, glowScale: 1.28, dotHex: '#cf581e', dotRgb: '207,88,30',
+    pulseSpeed: 0.78, pulseCount: 3, pulseColor: 0xcf581e, glowColor: 0xcf581e, glowSteady: 0.28, glowScale: 1.12, dotHex: '#cf581e', catText: 'Mostly Disabling (60%)',
     brainGlowScale: 0.72,
     highlight: ['Repro_Scrotum','Repro_SpermaticCord_Left','Repro_SpermaticCord_Right','Muscle_Cremaster_Left','Muscle_Cremaster_Right']
   },
@@ -582,7 +578,7 @@ const PHASES = [
     summary: `During healing, pain shifts toward Hurtful (60%) fading to Annoying (30%), with a small possibility of Disabling (10%). No Pain and Excruciating are rejected [2].`,
     probs: [['Excruciating','excru',0,'Rejected'],['Disabling','disab',10,'10%'],['Hurtful','hurt',60,'60%'],['Annoying','annoy',30,'30%']],
     evidence: `<div class="noteBox"><strong>Multi-day evidence:</strong> Pain may last up to 5 days and tail wagging/rump scratching persist past 24 h up to 4 days [5, 12]. Table 1 (p. 20) cites wound ${termHtml('hyperalgesia','hyperalgesia')} up to 7 days [2]. Pain beyond day 5 carries low confidence.</div>`,
-    pulseSpeed: 0.36, pulseCount: 2, pulseColor: 0xc78e1b, glowColor: 0xc78e1b, glowMin: 0.04, glowMax: 0.14, glowFreq: 1.5, glowScale: 1.0, dotHex: '#c78e1b', dotRgb: '199,142,27',
+    pulseSpeed: 0.36, pulseCount: 2, pulseColor: 0xc78e1b, glowColor: 0xc78e1b, glowSteady: 0.18, glowScale: 1.12, dotHex: '#c78e1b', catText: 'Mostly Hurtful (60%)',
     brainGlowScale: 0.42,
     highlight: ['Repro_Scrotum']
   }
@@ -677,8 +673,8 @@ const SOURCE_GROUPS_AE = [
   {
     head: 'A. Piglet pain behaviours & vocalisations',
     rows: [
-      ['1', 'VERIFIED (definitions)', 'ver', 'Hansson et al. (2011), <em>Acta Veterinaria Scandinavica</em> 53:34, Table 1 — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/" target="_blank" rel="noopener">PMC3123560 Table 1</a>', 'Definitions of huddled up, spasms, rump-scratching, stiffness, prostrated, trembling (note: tail wagging is in source 2, not this table). Quote: <em>“Lying with at least three legs tucked under the body.”</em>'],
-      ['2', 'VERIFIED (definitions)', 'ver', 'Viscardi &amp; Turner (2018), <em>BMC Veterinary Research</em> 14:106, Table 2 — <a href="https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2" target="_blank" rel="noopener">Table 2</a>', 'Definitions of trembling, spasms, scratching, tail wagging, stiffness. Quote: <em>“Tail’s movements from side to side (or up and down).”</em>'],
+      ['1', 'VERIFIED (definitions)', 'ver', 'Hansson, M., Lundeheim, N., Nyman, G., &amp; Johansson, G. (2011), <em>Acta Veterinaria Scandinavica</em> 53(1):34, Table 1 — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/" target="_blank" rel="noopener">PMC3123560 Table 1</a>', 'Definitions of huddled up, spasms, rump-scratching, stiffness, prostrated, trembling (note: tail wagging is in source 2, not this table). Quote: <em>“Lying with at least three legs tucked under the body.”</em>'],
+      ['2', 'VERIFIED (definitions)', 'ver', 'Viscardi, A. V., &amp; Turner, P. V. (2018), <em>BMC Veterinary Research</em> 14(1):318, Table 2 — <a href="https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2" target="_blank" rel="noopener">Table 2</a>', 'Definitions of trembling, spasms, scratching, tail wagging, stiffness. Quote: <em>“Tail’s movements from side to side (or up and down).”</em>'],
       ['3', 'VERIFIED', 'ver', 'Robles et al. (2023), <em>PLOS ONE</em> 18(4):e0284218 (Unesp-Botucatu Pig Composite Acute Pain Scale) — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10101451/" target="_blank" rel="noopener">PMC10101451</a>', 'Six behavioural items of a validated pig acute pain scale. Quote: <em>“six behavioral items: posture, interaction and interest in surroundings, activity...”</em>'],
       ['4', 'UNVERIFIED (secondary/abstract); timing ESTIMATED', 'unc', 'Hay et al. (2003), <em>Applied Animal Behaviour Science</em> 82:201–218', 'Timing of pain-related behaviours after castration (paywalled; cited via European Food Safety Authority 2004).'],
       ['5', 'UNVERIFIED (full text not opened)', 'unc', 'Park et al. (2023), <em>Animal Welfare</em>', 'Measured scratching, spasms, stiffness, tail wagging, and trembling.'],
@@ -776,6 +772,10 @@ const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-
 let mixer = null, baseSceneRoot = null, overlaySceneRoot = null;
 const animActions = {};
 let activeAction = null, activeBehId = 'anatomy', animPaused = false, tremblingOn = false;
+let autoPlay = !REDUCED_MOTION, autoTimer = 0;
+const AUTO_DUR = 6.0; // seconds per behaviour during auto-play
+let glowFadeElapsed = 0;
+const GLOW_FADE_DUR = 1.5; // seconds single smooth fade-in, then steady hold
 let trembleBones = [];
 let savedSkinBeforeLying = null;
 
@@ -828,16 +828,52 @@ const SEG_BEHAVIOURS = [
   ['anatomy', 'huddled', 'prostrated', 'tailwag', 'rumpscratch']    // Seg III (days, ESTIMATE)
 ];
 
-function playBehaviour(id){
+function setAutoPlay(on){
+  autoPlay = !!on && !REDUCED_MOTION;
+  autoTimer = 0;
+  const btn = $('btnAutoPlay');
+  if(btn){
+    btn.classList.toggle('on', autoPlay);
+    btn.setAttribute('aria-pressed', String(autoPlay));
+  }
+  const activePill = $('behPills') ? $('behPills').querySelector('button.on') : null;
+  if(activePill){
+    activePill.classList.toggle('autoFill', autoPlay && curSeg > 0 && activeBehId !== 'anatomy');
+    activePill.style.setProperty('--p', '0%');
+  }
+}
+
+function playBehaviour(id, opts){
+  const fromAuto = opts && opts.fromAuto;
   const b = BEHAVIOURS[id] || BEHAVIOURS.anatomy;
   activeBehId = b.id;
   tremblingOn = !!b.tremble && !REDUCED_MOTION;
+  if(!fromAuto && (!opts || !opts.keepAuto)) setAutoPlay(false);
+  else autoTimer = 0;
 
-  // Cross-fade over 0.6 s cleanly (never loop >6 s; same amplitude across all pain categories)
+  // Cross-fade over 0.6 s cleanly (or snap to static mid-hold pose under prefers-reduced-motion)
   const nextAct = b.action ? animActions[b.action] : null;
-  if(nextAct !== activeAction){
+  if(REDUCED_MOTION){
+    if(mixer){
+      if(activeAction && activeAction !== nextAct) activeAction.stop();
+      if(nextAct){
+        nextAct.reset();
+        nextAct.enabled = true;
+        nextAct.setEffectiveWeight(1);
+        nextAct.time = nextAct.getClip().duration * 0.5;
+        nextAct.play();
+        mixer.update(0);
+        nextAct.paused = true;
+      } else {
+        mixer.stopAllAction();
+        mixer.update(0);
+      }
+    }
+    activeAction = nextAct;
+  } else if(nextAct !== activeAction){
     if(activeAction) activeAction.fadeOut(0.6);
     if(nextAct){
+      nextAct.paused = false;
       nextAct.reset();
       nextAct.setLoop(THREE.LoopRepeat, Infinity);
       nextAct.fadeIn(0.6).play();
@@ -845,10 +881,12 @@ function playBehaviour(id){
     activeAction = nextAct;
   }
 
-  // Hide static internal overlay during lying postures so organs do not float above the lying body
-  if(b.lying){
+  // Hide static internal overlay during ANY behaviour pose (head/body/tail move away from the static rest-pose overlay)
+  const isBehaviourPose = b.id !== 'anatomy';
+  if(isBehaviourPose){
     if(savedSkinBeforeLying === null) savedSkinBeforeLying = skinMode;
     skinMode = 0;
+    brainFocusOn = false;
     if(overlaySceneRoot) overlaySceneRoot.visible = false;
     glowGroup.visible = false;
     pulseGroup.visible = false;
@@ -865,8 +903,15 @@ function playBehaviour(id){
 }
 
 function renderBehaviourCard(){
-  const pillsEl = $('behPills'), bodyEl = $('behBody');
+  const pillsEl = $('behPills'), bodyEl = $('behBody'), cardEl = $('behCard'), catEl = $('behCatBadge');
   if(!pillsEl || !bodyEl) return;
+  const p = PHASES[curSeg];
+  if(cardEl) cardEl.style.borderLeftColor = p.dotHex;
+  if(catEl){
+    catEl.textContent = p.catText;
+    catEl.style.background = p.dotHex;
+    catEl.style.color = curSeg === 2 ? '#231b04' : '#fff';
+  }
   const list = SEG_BEHAVIOURS[curSeg] || [];
   if(curSeg === 0){
     pillsEl.innerHTML = `<span class="tagBadge ver">Segment I · No procedure animation</span>`;
@@ -874,23 +919,32 @@ function renderBehaviourCard(){
       [4,7,12,15,16,14,16,15,11,16,15,13,16,12,8,5].map((h) => `<i style="height:${h}px"></i>`).join('') +
       `</div><span>No procedure animation shown. Rapid high-frequency calls (&gt;1000 Hz) peak during severing of the spermatic cords [A8–A10].</span>`;
     $('btnPauseAnim').style.display = 'none';
+    $('btnAutoPlay').style.display = 'none';
     return;
   }
-  $('btnPauseAnim').style.display = 'inline-block';
+  $('btnPauseAnim').style.display = REDUCED_MOTION ? 'none' : 'inline-block';
+  $('btnAutoPlay').style.display = REDUCED_MOTION ? 'none' : 'inline-block';
+  $('btnAutoPlay').classList.toggle('on', autoPlay);
+  $('btnAutoPlay').setAttribute('aria-pressed', String(autoPlay));
+
   pillsEl.innerHTML = list.map((id) => {
     const item = BEHAVIOURS[id];
-    return `<button type="button" data-beh="${id}" class="${activeBehId === id ? 'on' : ''}">${item.label}</button>`;
+    const isOn = activeBehId === id;
+    const fillCls = (isOn && autoPlay && !REDUCED_MOTION && id !== 'anatomy') ? 'on autoFill' : (isOn ? 'on' : '');
+    return `<button type="button" data-beh="${id}" class="${fillCls}" style="--p:0%">${item.label}</button>`;
   }).join('');
   pillsEl.querySelectorAll('button[data-beh]').forEach((btn) =>
     btn.addEventListener('click', () => playBehaviour(btn.dataset.beh))
   );
   const b = BEHAVIOURS[activeBehId] || BEHAVIOURS.anatomy;
+  const rmNote = (REDUCED_MOTION && b.id === 'trembling')
+    ? ' <em>Static pose shown (shivering motion disabled by your reduced-motion setting).</em>' : '';
   const sucklingNote = curSeg === 2 ? ' <em>Less time suckling is also reported over up to 5 days (shown as text, not animated) [A4, 5].</em>' : '';
   bodyEl.innerHTML =
     `<b>${b.label}</b> ` +
     `<span class="tagBadge ver">Seen in studies</span>` +
     `<span class="tagBadge est">Our best estimate</span> ` +
-    `<span>${b.desc} ${b.src}${sucklingNote}</span>`;
+    `<span>${b.desc}${rmNote} ${b.src}${sucklingNote}</span>`;
   layoutPanels();
 }
 
@@ -1276,6 +1330,9 @@ function applyPhase(idx){
   ).join('');
   $('phaseEvidence').innerHTML = p.evidence;
   glowMat.color.setHex(p.glowColor);
+  glowFadeElapsed = REDUCED_MOTION ? GLOW_FADE_DUR : 0; // fade in once over 1.5 s, then hold steady (instant under reduced motion)
+  glowMat.opacity = REDUCED_MOTION ? p.glowSteady : 0;
+  glowP.scale.set(0.85 * p.glowScale, 1.15 * p.glowScale, 1.10 * p.glowScale);
   const dot = $('painPulseDot');
   if(dot) dot.style.background = p.dotHex;
   pulsesA.forEach((pl, i) => {
@@ -1288,19 +1345,23 @@ function applyPhase(idx){
     if(e.group === 'skin' || e.group === 'skel' || e.group === 'brain' || e.group === 'cns') return;
     if(e.mat && e.mat.emissive && hi.has(e.partKey)){
       e.mat.emissive.setHex(p.glowColor);
-      e.mat.emissiveIntensity = idx === 0 ? 0.34 : (idx === 1 ? 0.20 : 0.09);
+      e.mat.emissiveIntensity = idx === 0 ? 0.28 : (idx === 1 ? 0.18 : 0.09);
     } else if(e.mat && e.mat.emissive){
       e.mat.emissive.copy(e.baseEmissive);
       e.mat.emissiveIntensity = e.baseEmInt;
     }
   });
-  painAudio.setLevel(SEG_AUDIO_LEVEL[idx]);
-  // Reset to clean standing anatomy on Segment I (no procedure animation); keep valid behaviour on Seg II/III
-  const allowed = SEG_BEHAVIOURS[idx] || [];
-  if(idx === 0 || !allowed.includes(activeBehId)){
+  // Sound plays ONLY on phase changes (never on behaviour changes). Segment I: [2, 3], Seg II: 2, Seg III: 1.
+  painAudio.play(SEG_AUDIO_CUE[idx]);
+
+  // Entering Segment II starts Trembling; Segment III starts Huddled up; Segment I stays on clean anatomy (no animation)
+  if(idx === 0){
+    setAutoPlay(false);
     playBehaviour('anatomy');
   } else {
-    renderBehaviourCard();
+    setAutoPlay(!REDUCED_MOTION);
+    const firstBeh = idx === 1 ? 'trembling' : 'huddled';
+    playBehaviour(firstBeh, { keepAuto: true });
   }
   layoutPanels();
 }
@@ -1340,6 +1401,8 @@ function selectRegion(key){
 }
 
 function enterBrainView(){
+  setAutoPlay(false);
+  if(activeBehId !== 'anatomy') playBehaviour('anatomy');
   brainFocusOn = true;
   if(cortexOpacity > 0.28 && !sagittalOn){
     cortexOpacity = 0.24;
@@ -1381,10 +1444,21 @@ $('btnPulses').addEventListener('click', (e) => {
 });
 $('btnSound').addEventListener('click', (e) => {
   const on = painAudio.setEnabled(!painAudio.isEnabled());
-  if(on) painAudio.setLevel(SEG_AUDIO_LEVEL[curSeg]);
   e.currentTarget.classList.toggle('on-sound', on);
   e.currentTarget.setAttribute('aria-pressed', String(on));
   e.currentTarget.textContent = on ? 'Sound: On' : 'Sound: Off';
+  $('btnReplayCue').style.display = on ? 'inline-block' : 'none';
+});
+$('btnReplayCue').addEventListener('click', () => painAudio.replay());
+$('btnAutoPlay').addEventListener('click', () => {
+  if(REDUCED_MOTION || curSeg === 0) return;
+  const next = !autoPlay;
+  setAutoPlay(next);
+  if(next){
+    const cycle = (SEG_BEHAVIOURS[curSeg] || []).filter((id) => id !== 'anatomy');
+    if(cycle.length && !cycle.includes(activeBehId)) playBehaviour(cycle[0], { fromAuto: true });
+    else renderBehaviourCard();
+  }
 });
 $('btnPauseAnim').addEventListener('click', (e) => {
   animPaused = !animPaused;
@@ -1424,6 +1498,8 @@ const tmpP = new THREE.Vector3(), tmpO = new THREE.Vector3();
 function tourCap(t){ const c = $('tourCap'); if(!t){ c.classList.remove('show'); return; } if(c.textContent !== t) c.textContent = t; c.classList.add('show'); }
 function cancelTour(){ tour = null; flyK = 0.09; tourCap(''); }
 function startTour(){
+  setAutoPlay(false);
+  if(activeBehId !== 'anatomy') playBehaviour('anatomy');
   brainFocusOn = false; selectedBrainKey = null;
   document.querySelectorAll('.regBtn').forEach((b) => b.classList.remove('on'));
   brainPinNodes.forEach((p) => p.el.classList.remove('sel'));
@@ -1594,22 +1670,16 @@ let phaseT = 0;
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.08), t = clock.elapsedTime, p = PHASES[curSeg];
-  const flashWave = 0.5 + 0.5 * Math.sin(t * p.glowFreq);
-  const scalePulse = 1 + (curSeg === 0 ? 0.22 : (curSeg === 1 ? 0.12 : 0.05)) * flashWave;
-  glowMat.opacity = p.glowMin + (p.glowMax - p.glowMin) * flashWave;
-  glowP.scale.set(0.85 * p.glowScale * scalePulse, 1.15 * p.glowScale * scalePulse, 1.10 * p.glowScale * scalePulse);
 
-  // Sync live flashing pain dot in header (intense red flash in Seg I, softening in Seg II & III)
-  const dot = $('painPulseDot');
-  if(dot){
-    const spread = curSeg === 0 ? (2 + 7 * flashWave) : (curSeg === 1 ? (1 + 4 * flashWave) : (1 + 2 * flashWave));
-    const ringAlpha = curSeg === 0 ? (0.25 + 0.55 * flashWave) : (curSeg === 1 ? (0.15 + 0.35 * flashWave) : (0.08 + 0.18 * flashWave));
-    dot.style.opacity = String(curSeg === 0 ? (0.55 + 0.45 * flashWave) : (curSeg === 1 ? (0.45 + 0.40 * flashWave) : (0.35 + 0.30 * flashWave)));
-    dot.style.boxShadow = `0 0 0 ${spread.toFixed(1)}px rgba(${p.dotRgb},${ringAlpha.toFixed(2)})`;
+  // Single 1.5 s fade-in for scrotal tint, then steady hold (no flashing, no scale pulse)
+  if(glowFadeElapsed < GLOW_FADE_DUR){
+    glowFadeElapsed = Math.min(GLOW_FADE_DUR, glowFadeElapsed + dt);
+    glowMat.opacity = p.glowSteady * (glowFadeElapsed / GLOW_FADE_DUR);
+  } else {
+    glowMat.opacity = p.glowSteady;
   }
 
-  // Glowing brain pain-evidence-tier regions (strongest in Segment I, breathing continuously)
-  const brainPulse = 0.82 + 0.18 * Math.sin(t * (curSeg === 0 ? 4.4 : (curSeg === 1 ? 2.3 : 1.2)));
+  // Steady glowing brain pain-evidence-tier regions (no flashing)
   GROUPS.brain.forEach((e) => {
     if(!e.mat || !e.mat.emissive) return;
     const glowHex = BRAIN_GLOW_MAP[e.name];
@@ -1622,14 +1692,14 @@ renderer.setAnimationLoop(() => {
     const isCortex = e.name.startsWith('Brain_Cortex');
     const baseInt = isCortex ? (0.34 * p.brainGlowScale) : (0.68 * p.brainGlowScale);
     e.mat.emissive.setHex(glowHex);
-    e.mat.emissiveIntensity = (pulsesOn ? baseInt * brainPulse : baseInt * 0.45) + (isSel ? 0.35 : 0);
+    e.mat.emissiveIntensity = (pulsesOn ? baseInt : baseInt * 0.45) + (isSel ? 0.35 : 0);
   });
 
-  // Soft Tier A glow along spinal cord relay
+  // Steady soft Tier A glow along spinal cord relay
   GROUPS.cns.forEach((e) => {
     if(!e.mat || !e.mat.emissive) return;
     e.mat.emissive.setHex(0x1b7f6c);
-    e.mat.emissiveIntensity = pulsesOn ? (0.28 * p.brainGlowScale * brainPulse) : 0.08;
+    e.mat.emissiveIntensity = pulsesOn ? (0.28 * p.brainGlowScale) : 0.08;
   });
 
   if(pulsesOn){
@@ -1645,6 +1715,19 @@ renderer.setAnimationLoop(() => {
       const u = (t * 0.35 + pl.offset) % 1.0;
       pl.curve.getPointAt(u, pl.mesh.position);
     });
+  }
+  // Auto-advance timer driven by dt (freezes cleanly when animPaused is true; disabled under reduced motion)
+  if(autoPlay && !animPaused && !REDUCED_MOTION && curSeg > 0 && activeBehId !== 'anatomy'){
+    autoTimer += dt;
+    const pct = Math.min(100, (autoTimer / AUTO_DUR) * 100);
+    const activePill = $('behPills') ? $('behPills').querySelector('button.on') : null;
+    if(activePill) activePill.style.setProperty('--p', pct.toFixed(1) + '%');
+    if(autoTimer >= AUTO_DUR){
+      const cycle = (SEG_BEHAVIOURS[curSeg] || []).filter((id) => id !== 'anatomy');
+      const idx = cycle.indexOf(activeBehId);
+      const nextId = cycle[(idx + 1) % cycle.length];
+      playBehaviour(nextId, { fromAuto: true });
+    }
   }
   if(mixer && !animPaused && !REDUCED_MOTION){
     mixer.update(dt);
