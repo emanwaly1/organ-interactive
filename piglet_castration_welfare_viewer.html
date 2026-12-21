@@ -157,6 +157,17 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 #sliderText{font-size:9.7px;font-weight:700;color:#14282f;white-space:nowrap}
 .sliderHint{font-size:9.2px;color:var(--muted);white-space:nowrap}
 
+/* Compact Behaviour card directly beneath the timeline controls */
+#behCard{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);display:grid;gap:3px}
+.behTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+.behPills{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.behPills button{font-size:9.8px;padding:2.5px 7px}
+.behPills button.on{background:#1b7f6c;border-color:#1b7f6c;color:#fff}
+.behMeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:10px;line-height:1.3}
+.behNote{font-size:9.5px;color:var(--muted);line-height:1.28}
+.callStrip{display:flex;align-items:flex-end;gap:2px;height:18px;padding:2px 6px;background:#fdf2f3;border:1px solid #e6b8bc;border-radius:6px}
+.callStrip i{display:block;width:3px;border-radius:2px;background:#a82027}
+
 /* 3D-projected floating brain callout pins (visible in Brain focus view) */
 #brainPins{position:absolute;inset:0;pointer-events:none;z-index:7;display:none;overflow:hidden}
 #brainPins.show{display:block}
@@ -389,6 +400,18 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     <span id="sliderText" aria-live="polite">Segment 1/3 · During</span>
     <span class="sliderHint">*Fig. 4B (p. 13) arithmetic = 68.4 h; text p. 17 prints 67.2 h.</span>
   </div>
+  <section id="behCard" aria-label="Piglet pain-related body language">
+    <div class="behTop">
+      <div class="behPills" id="behPills" role="group" aria-label="Select piglet behaviour pose"></div>
+      <div style="display:flex;gap:4px;align-items:center">
+        <button type="button" id="btnPauseAnim" aria-pressed="false">Pause animation</button>
+      </div>
+    </div>
+    <div id="behBody" class="behMeta"></div>
+    <div class="behNote">
+      <strong>Piglets are prey animals and often hide pain, so stillness and shivering matter more than noise</strong> [11; 13 UNVERIFIED direct]. · Schematic animation on a grower-pig model, not to scale.
+    </div>
+  </section>
 </footer>
 
 <!-- Brain & Evidence Tiers Modal -->
@@ -748,6 +771,129 @@ const meshMeta = new Map();
 let skinMode = 1, curSeg = 0, pulsesOn = true, sagittalOn = false, brainFocusOn = false, cortexOpacity = 0.28, selectedBrainKey = null;
 const layState = { muscle:false, repro:true, cord:true, vessel:true, nerve:true, cns:true, skel:true };
 
+/* ============ BEHAVIOUR ANIMATION & PROCEDURAL TREMBLING STATE ============ */
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mixer = null, baseSceneRoot = null, overlaySceneRoot = null;
+const animActions = {};
+let activeAction = null, activeBehId = 'anatomy', animPaused = false, tremblingOn = false;
+let trembleBones = [];
+let savedSkinBeforeLying = null;
+
+const BEHAVIOURS = {
+  anatomy: {
+    id:'anatomy', label:'Anatomy view', action:null, lying:false, tremble:false,
+    desc:'Standing schematic view showing internal reproductive anatomy, ascending nerve pathway, and brain evidence tiers.',
+    src:'[4, 7, 15]'
+  },
+  trembling: {
+    id:'trembling', label:'Trembling', action:'Idle', lying:false, tremble:true,
+    desc:'Shivering as with cold (may occur lying, sitting, or standing). Amplitude is a visual design choice (ASSUMPTION); skipped under reduced motion.',
+    src:'[A1, A2]'
+  },
+  stiffness: {
+    id:'stiffness', label:'Stiffness', action:'Behaviour_Stiffness', lying:true, tremble:false,
+    desc:'Lying with extended and tensed legs. Schematic pose-hold loop (5 s, gentle easing).',
+    src:'[A1, A2]'
+  },
+  huddled: {
+    id:'huddled', label:'Huddled up', action:'Behaviour_HuddledUp', lying:true, tremble:false,
+    desc:'Lying with at least three legs tucked tightly under the body. Schematic pose-hold loop (5 s).',
+    src:'[A1]'
+  },
+  prostrated: {
+    id:'prostrated', label:'Prostrated', action:'Behaviour_Prostrated', lying:false, tremble:false,
+    desc:'Standing motionless with head lowered below shoulder level. Schematic pose-hold loop (5 s).',
+    src:'[A1]'
+  },
+  spasm: {
+    id:'spasm', label:'Spasm', action:'Behaviour_Spasm', lying:false, tremble:false,
+    desc:'Quick, subtle involuntary muscle contraction under the skin (one short twitch per 4 s cycle).',
+    src:'[A1, A2]'
+  },
+  tailwag: {
+    id:'tailwag', label:'Tail wagging', action:'Behaviour_TailWag', lying:false, tremble:false,
+    desc:'In piglet castration studies, tail wagging is recorded as a pain-related behaviour, not a sign of happiness (~1 gentle cycle per second).',
+    src:'[A2]'
+  },
+  rumpscratch: {
+    id:'rumpscratch', label:'Rump scratching', action:'Behaviour_RumpScratch', lying:false, tremble:false,
+    desc:'Rubbing the rump against the floor or pen wall (schematic gentle lateral motion, 4.8 s cycle).',
+    src:'[A1, A2]'
+  }
+};
+
+const SEG_BEHAVIOURS = [
+  [],                                                               // Seg I: NO procedure animation!
+  ['anatomy', 'trembling', 'stiffness', 'huddled', 'prostrated', 'spasm'], // Seg II (2-6 h, ESTIMATE)
+  ['anatomy', 'huddled', 'prostrated', 'tailwag', 'rumpscratch']    // Seg III (days, ESTIMATE)
+];
+
+function playBehaviour(id){
+  const b = BEHAVIOURS[id] || BEHAVIOURS.anatomy;
+  activeBehId = b.id;
+  tremblingOn = !!b.tremble && !REDUCED_MOTION;
+
+  // Cross-fade over 0.6 s cleanly (never loop >6 s; same amplitude across all pain categories)
+  const nextAct = b.action ? animActions[b.action] : null;
+  if(nextAct !== activeAction){
+    if(activeAction) activeAction.fadeOut(0.6);
+    if(nextAct){
+      nextAct.reset();
+      nextAct.setLoop(THREE.LoopRepeat, Infinity);
+      nextAct.fadeIn(0.6).play();
+    }
+    activeAction = nextAct;
+  }
+
+  // Hide static internal overlay during lying postures so organs do not float above the lying body
+  if(b.lying){
+    if(savedSkinBeforeLying === null) savedSkinBeforeLying = skinMode;
+    skinMode = 0;
+    if(overlaySceneRoot) overlaySceneRoot.visible = false;
+    glowGroup.visible = false;
+    pulseGroup.visible = false;
+    inferredGroup.visible = false;
+  } else {
+    if(savedSkinBeforeLying !== null){ skinMode = savedSkinBeforeLying; savedSkinBeforeLying = null; }
+    if(overlaySceneRoot) overlaySceneRoot.visible = true;
+    glowGroup.visible = true;
+    pulseGroup.visible = true;
+    inferredGroup.visible = layState.cns && pulsesOn;
+  }
+  applyLayers();
+  renderBehaviourCard();
+}
+
+function renderBehaviourCard(){
+  const pillsEl = $('behPills'), bodyEl = $('behBody');
+  if(!pillsEl || !bodyEl) return;
+  const list = SEG_BEHAVIOURS[curSeg] || [];
+  if(curSeg === 0){
+    pillsEl.innerHTML = `<span class="tagBadge ver">Segment I · No procedure animation</span>`;
+    bodyEl.innerHTML = `<div class="callStrip" aria-label="Silent visual pattern of high-frequency pain calls during cord severing">` +
+      [4,7,12,15,16,14,16,15,11,16,15,13,16,12,8,5].map((h) => `<i style="height:${h}px"></i>`).join('') +
+      `</div><span>No procedure animation shown. Rapid high-frequency calls (&gt;1000 Hz) peak during severing of the spermatic cords [A8–A10].</span>`;
+    $('btnPauseAnim').style.display = 'none';
+    return;
+  }
+  $('btnPauseAnim').style.display = 'inline-block';
+  pillsEl.innerHTML = list.map((id) => {
+    const item = BEHAVIOURS[id];
+    return `<button type="button" data-beh="${id}" class="${activeBehId === id ? 'on' : ''}">${item.label}</button>`;
+  }).join('');
+  pillsEl.querySelectorAll('button[data-beh]').forEach((btn) =>
+    btn.addEventListener('click', () => playBehaviour(btn.dataset.beh))
+  );
+  const b = BEHAVIOURS[activeBehId] || BEHAVIOURS.anatomy;
+  const sucklingNote = curSeg === 2 ? ' <em>Less time suckling is also reported over up to 5 days (shown as text, not animated) [A4, 5].</em>' : '';
+  bodyEl.innerHTML =
+    `<b>${b.label}</b> ` +
+    `<span class="tagBadge ver">Seen in studies</span>` +
+    `<span class="tagBadge est">Our best estimate</span> ` +
+    `<span>${b.desc} ${b.src}${sucklingNote}</span>`;
+  layoutPanels();
+}
+
 function normalizeLogical(name){
   if(name === 'Pig_Body' || name.startsWith('Pig_Body_CleanQuadMesh')) return 'Skin_Body';
   if(name === 'Pig_Eyes' || name.startsWith('Pig_Eyes_')) return 'Skin_Eyes';
@@ -910,10 +1056,24 @@ Promise.all([
     if(ev.lengthComputable){ progState.over = ev.loaded / ev.total; updateLoadText(); }
   })
 ]).then(([baseGltf, overGltf]) => {
+  baseSceneRoot = baseGltf.scene;
+  overlaySceneRoot = overGltf.scene;
   scene.add(baseGltf.scene);
   scene.add(overGltf.scene);
   baseGltf.scene.updateMatrixWorld(true);
   overGltf.scene.updateMatrixWorld(true);
+
+  // Setup AnimationMixer & cache all clips (never modifying Idle / Walking / Lying)
+  mixer = new THREE.AnimationMixer(baseGltf.scene);
+  (baseGltf.animations || []).forEach((clip) => {
+    animActions[clip.name] = mixer.clipAction(clip);
+  });
+  // Locate verified Pig_Armature bones for procedural trembling (applied AFTER mixer.update)
+  trembleBones = [];
+  const TREMBLE_NAMES = new Set(['Spine_Thoracic_1', 'Spine_Thoracic_2', 'Neck_1']);
+  baseGltf.scene.traverse((obj) => {
+    if(obj.isBone && TREMBLE_NAMES.has(obj.name)) trembleBones.push(obj);
+  });
 
   const linerPending = [];
   baseGltf.scene.traverse((obj) => {
@@ -1135,6 +1295,13 @@ function applyPhase(idx){
     }
   });
   painAudio.setLevel(SEG_AUDIO_LEVEL[idx]);
+  // Reset to clean standing anatomy on Segment I (no procedure animation); keep valid behaviour on Seg II/III
+  const allowed = SEG_BEHAVIOURS[idx] || [];
+  if(idx === 0 || !allowed.includes(activeBehId)){
+    playBehaviour('anatomy');
+  } else {
+    renderBehaviourCard();
+  }
   layoutPanels();
 }
 
@@ -1219,6 +1386,26 @@ $('btnSound').addEventListener('click', (e) => {
   e.currentTarget.setAttribute('aria-pressed', String(on));
   e.currentTarget.textContent = on ? 'Sound: On' : 'Sound: Off';
 });
+$('btnPauseAnim').addEventListener('click', (e) => {
+  animPaused = !animPaused;
+  e.currentTarget.classList.toggle('on', animPaused);
+  e.currentTarget.setAttribute('aria-pressed', String(animPaused));
+  e.currentTarget.textContent = animPaused ? 'Resume animation' : 'Pause animation';
+});
+
+// Dispose AnimationMixer, actions, and audio cleanly on iframe unload / pagehide
+function disposeViewerResources(){
+  painAudio.destroy();
+  if(mixer){
+    mixer.stopAllAction();
+    if(baseSceneRoot) mixer.uncacheRoot(baseSceneRoot);
+    Object.keys(animActions).forEach((k) => { mixer.uncacheAction(animActions[k]); delete animActions[k]; });
+    mixer = null;
+  }
+  activeAction = null;
+}
+window.addEventListener('pagehide', disposeViewerResources);
+window.addEventListener('beforeunload', disposeViewerResources);
 
 let flyGoal = null, tour = null, flyK = 0.09;
 function flyTo(pos, target, fromTour){
@@ -1457,6 +1644,18 @@ renderer.setAnimationLoop(() => {
       if(!pl.mesh.visible) return;
       const u = (t * 0.35 + pl.offset) % 1.0;
       pl.curve.getPointAt(u, pl.mesh.position);
+    });
+  }
+  if(mixer && !animPaused && !REDUCED_MOTION){
+    mixer.update(dt);
+  }
+  // Procedural Trembling AFTER mixer.update(): tiny, fast, low-amplitude dual-sine rotation on spine & neck bones (ASSUMPTION; never moves camera; skipped under reduced motion)
+  if(tremblingOn && !animPaused && !REDUCED_MOTION && trembleBones.length){
+    const sh1 = Math.sin(t * 26.0) * 0.012 + Math.sin(t * 37.3 + 1.1) * 0.008;
+    const sh2 = Math.cos(t * 29.5 + 0.4) * 0.009 + Math.sin(t * 41.7) * 0.006;
+    trembleBones.forEach((b, idx) => {
+      b.rotation.x += sh1 * (idx === 2 ? 1.15 : 0.9);
+      b.rotation.z += sh2 * (idx === 0 ? 0.85 : 1.0);
     });
   }
   if(tour) tourStep();

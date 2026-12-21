@@ -31,6 +31,7 @@ Full citations, grouped A–E behaviour/vocalisation/Welfare Footprint/sound-cue
 - **Behaviour timing & Welfare Footprint segments**: **Estimated (`PROVISIONAL`)**.
 - **Synthesized sound cues** (`240, 330, 440, 660 Hz`; `1, 2, 3, 5` pulses) and **trembling amplitude**: **ASSUMPTION (design choice)** — *"Sound cue is a symbol for the category, not a recording or a model of piglet sounds."* Cues sit below `1000 Hz` and do not imitate piglet pain calls.
 - **Flash safety**: Pain halo pulses at ≤`1.15 Hz`, well below the Web Content Accessibility Guidelines 2.3.1 threshold of 3 flashes per second.
+- **Schematic body-language animations (`models/pig_animated.glb`, 13.61 MB)**: Six new pose-hold actions (`Behaviour_Stiffness`, `Behaviour_HuddledUp`, `Behaviour_Prostrated`, `Behaviour_TailWag`, `Behaviour_RumpScratch`, `Behaviour_Spasm`) pushed to NLA tracks without modifying `Idle`, `Walking`, or `Lying`, plus procedural dual-sine trembling on `Spine_Thoracic_1`, `Spine_Thoracic_2`, and `Neck_1` (**ASSUMPTION**, skipped under `prefers-reduced-motion: reduce`). No animation of the surgical procedure is shown.
 
 ## Credits and Licences
 | Asset / Library | Author / Source | Licence |
