@@ -11,6 +11,9 @@ export function createPainAudio() {
   let enabled = false;
   let playing = false;
   let doneTimer = null;
+  let lastRequest = null;
+  let lastPlayMs = 0;
+  const MIN_INTERVAL = 150; // ms
   const gains = new Set();
 
   const PEAK = 0.05;   // identical for every cue (about -26 dB full scale)
@@ -77,14 +80,21 @@ export function createPainAudio() {
   }
 
   // levels: one level (0..3) or an array such as [2, 3]
+  // A new call INTERRUPTS the current cue (so the sound follows the user's last action).
+  // Calls closer than MIN_INTERVAL ms apart are ignored (protects against slider spam).
   function play(levels) {
-    if (!enabled || playing || document.hidden) return false;
     const list = (Array.isArray(levels) ? levels : [levels])
       .filter((l) => Number.isInteger(l) && l >= 0 && l <= 3);
     if (!list.length) return false;
+    lastRequest = list;                       // remembered, so enabling can replay it
+    if (!enabled || document.hidden) return false;
+    const nowMs = performance.now();
+    if (nowMs - lastPlayMs < MIN_INTERVAL) return false;
     const ac = ensureContext();
     if (!ac) return false;
-    let t = ac.currentTime + 0.03;
+    stop();                                   // cut the previous cue (40 ms fade)
+    lastPlayMs = nowMs;
+    let t = ac.currentTime + 0.05;
     list.forEach((l, i) => { t = schedule(ac, l, t); if (i < list.length - 1) t += GAP; });
     playing = true;
     doneTimer = setTimeout(() => { playing = false; doneTimer = null; },
@@ -92,10 +102,23 @@ export function createPainAudio() {
     return true;
   }
 
+  // Turning sound on plays the last requested cue once, so the user hears it react.
   function setEnabled(on) {
     enabled = !!on;
-    if (enabled) ensureContext(); else stop();
+    if (enabled) {
+      ensureContext();
+      if (lastRequest) { lastPlayMs = 0; play(lastRequest); }
+    } else {
+      stop();
+    }
     return enabled;
+  }
+
+  // For a "Play cue" / "Hear it again" button: replays the last cue on demand.
+  function replay() {
+    if (!lastRequest) return false;
+    lastPlayMs = 0;
+    return play(lastRequest);
   }
 
   // Backward-compatible alias for old callers: plays ONCE, never loops.
@@ -103,6 +126,7 @@ export function createPainAudio() {
     if (!Number.isInteger(level) || level < 0) { stop(); return; }
     play(level);
   }
+  // Note: setLevel(-1) stops the cue but keeps the last request for replay().
 
   const onVis = () => { if (document.hidden) stop(); };
   document.addEventListener('visibilitychange', onVis);
@@ -113,6 +137,7 @@ export function createPainAudio() {
     setEnabled,
     play,
     setLevel,
+    replay,
     stop,
     destroy: () => {
       stop();

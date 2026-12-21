@@ -490,7 +490,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createPainAudio } from './pain_audio.js';
+import { createPainAudio } from './pain_audio.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 function showErr(m){ const e=$('err'); e.style.display='block'; e.textContent='Error: '+m+' (tap to dismiss)'; }
@@ -1449,7 +1449,10 @@ $('btnSound').addEventListener('click', (e) => {
   e.currentTarget.textContent = on ? 'Sound: On' : 'Sound: Off';
   $('btnReplayCue').style.display = on ? 'inline-block' : 'none';
 });
-$('btnReplayCue').addEventListener('click', () => painAudio.replay());
+$('btnReplayCue').addEventListener('click', () => {
+  if(typeof painAudio.replay === 'function') painAudio.replay();
+  else if(typeof painAudio.play === 'function') painAudio.play(SEG_AUDIO_CUE[curSeg]);
+});
 $('btnAutoPlay').addEventListener('click', () => {
   if(REDUCED_MOTION || curSeg === 0) return;
   const next = !autoPlay;
