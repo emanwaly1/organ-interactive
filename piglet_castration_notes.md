@@ -1,10 +1,13 @@
 # Surgical Castration of Piglets Without Pain Relief — Notes, Brain Atlas, Claim-to-Source Table, and Licences
 
-**Deliverables in `D:\1\BLENDER\animal\wfi_piglet_castration\`:**
-1. [piglet_castration_wfi.html](file:///D:/1/BLENDER/animal/wfi_piglet_castration/piglet_castration_wfi.html) — single self-contained interactive 3D web piece (base64-embedded GLB, pinned Three.js `0.160.0` CDN only, zero audio, zero blood, zero close-up cutting; **5.11 MB**).
-2. [pig_castration_schematic_v3.blend](file:///D:/1/BLENDER/animal/wfi_piglet_castration/pig_castration_schematic_v3.blend) & [pig_castration_schematic_v3.glb](file:///D:/1/BLENDER/animal/wfi_piglet_castration/pig_castration_schematic_v3.glb) (**3.78 MB**) — user's refined `pig_animated.glb` (intact textured skin, snout, eyes, mouth, sculpted muscles, full skeleton including hooves) + real CC0 1.0 4-week-old piglet magnetic resonance imaging brain atlas (v1.2) + schematic reproductive, vascular, and generic nerve anatomy. Earlier `v1` and `v2` versions preserved; original files untouched.
-3. Verification renders in `renders/`: `view_solid_v2.png`, `view_caudal_v2.png`, `view_lateral_v2.png`, `brain_lateral.png`, `brain_peeled.png`, `brain_sagittal.png`.
-4. [piglet_castration_notes.md](file:///D:/1/BLENDER/animal/wfi_piglet_castration/piglet_castration_notes.md) — this document.
+**Repository deliverables (relative paths):**
+1. `piglet_castration_welfare_viewer.html` — standalone interactive 3D viewer (loads `models/pig_animated.glb`, `models/piglet_castration_overlay.glb`, and `pain_audio.js` by relative path; pinned Three.js `0.160.0` CDN only; zero audio files, zero blood, zero close-up cutting).
+2. `models/piglet_castration_overlay.glb` (**2.03 MB**) — 29 custom overlay meshes (10 brain atlas/landmark-anchored meshes, extended spinal cord, schematic reproductive, vascular, muscular, and generic nerve anatomy). Reuses the repository's existing `models/pig_animated.glb` (**12.95 MB**, untouched).
+3. `pain_audio.js` — opt-in Web Audio API synthesized clinical pain-intensity cue module (zero audio files; OFF by default; shared across `piglet_castration_welfare_viewer.html`, `Life`, and `Pathology` tabs in `pig.html`).
+4. `pig.html` — integrates the viewer inside the Featured tab (**`Castration: pain`**, full label *"Piglet castration: pain over time"*) via a lazy-loaded `<iframe>` that unloads on tab leave. Direct link: `pig.html#castration`.
+5. `README.md` — concise repository overview, local run guide, credits, licences, and independent educational disclaimer.
+
+> **Disclaimer:** Independent educational piece. Not produced, reviewed, or endorsed by the Welfare Footprint Institute.
 
 ---
 
@@ -19,11 +22,11 @@
   - Garcia, A., Sutherland, M., Vasquez, G., Quintana, A., Thompson, G., Willis, J., Chandler, S., Niure, K., & McGlone, J. (2023). *An investigation of the use of ethyl chloride and meloxicam to decrease the pain associated with a single or double incision method of castration in piglets.* *Frontiers in Pain Research*, 4:1113039, doi:10.3389/fpain.2023.1113039 (`PMC10416629`, Study 2, 3-day-old piglets: cortisol 15 min `74.48 ± 9.50` vs `33.99 ± 9.89 ng/ml`, 30 min `102.01 ± 9.5` vs `47.81 ± 9.5 ng/ml`, 180 min `42.69 ± 9.50` vs `11.18 ± 9.90 ng/ml`, no significant difference at 24 h).
   - Coutant, M., Malmkvist, J., Kaiser, M., Foldager, L., & Herskin, M. S. (2022). *Piglets’ acute responses to procaine-based local anesthetic injection and surgical castration: Effects of two volumes of anesthetic.* *Frontiers in Pain Research*, 3:943138, doi:10.3389/fpain.2022.943138.
 - **Prunier, Mounier & Hay (2005) — Verbatim PubMed Abstract (`PMID 15583062`, *Journal of Animal Science* 83(1):216–222, doi:10.2527/2005.831216x):**
-  > *"In Exp.1, 18 male pigs from seven litters (two or three pigs per litter) were catheterized surgically into one jugular vein, under general anesthesia, at 5 or 6 d of age. Two days later, they were submitted either to bilateral castration, control handling, or no handling (n = 6 per group). Blood samples were collected before (- 15 and -2 min) and after (5, 15, 30, 60, 90, 180 min) the experimental treatment. ... Castration induced significant (P < 0.05) increases in adrenocorticotropin hormone (from 5 to 60 min), cortisol (from 15 to 90 min), and lactate (from 5 to 30 min). These variations are indicative of stress and tissue damage following castration."* *(Note: exact abbreviation expanded in prose elsewhere.)*
+  > *"In Exp.1, 18 male pigs from seven litters (two or three pigs per litter) were catheterized surgically into one jugular vein, under general anesthesia, at 5 or 6 d of age. Two days later, they were submitted either to bilateral castration, control handling, or no handling (n = 6 per group). Blood samples were collected before (- 15 and -2 min) and after (5, 15, 30, 60, 90, 180 min) the experimental treatment. ... Castration induced significant (P < 0.05) increases in adrenocorticotropin hormone (from 5 to 60 min), cortisol (from 15 to 90 min), and lactate (from 5 to 30 min). These variations are indicative of stress and tissue damage following castration."*
 - **Reiser et al. (2022) — Electrode positions & nociception scope** (*Animals* 12(18):2309, doi:10.3390/ani12182309):
   - Five 27-gauge subcutaneous stainless steel needle electrodes: *"recording electrodes were placed supraorbitally in the area of the frontal bone on both sides of the head, two reference electrodes were placed side by side in the midline of the head at the highest point of the skull, and the ground electrode was placed in the neck."*
   - Shows **FOS protein expression in the dorsal horn of the spinal cord** and **biphasic electroencephalography reaction in the cerebral cortex** (exact cortical location unresolved) under light isoflurane anaesthesia designed *to exclude the affective component* — proves signal arrival, **not** conscious suffering.
-- **Epididymis & ductus deferens orientation (ADULT boar only):** Evans, L. E. (2009), *Visual Guide to Porcine Reproduction: Testis and Epididymis*, University of Florida (`https://visgar.vetmed.ufl.edu/en_porrep/testis-epididymis/testis-epididymis.html`): *"In the boar the tail of the epididymis is located caudal-dorsal in the scrotum with the body running along the lateral side of the testes and the vas deferens on the medial side."* *(University of Minnesota large-animal chapter is NOT cited for scrotum position.)*
+- **Epididymis & ductus deferens orientation (ADULT boar only):** Evans, L. E. (2009), *Visual Guide to Porcine Reproduction: Testis and Epididymis*, University of Florida (`https://visgar.vetmed.ufl.edu/en_porrep/testis-epididymis/testis-epididymis.html`): *"In the boar the tail of the epididymis is located caudal-dorsal in the scrotum with the body running along the lateral side of the testes and the vas deferens on the medial side."*
 - **Porcine testicular autonomic innervation (abstract):** Wrobel & Brandl (1998), *Annals of Anatomy* 180(2):145–156 (`PMID 9587638`): postganglionic sympathetic (dopamine beta-hydroxylase positive) innervation via funicular, caudal, and mesorchial routes.
 
 ---
@@ -32,13 +35,13 @@
 
 - **Atlas & Citation:** Conrad, M. S., Sutton, B. P., Dilger, R. N., & Johnson, R. W. (2014). *An in vivo three-dimensional magnetic resonance imaging-based averaged brain collection of the neonatal piglet (Sus scrofa).* *PLOS ONE* 9(9):e107650, doi:10.1371/journal.pone.0107650. Repository: `https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2` (updated 12 December 2016; `160 × 200 × 160` voxels, `0.5 mm` isotropic).
 - **Age Caveat:** This is a **4-week-old piglet** brain atlas, **not** a 1–7-day-old neonatal piglet.
-- **Licence Verification:** `CC0 1.0 Universal Public Domain` (verified directly in `LICENSE` and `ReadMe.txt`: *"These files are freely distributed and fall under the CC0 License... You may use them for any purpose without restriction."*).
+- **Licence Verification:** `CC0 1.0 Universal Public Domain` (*"These files are freely distributed and fall under the CC0 License... You may use them for any purpose without restriction."*).
   - **Why Illinois v2.0 & v2.1 were excluded:** Both `pig-brain-atlas-v2.0` (26 regions) and `pig-brain-atlas-v2.1` (29 regions) are licensed under **`CC BY-NC-ND 4.0`** (NonCommercial-NoDerivatives), which prohibits creating/distributing derivative 3D surface meshes.
-  - **Saikali et al. (2010):** Not downloaded/embedded (6-month adult size and unclear redistribution terms).
+  - **Saikali et al. (2010):** Not downloaded or embedded (6-month adult size and unclear redistribution terms).
 - **All 19 Labeled Regions in v1.2:** Caudate, Cerebellum, Left cortex, Right cortex, Lateral ventricle, Third ventricle, Cerebral aqueduct, Fourth ventricle, Left hippocampus, Right hippocampus, Medulla, Midbrain, Pons, Putamen and globus pallidus, Hypothalamus, Thalamus, Olfactory bulb, Corpus callosum, Internal capsule.
 - **Pain Regions — Found vs Missing in v1.2:**
 
-| Target Region | Present in v1.2? | How Built in `pig_castration_schematic_v3.glb` | Evidence Tier |
+| Target Region | Present in v1.2? | How Built in `models/piglet_castration_overlay.glb` | Evidence Tier |
 |---|---|---|---|
 | **Cerebral cortex (left & right)** | **FOUND** (`Lt_Cortex`, `Rt_Cortex`) | Exact atlas mask + averaged volume contours | **Tier A** (whole cortex unresolved; Reiser 2022) |
 | **Cerebellum** | **FOUND** (`Cerebellum`) | Exact atlas mask | Anatomical context (Casey 1999) |
@@ -48,20 +51,24 @@
 | **Insular cortex** | **MISSING** | Smooth patch lateral to real `Putamen_GP` / `Internal_Capsule` (**ASSUMPTION**) | **Tier C** (inferred) |
 | **Anterior cingulate cortex** | **MISSING** | Smooth medial band dorsal-rostral to real `Corpus_Callosum` (**ASSUMPTION**) | **Tier C** (inferred; Vogt 2005) |
 | **Periaqueductal grey** | **MISSING** | Smooth sleeve around real `Cerebral_Aqueduct` inside `Midbrain` (**ASSUMPTION**) | **Tier C** (inferred) |
-| **Amygdala** | **MISSING** | Smooth bilateral ovoids rostral-ventral to real `Hippocampus` tips (**ASSUMPTION**) | **Tier C** (unclear for acute pain; mainly chronic models) |
+| **Amygdala** | **MISSING** | Smooth bilateral ovoids rostral-ventral to real `Hippocampus` tips (**ASSUMPTION**) | **Tier C?** (unclear for acute pain; mainly chronic models) |
 
 - **Excluded Brain Study:** **Malbert et al. (2019, `PMC6417219`)** is **NOT** used as pain evidence (vagus-nerve stimulation in obese adult minipigs under isoflurane).
 
 ---
 
-## 3. What Is Estimated (`PROVISIONAL / ASSUMPTION`) & What I Would Verify With More Time
+## 3. What Is Estimated (`PROVISIONAL / ASSUMPTION`) & What Would Be Verified Next
 
-- **Provisional published Welfare Footprint estimates** (Alonso & Schuck-Paim, undated PDF, Figure 4 p. 13, pp. 17–20): Segment I (`30 s – 2 min`: Excruciating 50%, Disabling 50%), Segment II (`2–6 h` in Fig. 4 / `"typically 2–5 hours"` p. 18: Disabling 60%, Hurtful 20%, Excruciating 20% not ruled out), Segment III (`2–7 d` = `32–112 waking h`: Hurtful 60%, Annoying 30%, Disabling 10%). Cumulative probability-weighted expected hours: Excruciating `0.4–1.22 h`, Disabling `4.4–14.8 h`, Hurtful `19.6–68.4 h` *(footnote: Fig. 4B arithmetic gives `68.4 h`; text p. 17 prints `67.2 h`)*, Annoying `9.6–33.6 h`.
-- **With more time I would verify:** (1) primary veterinary textbook pages for **1–7-day-old piglet** scrotal position and pig-specific nerve names (pudendal branches, genital branch of genitofemoral nerve, testicular plexus); (2) full texts of paywalled Hay et al. (2003), Llamas Moya et al. (2008), and Prunier et al. (2005, 2006); (3) final peer-reviewed publication date/DOI of the Welfare Footprint foundational methods paper and resolution of `67.2` vs `68.4 h`; (4) true 1–7-day-old piglet body mesh and brain magnetic resonance imaging atlas; (5) late wound healing and pain beyond day 5.
+- **Provisional published Welfare Footprint estimates** (Alonso & Schuck-Paim, undated PDF, Figure 4 p. 13, pp. 17–20):
+  - Segment I (`30 s – 2 min`): Excruciating `50%`, Disabling `50%` (No Pain, Annoying, Hurtful rejected).
+  - Segment II (`2–6 h` in Fig. 4 / `"typically 2–5 hours"` p. 18): Disabling `60%`, Hurtful `20%`, Excruciating `20%` (cannot be ruled out).
+  - Segment III (`2–7 d` = `32–112 waking h`, ~8 h sleep/day subtracted): Hurtful `60%`, Annoying `30%`, Disabling `10%` (No Pain and Excruciating rejected).
+  - Cumulative probability-weighted expected hours: Excruciating `0.4–1.22 h`, Disabling `4.4–14.8 h`, Hurtful `19.6–68.4 h` *(footnote: Fig. 4B arithmetic gives `68.4 h`; text p. 17 prints `67.2 h`)*, Annoying `9.6–33.6 h`.
+- **With more time:** (1) primary veterinary textbook pages for **1–7-day-old piglet** scrotal position and pig-specific nerve names; (2) full texts of paywalled Hay et al. (2003), Llamas Moya et al. (2008), and Prunier et al. (2005, 2006); (3) final peer-reviewed publication date of the Welfare Footprint foundational methods paper and resolution of `67.2` vs `68.4 h`; (4) true 1–7-day-old piglet body mesh and brain magnetic resonance imaging atlas; (5) late wound healing and pain beyond day 5.
 
 ---
 
-## Updated Claim-to-Source Verification Table
+## 4. Claim-to-Source Verification Table
 
 | # | On-Screen Claim | Source (Author, Year, Page / Figure / Table) | Status |
 |---|---|---|---|
@@ -80,7 +87,7 @@
 | 13 | FOS expression in spinal dorsal horn & biphasic cortical electroencephalography under anaesthesia (frontal supraorbital + vertex electrodes; excludes affective component) | Reiser et al. (2022), *Animals* 12(18):2309 | **VERIFIED — Tier A (signal arrival only)** |
 | 14 | Primary somatosensory cortex changes after peripheral nerve injury in pigs (not castration) | Meijs et al. (2024, `PMC11442301`); Hilgart et al. (2023, `PMC10530261`); human locating role: Casey (1999) | **VERIFIED (different pig test) — Tier B; atlas position ASSUMPTION** |
 | 15 | Thalamus, insular cortex, anterior cingulate cortex, periaqueductal grey activation in acute pain imaging | Casey (1999); Vogt (2005); Da Silva & Seminowicz (2019, `PMC6728006` — zero pig studies) | **UNVERIFIED in piglets — Tier C (inferred)** |
-| 16 | Amygdala activation mainly in chronic pain models | Da Silva & Seminowicz (2019, `PMC6728006`) | **UNVERIFIED in piglets — Tier C (unclear for acute pain, inferred)** |
+| 16 | Amygdala activation mainly in chronic pain models | Da Silva & Seminowicz (2019, `PMC6728006`) | **UNVERIFIED in piglets — Tier C? (unclear for acute pain, inferred)** |
 | 17 | Conscious unpleasantness & circuit maturity at 1–7 days old | No direct measurement available | **UNVERIFIED — Tier D (Unknown)** |
 | 18 | Real 4-week-old piglet cortex, cerebellum, brainstem, thalamus meshes | Conrad et al. (2014), `pig-brain-atlas-v1.2`, **CC0 1.0 Public Domain** | **VERIFIED (4-week age caveat)** |
 | 19 | Scrotum position (perineal, ventral to anus) | Whitman College covers **fetal pig** only | **ASSUMPTION (weak evidence for 1–7-day piglet)** |
@@ -91,39 +98,64 @@
 
 ---
 
-## Asset, Library & Licence Record
+## 5. Credits, Assets, and Licences
 
-| Asset / Dependency | Author / Source | Licence | Notes |
+| Asset / Dependency | Author / Source | Licence | Redistribution / Adaptation |
 |---|---|---|---|
-| Refined base pig mesh (`pig_animated.glb`) | User-uploaded local file (`media_1797800356992_80382abc.glb`) | User's own asset | Skin, hooves, snout, eyelids, mouth, sculpted muscles & skeleton preserved. Textures resized for web budget (`1024/512/256`). |
-| Piglet brain MRI atlas v1.2 | Conrad et al. (2014), University of Illinois (`pig-brain-atlas-v1.2`) | **CC0 1.0 Universal Public Domain** | 4-week-old piglet. Full `LICENSE` and `ReadMe.txt` saved in `atlas_v1_2/`. |
-| Schematic reproductive/vessel/nerve meshes | Created in Blender (`build_castration_anatomy.py`) | User's own asset | Pure procedural geometry. |
-| Three.js `0.160.0` (CDN) | Three.js contributors | MIT Licence | Only external runtime fetch. |
+| Base pig model (`models/pig_animated.glb`) | Model adaptation, skin, and muscles by Dr. Eman Waly; skeleton adapted from **Z-Anatomy** (Gauthier Kervyn, Marcin Zielinski, Lluis Vinent) | **CC BY-SA 4.0** (Z-Anatomy), incorporating *"Sus domestica (Domestic pig)"* (Mammal Research Institute, Polish Academy of Sciences, `https://skfb.ly/otZCu`, **CC BY 4.0**) and *"Pied postérieur Cochon"* (Tavernier Amaury, `https://skfb.ly/oPHM9`, **CC BY-NC-SA 4.0**) | Permitted non-commercially with attribution and ShareAlike. |
+| Piglet brain magnetic resonance imaging atlas (`v1.2`) | Conrad, Sutton, Dilger & Johnson (2014), *PLOS ONE* 9(9):e107650 (`https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2`) | **CC0 1.0 Universal Public Domain** | Unrestricted (4-week-old piglet age caveat). |
+| Schematic overlay (`models/piglet_castration_overlay.glb`) | Original procedural geometry created for this educational viewer | **CC BY-NC-SA 4.0** (shared alongside adapted skeleton) | Permitted non-commercially with attribution and ShareAlike. |
+| Three.js `0.160.0` (jsDelivr CDN) | Three.js contributors | **MIT Licence** | Permitted unrestricted use; only external runtime library fetched. |
+| Audio cues (`pain_audio.js`) | Synthesized in-browser via Web Audio API | Original code (zero audio files) | Off by default; stops on tab leave. |
 
 ---
 
-## 7. Integration into `pig.html` (Featured Tab & Dual-File Reuse)
+## 6. Integration into `pig.html` & Sagittal-Clip Visual Fixes
 
-- **Repository:** `D:\1\Zbrush\organ-interactive` (`origin https://github.com/emanwaly1/organ-interactive.git`)
-- **Backup created before editing:** `D:\1\Zbrush\organ-interactive\pig.backup.html` (identical copy of original `pig.html`, SHA256 `D0C4EDAA548D60C5CFC29D78AF39072F2353C0727191C0FA05F6B7DD57A6F5A8`).
-- **Framing & disclaimer:** Independent educational piece, not produced, reviewed, or endorsed by the Welfare Footprint Institute. This disclaimer is displayed visibly both inside the viewer header badges and at the top of the Sources and confidence modal.
-- **Neutral filenames & architecture:**
-  - `piglet_castration_welfare_viewer.html` (80.3 KB) — standalone viewer loaded via lazy `<iframe>` inside the Featured tab (**`Piglet castration: pain over time`**). When the user leaves the tab, the iframe source is reset to `about:blank` to release the WebGL context and memory, and the main `pig.html` animation loop pauses rendering while the Featured tab is open.
-  - Reuses the repository's existing **`models/pig_animated.glb`** (13.57 MB, full-resolution 68,580-triangle clean quad `Pig_Body`, lossless normal map, refined hooves, 5 `Pig_Muscles_*` groups, and skeleton) — **zero** duplicate full-pig base mesh added.
-  - **`models/piglet_castration_overlay.glb`** (2.03 MB) — contains only the 29 custom overlay meshes (10 `Brain_*` atlas/landmark-anchored meshes, extended `Nervous_SpinalCord`, 9 `Repro_*` meshes, 4 `Vessel_*` meshes, 2 `Nerve_*` generic meshes, `Muscle_InguinalWall`, and 2 `Muscle_Cremaster_*` meshes).
-  - Unrelated meshes in `models/pig_animated.glb` (`Organ_*`, `Pig_Body_Fuzz`, `*_Affected`, `Pig_Claw_Hind_Left`, `Skeleton_Hindfoot_Tarsus_Left`) are hidden inside the castration viewer without modifying the original GLB.
-- **Featured tab placement & styling (`pig.html`):**
-  - Placed **first** in `#tabs` so it is immediately visible on both desktop and mobile without scrolling; all 10 existing tabs (`Life`, `Anatomy`, `Eating`, `Walking`, `Crowding`, `Pens`, `Breathing`, `Pathology`, `Welfare`, `Play`) stay in their exact original order.
-  - Distinct deep burgundy accent (`#9e2a4b`), `Featured` pill badge, subtle one-time soft glow (`featGlow`, 2 iterations, disabled when `prefers-reduced-motion: reduce` is enabled), and content note bar (`"This tab covers a painful farm procedure. It uses diagrams only, with no blood and no graphic images."`).
-  - Dynamic viewport height `calc(100dvh - var(--itop, 64px))` with zero double scrollbars.
-  - Added cross-links labelled **`See how pain is measured over time`** inside the `Welfare` tab (top bar, result modal footer, and written details panel).
-- **Sagittal-clip visual fixes (`piglet_castration_welfare_viewer.html`):**
-  - **Skin and texture:** Switched from the decimated v3 base mesh to the untouched full-resolution `models/pig_animated.glb` (68,580 triangles + lossless PNG normal map). Enforced `THREE.FrontSide` on exterior skin primitives (eliminating double-sided translucent blotches and inverted-normal interior shading) and added a smooth matte `THREE.BackSide` inner shell liner (`#dccfc8`, roughness `0.92`, no spots, no normal map, excluded from picking) visible only in Solid sagittal-clip mode.
-  - **Mouth hidden in sagittal clip:** Automatically hides `Pig_Mouth_Lower`, `Pig_Mouth_Upper`, and any `Pig_Body` sub-mesh whose material name contains `MouthInterior` whenever Sagittal clip is active, restoring them when Sagittal clip is turned off.
-- **Exact repository files added/changed:**
-  - Added: `pig.backup.html` (untouched backup copy of original `pig.html`)
-  - Modified: `pig.html`
-  - Added: `piglet_castration_welfare_viewer.html`
-  - Added: `models/piglet_castration_overlay.glb`
-  - Added: `piglet_castration_notes.md`
-  - No other repository files were touched.
+- **Dual-file reuse:** `piglet_castration_welfare_viewer.html` reuses the repository's existing `models/pig_animated.glb` (68,580-triangle clean quad `Pig_Body`, lossless PNG normal map, refined hooves, muscles, skeleton) plus the compact `models/piglet_castration_overlay.glb` (2.03 MB, 29 custom meshes).
+- **Featured tab & deep link:** Placed first in `#tabs` with burgundy accent (`#9e2a4b`), `Featured` pill badge, subtle one-time soft glow (disabled under `prefers-reduced-motion: reduce`), content note bar, lazy-loaded `<iframe>` (`about:blank` on leave), cross-links in `Welfare`, and direct fragment routing (`pig.html#castration`).
+- **Glowing brain regions & open-canvas UI:** Default cortex opacity `28%` reveals deep glowing Evidence-Tier regions immediately on load; clicking **Brain view** ghosts the skull and shows clickable 3D-projected tier callout pins. Right Layers drawer starts collapsed on laptops (`<=1420px`) for maximum unobstructed 3D space.
+- **Sagittal-clip fixes:** Enforced `THREE.FrontSide` on exterior skin and skeleton primitives; added a smooth matte `THREE.BackSide` inner shell liner (`#dccfc8`, roughness `0.92`, no spots, no normal map) shown only in Solid sagittal-clip mode; automatically hides mouth meshes (`Pig_Mouth_Lower`, `Pig_Mouth_Upper`, `MouthInterior`, `LipSkin`) whenever Sagittal clip is active.
+- **Opt-in pain cues (`pain_audio.js`):** Shared Web Audio API cue module added to the Featured castration viewer, `Life` tab, and `Pathology` tab. Stops automatically when switching tabs or hiding the page. **ASSUMPTION (design choice):** cue pitches (`240, 330, 440, 660 Hz`) and pulse counts (`1, 2, 3, 5`) are a design choice sitting below `1000 Hz` so they do not imitate piglet pain calls; no study supports them. On-screen notice: *"Sound cue is a symbol for the category, not a recording or a model of piglet sounds."*
+
+---
+
+## 7. Behaviour, Vocalisation, Sound-Cue & Flash-Safety Sources (Groups A–E)
+
+Every URL below was checked directly where accessible; labels reflect what was actually observed (not copied blindly).
+
+### A. Piglet Pain Behaviours & Vocalisations
+| # | Source | Used for | Verified Status & Short Quote (<15 words) |
+|---|---|---|---|
+| 1 | Hansson et al. (2011), *Acta Veterinaria Scandinavica* 53:34, Table 1 (`https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/`) | Definitions: huddled up, spasms, rump-scratching, stiffness, prostrated, trembling *(note: tail wagging is in source 2, not Table 1)* | **VERIFIED (definitions)** — *"Lying with at least three legs tucked under the body"* |
+| 2 | Viscardi & Turner (2018), *BMC Veterinary Research* 14:106, Table 2 (`https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2`) | Definitions: trembling, spasms, scratching, tail wagging, stiffness | **VERIFIED (definitions)** — *"Tail’s movements from side to side (or up and down)"* |
+| 3 | Robles et al. (2023), *PLOS ONE* 18(4):e0284218 (Unesp-Botucatu Pig Composite Acute Pain Scale) (`https://pmc.ncbi.nlm.nih.gov/articles/PMC10101451/`) | Six behavioural items of a validated pig acute pain scale | **VERIFIED** — *"six behavioral items: posture, interaction and interest in surroundings, activity..."* |
+| 4 | Hay et al. (2003), *Applied Animal Behaviour Science* 82:201–218 | Timing of behaviours after castration | **UNVERIFIED** (paywalled; seen via secondary citation); timing is **ESTIMATED** |
+| 5 | Park et al. (2023), *Animal Welfare* | Measured scratching, spasms, stiffness, tail wagging, trembling | **UNVERIFIED** (full text not opened) |
+| 6 | Yun et al. (2019), University of Helsinki repository | Inactive standing or sitting and tail wagging differed after castration | **UNVERIFIED** (full text not opened) |
+| 7 | Lou et al. (2022), *Journal of Applied Animal Welfare Science* 25(4):410–417 | High-frequency calls 23.6 vs 18.6 per minute, castrated vs sham | **UNVERIFIED** (abstract not directly opened) |
+| 8 | Weary, Braithwaite & Fraser (1998) (`https://core.ac.uk/download/480649863.pdf`) | High-frequency calls above 1000 Hz; most while severing spermatic cords | **UNVERIFIED direct PDF (HTTP 403)**; confirmed via web summary |
+| 9 | Taylor & Weary (2000) (`https://core.ac.uk/download/357292003.pdf`) | Pulling and severing spermatic cords evoked the most calling | **UNVERIFIED direct PDF (HTTP 403)**; confirmed via web summary |
+| 10 | Špinka et al. (2018) (`https://pmc.ncbi.nlm.nih.gov/articles/PMC6140939/`) | Screams occur with pain, restraint, and isolation | **VERIFIED** — *"situations of urgent discomfort such as pain, restraint, prolonged isolation"* |
+
+### B. Welfare Footprint
+| # | Source | Used for | Verified Status & Short Quote (<15 words) |
+|---|---|---|---|
+| 11 | Welfare Footprint Institute (`https://welfarefootprint.org/pain-intensities/`) | Annoying, Hurtful, Disabling, Excruciating definitions | **VERIFIED** — *"overt expression of Pain behaviors, which is less likely in prey species"* |
+| 12 | Alonso & Schuck-Paim (`https://welfarefootprint.org/pdfs/wff-foundational-methods-paper.pdf`, Fig. 4, Table 1, Table 4B) | Segment durations and probabilities; estimates PROVISIONAL | **VERIFIED (published by the Institute; estimate PROVISIONAL)** |
+
+### C. Not Yet Directly Confirmed
+| # | Source | Used for | Status |
+|---|---|---|---|
+| 13 | University of Minnesota West Central Research and Outreach Center (`https://wcroc.cfans.umn.edu/node/966`) | Claim: piglets are prey animals and often hide pain | **UNVERIFIED** (HTTP 403 on direct script fetch; prey-species point independently **VERIFIED** in source 11) |
+
+### D. Sound Cues (`ASSUMPTION` — Design Choice)
+- Cue pitches (`240, 330, 440, 660 Hz`) and pulse counts (`1, 2, 3, 5`) are a **design choice (`ASSUMPTION`)** with no supporting study.
+- All cues sit below `1000 Hz` so they do not imitate piglet pain calls.
+- On-screen notice: *"Sound cue is a symbol for the category, not a recording or a model of piglet sounds."*
+- Behaviour timing = **Estimated**; trembling amplitude = **ASSUMPTION**; behaviour ethogram definitions (rows 1–3) = **Well supported (`VERIFIED`)**.
+
+### E. Flash and Motion Safety
+| # | Source | Used for | Status & Short Quote (<15 words) |
+|---|---|---|---|
+| 14 | Web Content Accessibility Guidelines 2.3.1 (`https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html`) | No more than three flashes in any one second (viewer halo pulses at ≤1.15 Hz) | **VERIFIED via W3C summary (HTTP 403 on direct script fetch)** — *"nothing that flashes more than three times in any one second period"* |

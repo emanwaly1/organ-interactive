@@ -273,7 +273,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
       </div>
     </div>
     <p class="hdRow2">
-      Schematic grower-pig mesh, not to scale (castration ~1–7 days old) · Brain: 4-week piglet magnetic resonance imaging atlas (CC0 1.0).
+      Schematic grower-pig mesh, not to scale (castration ~1–7 days old) · Brain: 4-week piglet magnetic resonance imaging atlas (CC0 1.0) · <strong>Sound cue is a symbol for the category, not a recording or a model of piglet sounds.</strong>
     </p>
   </div>
   <div id="topActions">
@@ -437,8 +437,10 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
       <p style="margin-bottom:7px">Confidence tags:
         <span class="tagBadge ver">Well supported (VERIFIED)</span> checked directly in source,
         <span class="tagBadge est">Estimated (PROVISIONAL)</span> published estimate flagged provisional by its authors,
-        <span class="tagBadge unc">Uncertain (UNVERIFIED / ASSUMPTION / INFERRED)</span> not directly tested in 1–7-day-old piglets or approximate placement.
+        <span class="tagBadge unc">Uncertain (UNVERIFIED / ASSUMPTION / INFERRED)</span> not directly opened, not tested in 1–7-day-old piglets, or design choice.
       </p>
+      <div id="srcGroupsAE" style="margin-bottom:12px"></div>
+      <div class="secTitle" style="margin-top:8px">Additional anatomy, physiology &amp; brain atlas sources</div>
       <ol class="srcList" id="srcList"></ol>
       <div class="credSec">
         <h3>Credits and licences</h3>
@@ -647,6 +649,55 @@ const SOURCES = [
   ['Uncertain in piglets (inferred)', 'unc', 'Da Silva, J. T., &amp; Seminowicz, D. A. (2019). Neuroimaging of pain in animal models: a review of recent literature. <em>PAIN Reports</em> (PMC6728006). Zero pig studies; rodents and non-human primates only. Amygdala mainly reported in chronic pain models.'],
   ['Uncertain / ASSUMPTION', 'unc', 'Scrotum position labelled ASSUMPTION (Whitman College covers fetal pig only). Specific pig nerve names remain UNVERIFIED; generic labels used. Malbert et al. (2019) excluded (not pain evidence). Illinois v2.0/v2.1 brain atlases excluded (CC BY-NC-ND 4.0). 2009 mortality meta-analysis claim omitted.']
 ];
+/* ============ GROUPED SOURCES A–E (BEHAVIOURS, WELFARE FOOTPRINT, SOUND CUES, MOTION SAFETY) ============ */
+const SOURCE_GROUPS_AE = [
+  {
+    head: 'A. Piglet pain behaviours & vocalisations',
+    rows: [
+      ['1', 'VERIFIED (definitions)', 'ver', 'Hansson et al. (2011), <em>Acta Veterinaria Scandinavica</em> 53:34, Table 1 — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3123560/table/T1/" target="_blank" rel="noopener">PMC3123560 Table 1</a>', 'Definitions of huddled up, spasms, rump-scratching, stiffness, prostrated, trembling (note: tail wagging is in source 2, not this table). Quote: <em>“Lying with at least three legs tucked under the body.”</em>'],
+      ['2', 'VERIFIED (definitions)', 'ver', 'Viscardi &amp; Turner (2018), <em>BMC Veterinary Research</em> 14:106, Table 2 — <a href="https://bmcvetres.biomedcentral.com/articles/10.1186/s12917-018-1643-5/tables/2" target="_blank" rel="noopener">Table 2</a>', 'Definitions of trembling, spasms, scratching, tail wagging, stiffness. Quote: <em>“Tail’s movements from side to side (or up and down).”</em>'],
+      ['3', 'VERIFIED', 'ver', 'Robles et al. (2023), <em>PLOS ONE</em> 18(4):e0284218 (Unesp-Botucatu Pig Composite Acute Pain Scale) — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10101451/" target="_blank" rel="noopener">PMC10101451</a>', 'Six behavioural items of a validated pig acute pain scale. Quote: <em>“six behavioral items: posture, interaction and interest in surroundings, activity...”</em>'],
+      ['4', 'UNVERIFIED (secondary/abstract); timing ESTIMATED', 'unc', 'Hay et al. (2003), <em>Applied Animal Behaviour Science</em> 82:201–218', 'Timing of pain-related behaviours after castration (paywalled; cited via European Food Safety Authority 2004).'],
+      ['5', 'UNVERIFIED (full text not opened)', 'unc', 'Park et al. (2023), <em>Animal Welfare</em>', 'Measured scratching, spasms, stiffness, tail wagging, and trembling.'],
+      ['6', 'UNVERIFIED (full text not opened)', 'unc', 'Yun et al. (2019), University of Helsinki repository', 'Inactive standing or sitting and tail wagging differed after castration.'],
+      ['7', 'UNVERIFIED (abstract not directly opened)', 'unc', 'Lou et al. (2022), <em>Journal of Applied Animal Welfare Science</em> 25(4):410–417', 'High-frequency calls 23.6 vs 18.6 per minute, castrated vs sham.'],
+      ['8', 'UNVERIFIED direct PDF (HTTP 403); confirmed via web summary', 'est', 'Weary, Braithwaite &amp; Fraser (1998), <em>Applied Animal Behaviour Science</em> — <a href="https://core.ac.uk/download/480649863.pdf" target="_blank" rel="noopener">PDF</a>', 'High-frequency calls above 1000 Hz; greatest difference while severing spermatic cords.'],
+      ['9', 'UNVERIFIED direct PDF (HTTP 403); confirmed via web summary', 'est', 'Taylor &amp; Weary (2000), <em>Applied Animal Behaviour Science</em> — <a href="https://core.ac.uk/download/357292003.pdf" target="_blank" rel="noopener">PDF</a>', 'Pulling and severing spermatic cords evoked the most high-frequency calling.'],
+      ['10', 'VERIFIED', 'ver', 'Špinka et al. (2018) — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6140939/" target="_blank" rel="noopener">PMC6140939</a>', 'Screams occur with pain, restraint, and prolonged isolation. Quote: <em>“situations of urgent discomfort such as pain, restraint, prolonged isolation.”</em>']
+    ]
+  },
+  {
+    head: 'B. Welfare Footprint Framework',
+    rows: [
+      ['11', 'VERIFIED', 'ver', 'Welfare Footprint Institute — <a href="https://welfarefootprint.org/pain-intensities/" target="_blank" rel="noopener">Pain intensities</a>', 'Definitions of Annoying, Hurtful, Disabling, Excruciating. Quote: <em>“overt expression of Pain behaviors, which is less likely in prey species.”</em>'],
+      ['12', 'VERIFIED (published by the Institute; estimate PROVISIONAL)', 'est', 'Alonso &amp; Schuck-Paim — <a href="https://welfarefootprint.org/pdfs/wff-foundational-methods-paper.pdf" target="_blank" rel="noopener">Foundational methods paper (PDF)</a> (Figure 4, Table 1, Table 4B)', 'Segment durations and probability ranges; authors explicitly label the estimate provisional.']
+    ]
+  },
+  {
+    head: 'C. Not yet directly confirmed',
+    rows: [
+      ['13', 'UNVERIFIED (HTTP 403 on direct fetch)', 'unc', 'University of Minnesota West Central Research and Outreach Center — <a href="https://wcroc.cfans.umn.edu/node/966" target="_blank" rel="noopener">wcroc.cfans.umn.edu/node/966</a>', 'Claim that piglets are prey animals that often hide pain (prey-species point is independently VERIFIED in source 11).']
+    ]
+  },
+  {
+    head: 'D. Sound cues (ASSUMPTION — design choice)',
+    rows: [
+      ['D', 'ASSUMPTION (design choice)', 'unc', 'Synthesized cue pitches (240, 330, 440, 660 Hz) &amp; pulse counts (1, 2, 3, 5)', '<strong>Sound cue is a symbol for the category, not a recording or a model of piglet sounds.</strong> Cues sit below 1000 Hz so they do not imitate piglet pain calls. No study supports these tones.']
+    ]
+  },
+  {
+    head: 'E. Flash and motion safety',
+    rows: [
+      ['14', 'VERIFIED via W3C specification summary (HTTP 403 on direct fetch)', 'ver', 'Web Content Accessibility Guidelines 2.3.1 — <a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html" target="_blank" rel="noopener">Three Flashes or Below Threshold</a>', 'No more than three flashes in any one second (our pain halo pulses at ≤1.15 Hz). Quote: <em>“nothing that flashes more than three times in any one second period.”</em>']
+    ]
+  }
+];
+$('srcGroupsAE').innerHTML = SOURCE_GROUPS_AE.map((g) =>
+  `<div class="secTitle" style="margin-top:8px">${g.head}</div><ol class="srcList">` +
+  g.rows.map((r) => `<li><b class="num">[${r[0]}]</b> <span class="tagBadge ${r[2]}">${r[1]}</span><div style="margin-top:2px"><b>${r[3]}</b><br>${r[4]}</div></li>`).join('') +
+  `</ol>`
+).join('');
+
 $('srcList').innerHTML = SOURCES.map((s, i) => `<li><b class="num">[${i+1}]</b> <span class="tagBadge ${s[1]}">${s[0]}</span><div style="margin-top:2px">${s[2]}</div></li>`).join('');
 
 /* ============ THREE.JS SCENE ============ */
