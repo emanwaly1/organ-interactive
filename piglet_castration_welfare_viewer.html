@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Piglet castration: pain over time — Interactive 3D viewer</title>
-<meta name="description" content="Independent educational 3D diagram showing anatomy, provisional Welfare Footprint pain estimates over time, and brain evidence tiers for surgical castration of piglets without pain relief.">
+<meta name="description" content="Educational 3D diagram showing anatomy, provisional Welfare Footprint pain estimates over time, and brain evidence tiers for surgical castration of piglets without pain relief.">
 <meta property="og:title" content="Piglet castration: pain over time — Interactive 3D viewer">
-<meta property="og:description" content="Explore schematic piglet anatomy, Welfare Footprint pain probability ranges over time, and honest brain evidence tiers. Independent educational piece; no blood or graphic images.">
+<meta property="og:description" content="Explore schematic piglet anatomy, Welfare Footprint pain probability ranges over time, and honest brain evidence tiers. No blood or graphic images.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://emanwaly1.github.io/organ-interactive/piglet_castration_welfare_viewer.html">
 <meta property="og:image" content="https://emanwaly1.github.io/organ-interactive/preview_piglet_castration.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Piglet castration: pain over time — Interactive 3D viewer">
-<meta name="twitter:description" content="Independent educational 3D diagram with schematic anatomy, provisional Welfare Footprint timelines, and brain evidence tiers.">
+<meta name="twitter:description" content="Educational 3D diagram with schematic anatomy, provisional Welfare Footprint timelines, and brain evidence tiers.">
 <meta name="twitter:image" content="https://emanwaly1.github.io/organ-interactive/preview_piglet_castration.png">
 <style>
 :root{
@@ -57,6 +57,7 @@ a{color:#145840;text-decoration:underline;text-underline-offset:2px}
 #top{position:absolute;top:6px;left:8px;right:8px;z-index:12;display:flex;gap:6px;align-items:flex-start;justify-content:space-between;pointer-events:none}
 #headlineCard{pointer-events:auto;padding:5px 9px;max-width:560px;flex:0 1 auto}
 .hdRow1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#painPulseDot{width:10px;height:10px;border-radius:50%;background:#e8242b;flex:none;box-shadow:0 0 0 0 rgba(232,36,43,.65);transition:background .25s ease}
 #headlineCard h1{font-size:12.6px;line-height:1.18;color:#14282f;font-weight:750;letter-spacing:-.01em}
 .legendRow{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center}
 .pChip{font-size:9.3px;font-weight:700;padding:1.5px 6px;border-radius:999px;color:#fff;border:0}
@@ -109,7 +110,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 #partDetail h4{font-size:11.4px;color:#12362a;margin-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:5px}
 #partDetail .closePart{background:transparent;border:0;font-size:14px;padding:0 3px;color:var(--muted)}
 
-/* Compact right layers & brain drawer (starts collapsed on laptops <=1420px) */
+/* Compact right layers & brain drawer */
 #layers{position:absolute;right:8px;top:40px;width:198px;overflow:auto;z-index:9;padding:7px 9px}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);background:#e3ece8;border-radius:999px;padding:2px;gap:2px}
 .seg3 button{border:0;background:transparent;padding:3.5px 0;font-size:10.2px}
@@ -216,7 +217,6 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 @media (max-width:980px){
   #top{top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
   #timeline{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom))}
-  /* one scrolling row of buttons instead of a wrapped block, in a sensible order */
   #topActions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 18px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
   #topActions::-webkit-scrollbar{display:none}
   #topActions button{flex:none;white-space:nowrap;min-height:32px;padding:6px 12px;font-size:11px}
@@ -237,7 +237,6 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
   .bPin{font-size:9px;padding:3px 7px}
   .bPin span.tr{display:none}
 }
-/* landscape phones: give the 3D view the room */
 @media (max-width:980px) and (max-height:520px){
   .hdRow2,.cumBox,.stripWrap{display:none}
   #headlineCard h1{font-size:11.5px}
@@ -264,6 +263,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 <header id="top">
   <div id="headlineCard" class="card">
     <div class="hdRow1">
+      <span id="painPulseDot" aria-hidden="true"></span>
       <h1>What does a piglet feel during castration without pain relief?</h1>
       <div class="legendRow" aria-label="Welfare Footprint pain intensity legend">
         <button type="button" class="pChip annoy" data-pdef="annoy" aria-label="Explain Annoying pain category">Annoying</button>
@@ -282,7 +282,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
     <button type="button" id="btnTopSag" aria-pressed="false" aria-label="Toggle sagittal cross-section clip">Sagittal</button>
     <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="true">Hide phase</button>
     <button type="button" id="btnDeskLayers" class="deskToggle" aria-expanded="false">Layers</button>
-    <button type="button" id="btnSound" aria-pressed="false" aria-label="Toggle synthesized pain-intensity audio cues">Sound: Off</button>
+    <button type="button" id="btnSound" class="on-sound" aria-pressed="true" aria-label="Toggle synthesized pain-intensity audio cues">Sound: On</button>
     <button type="button" id="btnBrain" aria-label="Open brain atlas and evidence tiers explanation">Brain tiers</button>
     <button type="button" id="btnSources" aria-label="Open sources, confidence labels, and licence credits">Sources</button>
     <button type="button" id="btnMobileInfo" class="mobileToggle">Phase</button>
@@ -447,7 +447,7 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
           <div class="credItem"><b>Base pig model (<code>models/pig_animated.glb</code>):</b> Model adaptation, skin, and muscles by Dr. Eman Waly, Doctor of Veterinary Medicine and medical visualiser. Skeleton adapted from <b>Z-Anatomy</b> — The libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; Gauthier Kervyn, Marcin Zielinski, Lluis Vinent), incorporating <em>"Sus domestica (Domestic pig)"</em> by Mammal Research Institute, Polish Academy of Sciences (<a href="https://skfb.ly/otZCu" target="_blank" rel="noopener">source</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) and <em>"Pied postérieur Cochon"</em> by Tavernier Amaury (<a href="https://skfb.ly/oPHM9" target="_blank" rel="noopener">source</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>). Shared non-commercially under ShareAlike terms.</div>
           <div class="credItem"><b>Schematic reproductive, vascular, muscular, and nerve overlay (<code>models/piglet_castration_overlay.glb</code>):</b> Original procedural geometry created for this educational viewer; shared alongside the adapted work under CC BY-NC-SA 4.0.</div>
           <div class="credItem"><b>Three.js (<code>0.160.0</code>, jsDelivr CDN):</b> Three.js contributors (<a href="https://github.com/mrdoob/three.js/blob/r160/LICENSE" target="_blank" rel="noopener">MIT Licence</a>). Only external runtime library fetched.</div>
-          <div class="credItem"><b>Audio cues (<code>pain_audio.js</code>):</b> Synthesized locally in the browser using the Web Audio API (zero audio files). Off by default.</div>
+          <div class="credItem"><b>Audio cues (<code>pain_audio.js</code>):</b> Synthesized locally in the browser using the Web Audio API (zero audio files).</div>
         </div>
       </div>
     </div>
@@ -467,9 +467,20 @@ $('err').addEventListener('click', () => $('err').style.display='none');
 window.addEventListener('error', (e) => showErr(e.message || e.type));
 window.addEventListener('unhandledrejection', (e) => showErr((e.reason && e.reason.message) || String(e.reason)));
 
-/* ============ OPT-IN WEB AUDIO PAIN CUES (OFF BY DEFAULT) ============ */
+/* ============ WEB AUDIO PAIN CUES (ON BY DEFAULT + AUTOPLAY GESTURE UNLOCK) ============ */
 const painAudio = createPainAudio();
 const SEG_AUDIO_LEVEL = [3, 2, 1]; // Seg I -> Excruciating cue, Seg II -> Disabling cue, Seg III -> Hurtful cue
+painAudio.setLevel(SEG_AUDIO_LEVEL[0]);
+painAudio.setEnabled(true);
+// If the browser blocks autoplay until the first user interaction, resume seamlessly on first tap/key
+function unlockAudioOnce(){
+  if(painAudio.isEnabled()){
+    painAudio.setEnabled(true);
+    painAudio.setLevel(SEG_AUDIO_LEVEL[curSeg]);
+  }
+}
+window.addEventListener('pointerdown', unlockAudioOnce, { once:true });
+window.addEventListener('keydown', unlockAudioOnce, { once:true });
 
 /* ============ PLAIN-ENGLISH GLOSSARY ============ */
 const TERMS = {
@@ -520,7 +531,7 @@ const PHASES = [
     summary: `Two ~1 cm vertical incisions open the scrotal skin; each testis is extracted and the ${termHtml('spermatic_cord','spermatic cord')} is severed (schematic, no blood) [4]. Evidence cannot distinguish Disabling from Excruciating pain, so the institute assigns 50% probability to each [2].`,
     probs: [['Excruciating','excru',50,'50%'],['Disabling','disab',50,'50%'],['Hurtful','hurt',0,'Rejected'],['Annoying','annoy',0,'Rejected']],
     evidence: `<div class="noteBox warn"><strong>Excruciating context (Uncertain / Estimated):</strong> Per-piglet duration covering both testes averaged <b>23.64 ± 10.06 s</b> (tearing) and <b>28.43 ± 10.03 s</b> (cutting), with vocalisation <b>25.33 ± 10.70 s</b> and <b>28.91 ± 10.07 s</b> in 2–7-day-old piglets (mean 4.18 days) [4]. Escape attempts [10, 11] and cortical ${termHtml('nociception','nociceptive')} response under anaesthesia (signal arrival only, not suffering) [7] match Excruciating descriptors [1], without claiming certainty.</div>`,
-    pulseSpeed: 1.5, pulseCount: 5, pulseColor: 0xd9383f, glowColor: 0xe2534d, glowOpacity: 0.40, glowScale: 1.15,
+    pulseSpeed: 1.5, pulseCount: 5, pulseColor: 0xe8242b, glowColor: 0xe8242b, glowMin: 0.18, glowMax: 0.54, glowFreq: 7.2, glowScale: 1.18, dotHex: '#e8242b', dotRgb: '232,36,43',
     brainGlowScale: 1.0,
     highlight: ['Repro_Scrotum','Repro_Testis_Left','Repro_Testis_Right','Repro_TunicaVaginalis_Left','Repro_TunicaVaginalis_Right','Repro_SpermaticCord_Left','Repro_SpermaticCord_Right']
   },
@@ -533,7 +544,7 @@ const PHASES = [
     summary: `Acute inflammation drives ongoing pain. No Pain and Annoying are rejected; Disabling is assigned 60%, with Hurtful (20%) and Excruciating (20%) marked "cannot be ruled out" [2].`,
     probs: [['Excruciating','excru',20,'20% *'],['Disabling','disab',60,'60%'],['Hurtful','hurt',20,'20%'],['Annoying','annoy',0,'Rejected']],
     evidence: `<div class="noteBox"><strong>Behaviour &amp; hormones:</strong> Stiffness, prostration, trembling, reduced activity ~2.5 h, less suckling [5, 12]. ${termHtml('cortisol','Cortisol')} in 3-day-old piglets (single study) [8]: 15 min <b>74.48 ± 9.50</b> vs 33.99 ng/ml, 30 min <b>102.01 ± 9.5</b> vs 47.81 ng/ml, 180 min <b>42.69 ± 9.50</b> vs 11.18 ng/ml, baseline at 24 h. In 7–8-day-old piglets [9]: ${termHtml('acth','adrenocorticotropic hormone')} 5–60 min, cortisol 15–90 min, lactate 5–30 min.</div>`,
-    pulseSpeed: 0.78, pulseCount: 3, pulseColor: 0xcf581e, glowColor: 0xcf581e, glowOpacity: 0.34, glowScale: 1.35,
+    pulseSpeed: 0.78, pulseCount: 3, pulseColor: 0xcf581e, glowColor: 0xcf581e, glowMin: 0.10, glowMax: 0.32, glowFreq: 3.4, glowScale: 1.28, dotHex: '#cf581e', dotRgb: '207,88,30',
     brainGlowScale: 0.72,
     highlight: ['Repro_Scrotum','Repro_SpermaticCord_Left','Repro_SpermaticCord_Right','Muscle_Cremaster_Left','Muscle_Cremaster_Right']
   },
@@ -546,7 +557,7 @@ const PHASES = [
     summary: `During healing, pain shifts toward Hurtful (60%) fading to Annoying (30%), with a small possibility of Disabling (10%). No Pain and Excruciating are rejected [2].`,
     probs: [['Excruciating','excru',0,'Rejected'],['Disabling','disab',10,'10%'],['Hurtful','hurt',60,'60%'],['Annoying','annoy',30,'30%']],
     evidence: `<div class="noteBox"><strong>Multi-day evidence:</strong> Pain may last up to 5 days and tail wagging/rump scratching persist past 24 h up to 4 days [5, 12]. Table 1 (p. 20) cites wound ${termHtml('hyperalgesia','hyperalgesia')} up to 7 days [2]. Pain beyond day 5 carries low confidence.</div>`,
-    pulseSpeed: 0.36, pulseCount: 2, pulseColor: 0xc78e1b, glowColor: 0xc78e1b, glowOpacity: 0.22, glowScale: 1.0,
+    pulseSpeed: 0.36, pulseCount: 2, pulseColor: 0xc78e1b, glowColor: 0xc78e1b, glowMin: 0.04, glowMax: 0.14, glowFreq: 1.5, glowScale: 1.0, dotHex: '#c78e1b', dotRgb: '199,142,27',
     brainGlowScale: 0.42,
     highlight: ['Repro_Scrotum']
   }
@@ -713,9 +724,9 @@ function resolveKey(name){
   return 'Skin_Body';
 }
 
-/* Abstract non-graphic inflammation glow */
+/* Abstract non-graphic flashing pain/inflammation halo (intense red flash in Seg I, easing in Seg II & III) */
 const glowGroup = new THREE.Group();
-const glowMat = new THREE.MeshBasicMaterial({ color:0xe2534d, transparent:true, opacity:0.32, depthWrite:false });
+const glowMat = new THREE.MeshBasicMaterial({ color:0xe8242b, transparent:true, opacity:0.42, depthWrite:false });
 const glowP = new THREE.Mesh(new THREE.SphereGeometry(0.068, 24, 18), glowMat);
 glowP.position.set(-0.692, 0.495, 0.010); glowP.scale.set(0.85, 1.15, 1.10);
 glowGroup.add(glowP);
@@ -762,7 +773,7 @@ const pulsesA = [];
 for(let i = 0; i < 10; i++){
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(0.0105, 12, 10),
-    new THREE.MeshBasicMaterial({ color:0xd9383f, transparent:true, opacity:0.95 })
+    new THREE.MeshBasicMaterial({ color:0xe8242b, transparent:true, opacity:0.95 })
   );
   pulseGroup.add(m);
   pulsesA.push({ mesh:m, curve: i % 2 === 0 ? curveScrotum : curveCord, offset: Math.floor(i/2) / 5 });
@@ -833,7 +844,6 @@ function updateLoadText(){
   txt.textContent = `Loading 3D pig model & 4-week piglet brain atlas… ${pct}%`;
 }
 
-// Layers panel (with the Brain controls) starts open on desktop at every screen size
 if(window.innerWidth > 980){
   $('layers').classList.remove('deskHidden');
   $('btnDeskLayers').textContent = 'Hide layers';
@@ -929,7 +939,6 @@ Promise.all([
     meshMeta.set(obj, entry);
   });
 
-  // Build clickable region list & 3D-projected floating pins for glowing brain regions
   $('regListMini').innerHTML = BRAIN_REGIONS.map((r) =>
     `<button type="button" class="regBtn" data-rkey="${r.key}"><span class="rn"><i class="rdot" style="background:${r.col}"></i>${r.label}</span><small style="background:${r.col}">${r.tier}</small></button>`
   ).join('');
@@ -956,7 +965,7 @@ Promise.all([
 
   applyLayers();
   applyPhase(0);
-  startTour();   // intro: surgery site -> brain -> whole body
+  startTour();
   layoutPanels();
   $('loading').style.display = 'none';
 }).catch((err) => {
@@ -1056,6 +1065,8 @@ function applyPhase(idx){
   ).join('');
   $('phaseEvidence').innerHTML = p.evidence;
   glowMat.color.setHex(p.glowColor);
+  const dot = $('painPulseDot');
+  if(dot) dot.style.background = p.dotHex;
   pulsesA.forEach((pl, i) => {
     pl.mesh.material.color.setHex(p.pulseColor);
     pl.mesh.visible = pulsesOn && Math.floor(i/2) < p.pulseCount;
@@ -1066,7 +1077,7 @@ function applyPhase(idx){
     if(e.group === 'skin' || e.group === 'skel' || e.group === 'brain' || e.group === 'cns') return;
     if(e.mat && e.mat.emissive && hi.has(e.partKey)){
       e.mat.emissive.setHex(p.glowColor);
-      e.mat.emissiveIntensity = idx === 0 ? 0.28 : (idx === 1 ? 0.19 : 0.10);
+      e.mat.emissiveIntensity = idx === 0 ? 0.34 : (idx === 1 ? 0.20 : 0.09);
     } else if(e.mat && e.mat.emissive){
       e.mat.emissive.copy(e.baseEmissive);
       e.mat.emissiveIntensity = e.baseEmInt;
@@ -1162,14 +1173,14 @@ let flyGoal = null, tour = null, flyK = 0.09;
 function flyTo(pos, target, fromTour){
   if(tour && !fromTour) cancelTour();
   const tg = new THREE.Vector3(...target), ps = new THREE.Vector3(...pos);
-  if(camera.aspect < 1) ps.sub(tg).multiplyScalar(1 / Math.max(0.5, camera.aspect)).add(tg);   // portrait screens: stand back so the subject fits the narrow width
+  if(camera.aspect < 1) ps.sub(tg).multiplyScalar(1 / Math.max(0.5, camera.aspect)).add(tg);
   flyGoal = { pos:ps, target:tg };
 }
 
 /* ============ INTRO CAMERA TOUR: surgery site -> along the signal path -> brain -> whole body ============ */
 const TOUR_SITE = new THREE.Vector3(-0.692, 0.495, 0.010);
 const TOUR_OFF_A = new THREE.Vector3(-0.22, 0.04, 0.26), TOUR_OFF_B = new THREE.Vector3(-0.005, 0.028, 0.205);
-const TOUR_A = 2200, TOUR_B = 6200, TOUR_C = 2600, TOUR_END = 3600;   // ms: hold at the site, travel, hold at the brain, pull back
+const TOUR_A = 1500, TOUR_B = 3400, TOUR_C = 2200, TOUR_END = 1800; // smooth paced ~8.9s total
 const OVERVIEW_POS = [-1.35, 0.85, 1.45], OVERVIEW_TGT = [-0.18, 0.49, 0.01];
 const tmpP = new THREE.Vector3(), tmpO = new THREE.Vector3();
 function tourCap(t){ const c = $('tourCap'); if(!t){ c.classList.remove('show'); return; } if(c.textContent !== t) c.textContent = t; c.classList.add('show'); }
@@ -1200,13 +1211,13 @@ function tourStep(){
     tourCap(sm < 0.35 ? '2 · Pain signals leave the cord and nerves' : sm < 0.85 ? '2 · They travel up the spinal cord' : '2 · Approaching the brain');
   } else if(e < TOUR_A + TOUR_B + TOUR_C){
     if(tour.phase < 2){
-      tour.phase = 2; brainFocusOn = true; applyLayers(); flyK = 0.07;
+      tour.phase = 2; brainFocusOn = true; applyLayers(); flyK = 0.08;
       flyTo([0.495, 0.672, 0.215], [0.500, 0.644, 0.010], true);
     }
     tourCap('3 · The brain: where the signal arrives');
   } else {
     if(tour.phase < 3){
-      tour.phase = 3; tour.endAt = e + TOUR_END; brainFocusOn = false; applyLayers(); flyK = 0.035;
+      tour.phase = 3; tour.endAt = e + TOUR_END; brainFocusOn = false; applyLayers(); flyK = 0.055;
       flyTo(OVERVIEW_POS, OVERVIEW_TGT, true);
     }
     tourCap('The whole body');
@@ -1316,7 +1327,7 @@ function layoutPanels(){
   if(window.innerWidth <= 980){
     const bot = tlH + 10;
     const topBarBot = Math.max($('headlineCard').getBoundingClientRect().bottom, $('topActions').getBoundingClientRect().bottom);
-    const maxH = Math.max(140, Math.min(Math.round(window.innerHeight - topBarBot - bot - 10), Math.round(window.innerHeight * 0.55)));   // sheets never cover more than ~55% so the model stays visible
+    const maxH = Math.max(140, Math.min(Math.round(window.innerHeight - topBarBot - bot - 10), Math.round(window.innerHeight * 0.55)));
     ['sideCard','layers'].forEach((id) => {
       $(id).style.top = 'auto'; $(id).style.bottom = bot + 'px'; $(id).style.maxHeight = maxH + 'px';
     });
@@ -1338,16 +1349,26 @@ function resize(){
 window.addEventListener('resize', resize);
 layoutPanels(); setTimeout(layoutPanels, 80);
 
-/* Animation loop — dynamic glowing brain regions + pulses + 3D pin projection */
+/* Animation loop — dynamic red pain flash + glowing brain regions + pulses + 3D pin projection */
 const clock = new THREE.Clock();
 const projVec = new THREE.Vector3();
 let phaseT = 0;
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.08), t = clock.elapsedTime, p = PHASES[curSeg];
-  const breathe = 0.85 + 0.15 * Math.sin(t * (curSeg === 0 ? 5.2 : (curSeg === 1 ? 2.4 : 1.1)));
-  glowMat.opacity = p.glowOpacity * breathe;
-  glowP.scale.set(0.85 * p.glowScale, 1.15 * p.glowScale, 1.10 * p.glowScale);
+  const flashWave = 0.5 + 0.5 * Math.sin(t * p.glowFreq);
+  const scalePulse = 1 + (curSeg === 0 ? 0.22 : (curSeg === 1 ? 0.12 : 0.05)) * flashWave;
+  glowMat.opacity = p.glowMin + (p.glowMax - p.glowMin) * flashWave;
+  glowP.scale.set(0.85 * p.glowScale * scalePulse, 1.15 * p.glowScale * scalePulse, 1.10 * p.glowScale * scalePulse);
+
+  // Sync live flashing pain dot in header (intense red flash in Seg I, softening in Seg II & III)
+  const dot = $('painPulseDot');
+  if(dot){
+    const spread = curSeg === 0 ? (2 + 7 * flashWave) : (curSeg === 1 ? (1 + 4 * flashWave) : (1 + 2 * flashWave));
+    const ringAlpha = curSeg === 0 ? (0.25 + 0.55 * flashWave) : (curSeg === 1 ? (0.15 + 0.35 * flashWave) : (0.08 + 0.18 * flashWave));
+    dot.style.opacity = String(curSeg === 0 ? (0.55 + 0.45 * flashWave) : (curSeg === 1 ? (0.45 + 0.40 * flashWave) : (0.35 + 0.30 * flashWave)));
+    dot.style.boxShadow = `0 0 0 ${spread.toFixed(1)}px rgba(${p.dotRgb},${ringAlpha.toFixed(2)})`;
+  }
 
   // Glowing brain pain-evidence-tier regions (strongest in Segment I, breathing continuously)
   const brainPulse = 0.82 + 0.18 * Math.sin(t * (curSeg === 0 ? 4.4 : (curSeg === 1 ? 2.3 : 1.2)));
@@ -1405,7 +1426,6 @@ renderer.setAnimationLoop(() => {
       if(!visible){ pin.el.style.display = 'none'; return; }
       const x = (projVec.x * 0.5 + 0.5) * w;
       const y = (-projVec.y * 0.5 + 0.5) * h;
-      // Gentle fan-out offset around the brain silhouette so labels stay readable
       const offsets = [
         [0, -56],   // Cortex
         [-78, -30], // Somatosensory
