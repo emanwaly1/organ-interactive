@@ -1,21 +1,25 @@
-// Opt-in synthesized Web Audio API pain-intensity cue helper.
-// Zero audio files required. Always OFF by default; requires an explicit user gesture.
+// Opt-in synthesized cue helper. OFF by default. Needs a user gesture to enable.
+// One short cue per call, no loops, no audio files.
+// Intensity is carried by pitch and rhythm only, never by volume (same peak for every level).
+//
+// Levels: 0 Annoying, 1 Hurtful, 2 Disabling, 3 Excruciating
+//   play(2)        -> one cue
+//   play([2, 3])   -> a sequence, e.g. Segment I (Disabling, then Excruciating)
+//   setLevel(n)    -> backward-compatible alias: plays once (no loop); setLevel(-1) stops
 export function createPainAudio() {
   let ctx = null;
-  let timer = null;
   let enabled = false;
-  let level = -1; // -1 silent, 0 Annoying, 1 Hurtful, 2 Disabling, 3 Excruciating
-  const activeGains = new Set();
+  let playing = false;
+  let doneTimer = null;
+  const gains = new Set();
 
-  const PROFILES = [
-    // 0: Annoying — soft single low pulse
-    { periodMs: 1900, tones: [{ f: 240, d: 0.14, delay: 0, gain: 0.042, type: 'sine' }] },
-    // 1: Hurtful — soft double pulse
-    { periodMs: 1350, tones: [{ f: 330, d: 0.11, delay: 0, gain: 0.058, type: 'sine' }, { f: 330, d: 0.11, delay: 0.19, gain: 0.048, type: 'sine' }] },
-    // 2: Disabling — rhythmic soft fifth
-    { periodMs: 900, tones: [{ f: 440, d: 0.14, delay: 0, gain: 0.065, type: 'triangle' }, { f: 659.25, d: 0.16, delay: 0.16, gain: 0.048, type: 'sine' }] },
-    // 3: Excruciating — rapid clinical filtered pulse (ear-safe, non-graphic)
-    { periodMs: 550, tones: [{ f: 587.33, d: 0.10, delay: 0, gain: 0.072, type: 'triangle' }, { f: 880, d: 0.10, delay: 0.12, gain: 0.055, type: 'sine' }] }
+  const PEAK = 0.05;   // identical for every cue (about -26 dB full scale)
+  const GAP = 0.45;    // seconds of silence between cues in a sequence
+  const CUES = [
+    { f: 240, at: [0],                         d: 0.30 }, // 0 Annoying: one soft low tone
+    { f: 330, at: [0, 0.34],                   d: 0.22 }, // 1 Hurtful: two tones
+    { f: 440, at: [0, 0.26, 0.52],             d: 0.18 }, // 2 Disabling: three tones
+    { f: 660, at: [0, 0.14, 0.28, 0.42, 0.56], d: 0.09 }  // 3 Excruciating: five quick pulses
   ];
 
   function ensureContext() {
@@ -25,107 +29,89 @@ export function createPainAudio() {
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    try {
-      ctx = new AC();
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    } catch (_) {
-      ctx = null;
-    }
+    try { ctx = new AC(); } catch (_) { ctx = null; }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
 
-  function silenceActive() {
+  function fadeAll() {
     if (!ctx) return;
     const now = ctx.currentTime;
-    activeGains.forEach((g) => {
+    gains.forEach((g) => {
       try {
         g.gain.cancelScheduledValues(now);
         g.gain.setValueAtTime(Math.max(0.0001, g.gain.value || 0.0001), now);
         g.gain.linearRampToValueAtTime(0.0001, now + 0.04);
       } catch (_) {}
     });
-    activeGains.clear();
-  }
-
-  function playBurst() {
-    if (!enabled || level < 0 || level > 3 || document.hidden) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    const prof = PROFILES[level];
-    const now = ac.currentTime;
-
-    prof.tones.forEach((t) => {
-      const osc = ac.createOscillator();
-      const filter = ac.createBiquadFilter();
-      const gain = ac.createGain();
-      osc.type = t.type;
-      osc.frequency.setValueAtTime(t.f, now + t.delay);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1600, now + t.delay);
-      gain.gain.setValueAtTime(0.0001, now + t.delay);
-      gain.gain.linearRampToValueAtTime(t.gain, now + t.delay + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + t.delay + t.d + 0.04);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ac.destination);
-
-      activeGains.add(gain);
-      osc.onended = () => activeGains.delete(gain);
-      osc.start(now + t.delay);
-      osc.stop(now + t.delay + t.d + 0.06);
-    });
-  }
-
-  function clearTimer() {
-    if (timer !== null) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-
-  function restart() {
-    clearTimer();
-    silenceActive();
-    if (!enabled || level < 0 || level > 3 || document.hidden) return;
-    playBurst();
-    timer = setInterval(playBurst, PROFILES[level].periodMs);
+    gains.clear();
   }
 
   function stop() {
-    clearTimer();
-    silenceActive();
+    if (doneTimer !== null) { clearTimeout(doneTimer); doneTimer = null; }
+    fadeAll();
+    playing = false;
+  }
+
+  function schedule(ac, level, start) {
+    const cue = CUES[level];
+    let end = start;
+    cue.at.forEach((offset) => {
+      const t0 = start + offset;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(cue.f, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(PEAK, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + cue.d + 0.04);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      gains.add(gain);
+      osc.onended = () => gains.delete(gain);
+      osc.start(t0);
+      osc.stop(t0 + cue.d + 0.06);
+      end = Math.max(end, t0 + cue.d + 0.06);
+    });
+    return end;
+  }
+
+  // levels: one level (0..3) or an array such as [2, 3]
+  function play(levels) {
+    if (!enabled || playing || document.hidden) return false;
+    const list = (Array.isArray(levels) ? levels : [levels])
+      .filter((l) => Number.isInteger(l) && l >= 0 && l <= 3);
+    if (!list.length) return false;
+    const ac = ensureContext();
+    if (!ac) return false;
+    let t = ac.currentTime + 0.03;
+    list.forEach((l, i) => { t = schedule(ac, l, t); if (i < list.length - 1) t += GAP; });
+    playing = true;
+    doneTimer = setTimeout(() => { playing = false; doneTimer = null; },
+      Math.ceil((t - ac.currentTime) * 1000) + 50);
+    return true;
   }
 
   function setEnabled(on) {
     enabled = !!on;
-    if (enabled) {
-      ensureContext();
-      restart();
-    } else {
-      stop();
-    }
+    if (enabled) ensureContext(); else stop();
     return enabled;
   }
 
-  function setLevel(nextLevel) {
-    const clamped = Number.isFinite(nextLevel) ? Math.max(-1, Math.min(3, Math.round(nextLevel))) : -1;
-    if (clamped === level && (timer !== null) === (enabled && clamped >= 0)) return;
-    level = clamped;
-    if (enabled) restart();
+  // Backward-compatible alias for old callers: plays ONCE, never loops.
+  function setLevel(level) {
+    if (!Number.isInteger(level) || level < 0) { stop(); return; }
+    play(level);
   }
 
-  const onVis = () => {
-    if (document.hidden) stop();
-    else if (enabled && level >= 0) restart();
-  };
+  const onVis = () => { if (document.hidden) stop(); };
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('pagehide', stop);
 
   return {
     isEnabled: () => enabled,
-    getLevel: () => level,
     setEnabled,
+    play,
     setLevel,
     stop,
     destroy: () => {
