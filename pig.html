@@ -427,6 +427,7 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
   .wg-fix{flex-wrap:wrap}.wg-fix em{width:auto;font-size:1.4rem}.wg-fix .wg-btn{flex:1 0 100%}
   .wg-modal.own .wg-btn{flex:1}
 }
+body.tfboot #info,body.tfboot #layers,body.tfboot #bLay,body.tfboot #bEye,body.tfboot #legend,body.tfboot #axis,body.tfboot #life,body.tfboot #wgame,body.tfboot #tabs{display:none!important}body.tfhome #loading{display:none!important}body.labwait #grp>button:not(.on){opacity:.45;pointer-events:none}
 #sevst{margin:8px 0 10px;font-weight:700;font-size:.92rem;text-align:center;min-height:1.3em}
 /* ============ LIFE OF A PIG ============ */
 body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #axis,body.lfon #pick{display:none!important}
@@ -683,6 +684,10 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
 <div id="legend">Drag to rotate · Scroll to zoom · Right-drag to pan · Click a part to name it</div>
 <div id="axis">Head ▶ +X &nbsp;|&nbsp; Pig's left = −Z</div>
 
+<script>
+// The start screen is Truffle. A link to one tab (…#pathology style: #path, #castration, …) still opens that tab.
+(function(){var h=location.hash.slice(1).toLowerCase(),t=['castration','life','overview','eating','walk','crowd','pen','air','path','welfare','play'];document.body.classList.add('labwait');if(t.indexOf(h)<0)document.body.classList.add('tfon','tfboot')})();
+</script>
 <script>
 var errT;function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m+'  (tap to dismiss)';clearTimeout(errT);errT=setTimeout(function(){e.style.display='none'},9000)}
 addEventListener('DOMContentLoaded',function(){document.getElementById('err').addEventListener('click',function(){this.style.display='none'})});
@@ -983,9 +988,9 @@ const LIFE = [
     d: 'Piglets are born in a farrowing pen and drink their mother\'s milk. Many routine procedures happen in the first week.',
     ch: [
       { n: 'Crushed by the sow', c: lfC(3, 'minutes', 'few'), b: lfC(3, 'minutes', 'rare'), why: 'A heavy sow lying down can trap a piglet.', fix: 'Piglet-saving rails, a warm creep area and good bedding help piglets get away in time.', go: { t: 'pen', id: 'farrow' } },
-      { n: 'Teeth clipping', c: lfC(1, 'minutes', 'all'), b: null, why: 'Done to protect the sow\'s teats and littermates.', fix: 'Leave teeth alone, or grind them only on farms where injuries are a real problem.' },
+      { n: 'Teeth clipping', c: lfC(1, 'minutes', 'many'), b: null, why: 'Done to protect the sow\'s teats and littermates.', fix: 'Leave teeth alone, or grind them only on farms where injuries are a real problem.' },
       { n: 'Tail docking', c: lfC(2, 'minutes', 'all'), b: null, why: 'Done to prevent tail biting later in life.', fix: 'Keep the tail: give straw, rooting material and space, so pigs do not start biting.', go: { t: 'path', id: 'tail' } },
-      { n: 'Castration without pain relief', c: lfC(3, 'minutes', 'many'), b: lfC(1, 'minutes', 'many'), why: 'Male piglets, to avoid boar taint in the meat.', fix: 'Use the vaccine (immunocastration) or raise entire males. If surgery is done, use anaesthesia and pain relief.' },
+      { n: 'Castration without pain relief', c: lfC(3, 'minutes', 'many'), b: lfC(1, 'minutes', 'many'), why: 'Done to male piglets, to avoid boar taint in the meat. The estimate for the cutting itself is split between Disabling and Excruciating (see the Castration tab).', fix: 'Use the vaccine (immunocastration) or raise entire males. If surgery is done, use anaesthesia and pain relief.' },
       { n: 'Pain after the procedures', c: lfC(1, 'days', 'all'), b: lfC(0, 'days', 'some'), why: 'Wounds stay sore for days.', fix: 'Pain relief, clean pens, and fewer procedures in the first place.' },
       { n: 'Cold and hunger in weak piglets', c: lfC(1, 'days', 'some'), b: lfC(1, 'days', 'few'), why: 'Small piglets lose the race to the teats and get chilled.', fix: 'A heat lamp in the creep area, and moving piglets to a sow with milk to spare (fostering).', go: { t: 'pen', id: 'farrow' } }
     ] },
@@ -994,22 +999,23 @@ const LIFE = [
     ch: [
       { n: 'Losing the mother and the milk', c: lfC(1, 'days', 'all'), b: lfC(0, 'days', 'all'), why: 'A sudden change of food, place and company.', fix: 'Wean a little later, and offer creep feed before weaning so solid food is familiar.' },
       { n: 'Fights when litters are mixed', c: lfC(1, 'hours', 'many'), b: lfC(0, 'hours', 'some'), why: 'Strangers fight to sort out who is boss.', fix: 'Mix only once, in a large pen with space to escape, or keep littermates together.', go: { t: 'crowd' } },
-      { n: 'Weaning diarrhoea', c: lfC(2, 'days', 'some'), b: lfC(1, 'days', 'few'), why: 'The young gut is not ready for the new feed.', fix: 'Clean, warm pens, a gentle feed change and good hygiene.', go: { t: 'path', id: 'gastric' } }
+      { n: 'Weaning diarrhoea', c: lfC(2, 'days', 'some'), b: lfC(1, 'days', 'few'), why: 'The young gut is not ready for the new feed.', fix: 'Clean, warm pens, a gentle feed change and good hygiene.' }
     ] },
   { id: 'nursery', n: 'Nursery', age: '4 to 10 weeks', ico: 'pens2', pen: 'slat', clip: 'Idle',
     d: 'Young pigs grow fast in groups. Boredom and stale air start problems that can last a lifetime.',
     ch: [
       { n: 'Nothing to root or chew', c: lfC(0, 'weeks', 'all'), b: null, why: 'A bare floor leaves no outlet for rooting and exploring.', fix: 'Straw, hay, wood and ropes to chew and root in.', go: { t: 'pen', id: 'slat' } },
       { n: 'Tail biting starts', c: lfC(2, 'days', 'some'), b: lfC(2, 'days', 'rare'), why: 'Bored, stressed pigs chew each other\'s tails.', fix: 'Enrichment, space, good air and enough feeder places.', go: { t: 'path', id: 'tail' } },
-      { n: 'Coughing and pneumonia', c: lfC(1, 'weeks', 'some'), b: lfC(1, 'weeks', 'few'), why: 'Ammonia and dust damage the airways and let germs in.', fix: 'Ventilation, clean floors, and moving whole groups in and out together.', go: { t: 'air', p: 'stale' } }
+      { n: 'Stale air, sore eyes and nose', c: lfC(0, 'weeks', 'many'), b: lfC(0, 'weeks', 'few'), why: 'Ammonia and dust from manure irritate the eyes and the airways.', fix: 'Ventilation, clean floors and dry bedding.', go: { t: 'air', p: 'stale' } }
     ] },
   { id: 'grow', n: 'Growing and finishing', age: '10 weeks to about 6 months', ico: 'pig', pen: 'slat', clip: 'Idle',
     d: 'The longest stage. Pigs grow from about 30 to over 100 kg, so space, floors and air matter more every week.',
     ch: [
       { n: 'Crowding and pushing at the feeder', c: lfC(0, 'weeks', 'all'), b: lfC(0, 'weeks', 'some'), why: 'Space per pig shrinks as the pigs grow.', fix: 'More space, enough feeder places, and splitting large groups.', go: { t: 'crowd' } },
       { n: 'Lameness: sore claws and joints', c: lfC(1, 'weeks', 'some'), b: lfC(1, 'weeks', 'few'), why: 'Hard, wet or slatted floors and fast growth.', fix: 'A dry, non-slip, softer floor and treating lame pigs early.', go: { t: 'path', id: 'claw' } },
+      { n: 'Coughing and pneumonia', c: lfC(1, 'weeks', 'many'), b: lfC(1, 'weeks', 'few'), why: 'Enzootic pneumonia is most common at 3 to 5 months of age. Stale air and crowding make it worse.', fix: 'Vaccination, ventilation, and moving whole groups in and out together.', go: { t: 'path', id: 'pneu' } },
       { n: 'Gastric ulcers', c: lfC(1, 'weeks', 'many'), b: lfC(1, 'weeks', 'few'), why: 'Very fine feed, stress and gaps in feeding.', fix: 'Coarser feed with fibre, regular meals and less stress.', go: { t: 'path', id: 'gastric' } },
-      { n: 'Heat stress', c: lfC(1, 'days', 'many'), b: lfC(0, 'days', 'some'), why: 'Pigs cannot sweat, and heavy pigs make a lot of heat.', fix: 'Shade, fans, sprinklers or a wallow, and plenty of water.', go: { t: 'air', p: 'hot' } },
+      { n: 'Heat stress', c: lfC(1, 'days', 'many'), b: lfC(0, 'days', 'some'), why: 'Pigs can hardly sweat, and heavy pigs make a lot of heat.', fix: 'Shade, fans, sprinklers or a wallow, and plenty of water.', go: { t: 'air', p: 'hot' } },
       { n: 'Tail-bite wounds', c: lfC(2, 'days', 'some'), b: lfC(2, 'days', 'rare'), why: 'Biting that started in the nursery gets worse.', fix: 'Remove the bitten pig, treat the wound, and find the cause.', go: { t: 'path', id: 'tail' } }
     ] },
   { id: 'transport', n: 'Transport and lairage', age: 'The last day', ico: 'm_market', pen: null, clip: 'Walking',
@@ -1024,7 +1030,7 @@ const LIFE = [
     d: 'Pigs are stunned so they are unconscious before they are killed. How the stunning is done decides the last experience of their life.',
     ch: [
       { n: 'Being moved into the stunner', c: lfC(1, 'minutes', 'many'), b: lfC(0, 'minutes', 'some'), why: 'Narrow races, noise and people behind them.', fix: 'Small groups, quiet handling and a well-lit race.' },
-      { n: 'High CO\u2082 gas stunning', c: lfC(3, 'seconds', 'many'), b: lfC(1, 'seconds', 'many'), why: 'Pigs find high CO\u2082 strongly aversive in the seconds before they lose consciousness.', fix: 'Well-run electrical stunning, or gas mixtures that are less aversive (an active research area).' },
+      { n: 'High CO\u2082 gas stunning', c: lfC(3, 'seconds', 'many'), b: lfC(1, 'seconds', 'many'), why: 'The gas stings the nose and makes pigs feel they cannot breathe. It can take up to about 30 seconds until they lose consciousness.', fix: 'Well-run electrical stunning, or gas mixtures that are less aversive (an active research area).' },
       { n: 'A failed stun', c: lfC(3, 'seconds', 'few'), b: lfC(3, 'seconds', 'rare'), why: 'Worn equipment or rushed work.', fix: 'Maintained equipment, trained staff and a check of every pig.' }
     ] }
 ];
@@ -1107,6 +1113,8 @@ scene.fog = new THREE.FogExp2(0xdbecf2, 0);                                     
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDistance = 0.1; controls.maxDistance = 24; controls.maxPolarAngle = Math.PI / 2 - 0.03;
 
+import('./lab_nav.js').catch((e) => console.warn('Grouped tabs not loaded', e));   // the tabs, grouped as one story (separate file)
+import('./truffle_guide.js').catch((e) => { console.warn('Truffle guide not loaded', e); document.body.classList.remove('tfon', 'tfboot', 'tfhome'); });   // Truffle, the travel companion (separate file). He is on screen first, while the farm loads behind him
 let gltf, lastErr = '';
 for (const url of MODELS) {
   try {
@@ -1119,6 +1127,7 @@ for (const url of MODELS) {
   } catch (f) { lastErr = f; $('pbi').style.width = '0'; }
 }
 if (!gltf) {
+  document.body.classList.remove('tfon', 'tfboot', 'tfhome', 'labwait');
   loadingEl.innerHTML = '<div class="ld">Could not load the model.<br><small>Looked for: ' + MODELS.join(' , ') + ' (' + lastErr + ')<br>1) put pig_animated.glb next to this page (or in a models folder)<br>2) open the page through a local server (python -m http.server), not by double-clicking.</small></div>';
   throw new Error('Model not found');
 }
@@ -2896,8 +2905,9 @@ function lfRender() {
 }
 /* phone: the 3D view is the area above the Life card, so the pig is never behind it */
 function lfSheet() {
-  const card = document.querySelector('#life .lf-card');
+  let card = document.querySelector('#life .lf-card');
   if (!card || innerWidth > 820) return;
+  if (!card.offsetHeight) card = document.querySelector('#life .lf-strip');                 // the card is put away: the view reaches down to the strip
   document.documentElement.style.setProperty('--sheet', Math.max(0, innerHeight - card.getBoundingClientRect().top + 6) + 'px');
   clearTimeout(lfSheet.t); lfSheet.t = setTimeout(() => { if (sc === 'life') home(); }, 120);
 }
@@ -4060,9 +4070,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pickTimer = setTimeout(() => { p.style.display = 'none'; }, 4000);
 });
 
-function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;                       // the 3D view is hidden right now: keep the last good size
+  renderer.setSize(w, h); camera.aspect = w / h; if (!EYE.on) camera.fov = camera.aspect < 0.7 ? 62 : 45;       // a tall phone screen: wider lens, so the camera stays inside the fence
+  camera.updateProjectionMatrix(); }
 window.addEventListener('resize', () => { if (WEL.on && sc === 'welfare') wgRender(); });
 window.addEventListener('resize', resize); resize();
+if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(resize)).observe(box);   // comes back at the right size after Truffle's page or the Castration tab
 /* phone: the 3D view is only the area above the sheet, and the sheet can be dragged or tapped to fold */
 {
   const mq = matchMedia('(max-width:820px)'), info = $('info'), hd = $('ihead');
@@ -4099,8 +4112,7 @@ window.addEventListener('hashchange', () => {
 });
 render();
 import('./pathology_fx.js').then((m) => { LES = m.create({ items, model }); window.__les = LES; applyPath(); if (sc === 'crowd') crowdApply(false); }).catch((e) => console.warn('Pathology looks not loaded', e));
-import('./lab_nav.js').catch((e) => console.warn('Grouped tabs not loaded', e));   // the tabs, grouped as one story (separate file)
-import('./truffle_guide.js').catch((e) => console.warn('Truffle guide not loaded', e));   // Truffle, the travel companion (separate file)
+document.body.classList.remove('labwait'); document.dispatchEvent(new CustomEvent('lab:ready'));
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -4132,13 +4144,14 @@ renderer.setAnimationLoop(() => {
   scene.background.lerp(bgTarget, 0.05);
   updateBolus(t, s);
   if (fly && !renderer.xr.isPresenting) {
-    const dist = fly.dist * (camera.aspect < 1 ? Math.max(1.6, 0.9 / camera.aspect) : 1);
+    const dist = fly.dist * (camera.aspect < 0.7 ? Math.max(1.1, 0.72 / camera.aspect) : camera.aspect < 1 ? Math.max(1.6, 0.9 / camera.aspect) : 1);
     const d = new THREE.Vector3(...(fly.dir || DIR)).normalize().multiplyScalar(dist);
     camera.position.lerp(fly.target.clone().add(d), 0.07);
     controls.target.lerp(fly.target, 0.07);
     if (controls.target.distanceTo(fly.target) < 0.003) fly = null;
   }
   if (!renderer.xr.isPresenting) controls.update();
+  { const far = camera.position.distanceTo(controls.target), nr = (sc === 'overview' || sc === 'eating' || sc === 'path' || sc === 'walk') && !EYE.on && far > 1.2 ? far * 0.27 : 0.01; if (Math.abs(nr - camera.near) > 0.02) { camera.near = nr; camera.updateProjectionMatrix(); } }   // a fence post between the camera and the pig is not drawn
   renderer.render(scene, camera);
 });
 </script>

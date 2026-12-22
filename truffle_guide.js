@@ -47,9 +47,14 @@ const ACT = {
   squash: { k: { surprised: 0.5, cheekPuff: 1, mouthClosed: 0.8 }, a: 'squash' }, busy: { k: { sad: 0.5, cheekPuff: 0.4 }, a: 'nudge' }, wobble: { k: { surprised: 0.9, mouthO: 0.8, jawOpen: 0.4 }, a: 'wobble' }
 };
 const TABS = ['castration', 'life', 'overview', 'eating', 'walk', 'crowd', 'pen', 'air', 'path', 'welfare', 'play'];
-const HURT = ['castration', 'life'];                                         // What hurts: here he is small, silent and sad, and only watches the pig
+const HURT = ['castration'];                                                  // here he is small, silent and sad, and only watches the pig
 const dz = (i) => () => press('#extra [data-a=dz][data-v="' + i + '"]');
 const cause = () => press('#extra [data-a=cause]');
+const lifeAt = () => { const b = document.querySelector('#life .lf-st.on'); return b ? +b.dataset.l.split(':')[1] : 0; };
+const lifeNext = () => press('#life [data-l="st:' + (lifeAt() + 1) % 6 + '"]');
+const lifeBetter = () => !!document.querySelector('#life [data-l="mode:1"].on');
+for (let i = 0; i < 5; i++) DO['life_' + i] = () => (lifeBetter() ? ['Next stop', lifeNext] : ['Show a better life', () => press('#life [data-l="mode:1"]')]);
+DO.life_hello = ['Next stop', lifeNext]; DO.life_better = ['Next stop', lifeNext];
 const COMPACT = ['overview', 'eating', 'walk', 'crowd', 'pen', 'air', 'path'];     // tabs whose long text waits behind "Read more"
 
 let slideT = 0;
@@ -96,11 +101,11 @@ more.addEventListener('click', () => { document.body.classList.toggle('tgmore');
 
 let ready = false;
 /* ============ VOICE ============ */
-let voice = store.get() || 'ask';                     // ask = silent until the first tap, on, off
+let voice = store.get() === 'off' ? 'off' : 'on', blocked = false, touched = false;     // he always talks. A browser may forbid sound before the first touch: then he starts with that touch, wherever it is
 const au = new Audio(); let ac = null, an = null, buf = null, line = null, hideT = 0, talking = false, spoke = 0, startAt = 0, queue = [];
 const unlock = () => { if (ac) { ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 512; buf = new Uint8Array(512); ac.createMediaElementSource(au).connect(an); an.connect(ac.destination); } catch (_) { an = null; } };
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>', ICON = { on: SPK + '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>', off: SPK + '<path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>' };
-function voiceUI() { root.classList.toggle('v', voice !== 'ask'); root.classList.toggle('ask', voice === 'ask'); [$('tgM'), home && home.mute].forEach((b) => { if (!b) return; b.innerHTML = ICON[voice === 'off' ? 'off' : 'on']; b.setAttribute('aria-label', voice === 'off' ? 'Turn Truffle’s voice on' : 'Mute Truffle'); }); }
+function voiceUI() { root.classList.add('v'); root.classList.toggle('ask', blocked && voice === 'on'); [$('tgM'), home && home.mute].forEach((b) => { if (!b) return; b.innerHTML = ICON[voice === 'off' ? 'off' : 'on']; b.setAttribute('aria-label', voice === 'off' ? 'Turn Truffle’s voice on' : 'Mute Truffle'); }); }
 const setTalk = (on) => { talking = on; spoke = performance.now(); root.classList.toggle('talk', on); };
 function hush() { queue = []; au.onended = null; au.pause(); setTalk(false); clearTimeout(hideT); }
 function close() { hush(); root.classList.remove('open'); if (home) home.say(''); }
@@ -109,10 +114,11 @@ function say(...ids) {                                // one line, or a short ch
   const id = ids[0], L = TXT[id]; if (!L) return; hush(); queue = ids.slice(1); line = id; startAt = performance.now();
   const D = doOf(id), end = (ms) => { const q = queue; if (q.length) { queue = []; hideT = setTimeout(() => say(...q), 120); } else hideT = setTimeout(close, STAY.test(id) ? 16000 : ms); };
   if (tab === 'me') home.say(L.t, id); else { $('tgT').textContent = L.t; const A = $('tgA'); A.hidden = !D; if (D) A.textContent = D[0]; root.classList.add('open'); }
-  if (voice === 'on') { unlock(); au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { voice = 'ask'; voiceUI(); } end(9000); }); }
+  if (voice === 'on') { if (touched) unlock(); au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }
   else end(Math.max(5000, L.d * 1600));
 }
-const wake = () => { if (voice === 'ask') { voice = 'on'; store.set('on'); voiceUI(); } unlock(); };
+const wake = () => { touched = true; if (blocked) { blocked = false; voiceUI(); } unlock(); };
+['pointerup', 'touchend', 'keydown'].forEach((e) => addEventListener(e, () => { if (touched) return; const was = blocked, id = line; wake(); if (was && voice === 'on') setTimeout(() => { if (!talking && line === id && id && (root.classList.contains('open') || (home && home.open()))) say(id); }, 80); }, { capture: true, passive: true }));      // the first touch anywhere gives him his voice
 const toggleVoice = () => { voice = voice === 'off' ? 'on' : 'off'; store.set(voice); voiceUI(); if (voice === 'off') hush(); else if (line) say(line); };
 let pokes = [];
 $('tgH').addEventListener('click', () => { if (HURT.includes(tab)) return; const n = performance.now(); pokes = pokes.filter((t) => n - t < 1700).concat(n); if (pokes.length >= 3) { pokes = []; wake(); return say('poke'); } if (talking) return close(); wake(); say(line && line !== 'poke' && line !== 'int' ? line : hello(tab)); });
@@ -134,7 +140,7 @@ const read = {
   pen: () => ({ step: step(), enrich: isOn('popt', 'enrich'), crate: isOn('popt', 'crate'), dirty: isOn('popt', 'dirty'), wallow: isOn('popt', 'wallow'), double: isOn('popt', 'double') }),
   air: () => { const t = ($('airV') || {}).textContent || '', c = /Coughing/.test(t), p = /Open mouth|panting/i.test(t.split('What it means')[0]); return { air: c && p ? 'worst' : c ? 'stale' : p ? 'hot' : /Shivering/.test(t) ? 'cold' : 'good' }; },
   welfare: () => { const c = document.querySelector('.wg-coach span'), m = c && /Step (\d)/.exec(c.textContent), r = document.querySelector('.wg-res b'); return { res: r ? parseInt(r.textContent, 10) : null, step: m ? +m[1] : 0 }; },
-  play: () => ({}), castration: () => ({}), life: () => ({})
+  play: () => ({}), castration: () => ({}), life: () => ({ step: lifeAt(), better: lifeBetter() })
 };
 const hello = (t) => t === 'me' ? 'me_hello' : t === 'eating' && !step() && !solid() ? 'eating_xray' : t === 'overview' || t === 'eating' ? t + '_' + step() : t === 'welfare' ? 'welfare_' + (read.welfare().step || 1) : t === 'path' && step() ? 'path_' + step() : t === 'pen' && step() ? 'pen_' + step() : t + '_hello';
 const NORMAL = { weather: 'cool', ground: 'soil', pig: 'healthy', pace: 'calm' };
@@ -144,6 +150,7 @@ function judge(st) {                                  // while he is quiet, his 
   if (tab === 'crowd') return [null, 'busy', 'busy', 'squash'][st.lvl] || null;
   if (tab === 'air') return { worst: 'pant', stale: 'aww', hot: 'pant', cold: 'cold' }[st.air] || null;
   if (tab === 'path') return st.step ? 'aww' : null;
+  if (tab === 'life') return st.better ? null : st.step === 5 ? 'calm' : null;
   if (tab === 'pen') return st.crate || st.dirty ? 'aww' : null;
   return null;
 }
@@ -153,6 +160,7 @@ function lineFor(st, k) {
   if (tab === 'crowd') return st.lvl >= 0 ? 'crowd_' + st.lvl : null;
   if (tab === 'air') return 'air_' + st.air;
   if (tab === 'path') return st.step ? 'path_' + st.step : null;
+  if (tab === 'life') return k === 'better' ? (st.better ? 'life_better' : null) : 'life_' + st.step;
   if (tab === 'eating' && k === 'solid') return st.solid ? null : step() ? 'eating_' + step() : 'eating_xray';
   if (tab === 'eating' && k === 'step' && st.step > 1 && st.solid && !needed) { needed = true; return 'eating_need'; }       // inside the body with the skin still closed
   if (tab === 'eating' && k === 'scraps') return st.scraps ? 'eating_scraps' : null;
@@ -170,7 +178,7 @@ function react(st, k) {
 }
 const NUDGE_AT = [22000, 38000, 60000];
 function curious() {                                  // nobody touches anything: he asks, at most three times, then waits quietly
-  const n = performance.now(); if (talking || root.classList.contains('open') || document.hidden || nudges > 2 || document.querySelector('.pain-cue-btn.on,.wg-modal')) return;
+  const n = performance.now(); if ((blocked && voice === 'on') || talking || root.classList.contains('open') || document.hidden || nudges > 2 || document.querySelector('.pain-cue-btn.on,.wg-modal')) return;
   if (n - Math.max(lastAct, spoke) < NUDGE_AT[nudges]) return;
   const own = tab + '_idle'; let id = nudges === 0 && !asked ? 'idle_1' : nudges === 2 ? (waited ? null : 'idle_3') : nudges === 1 && asked !== tab ? 'idle_2' : own;
   if (tab === 'me') id = 'me_idle';
@@ -182,8 +190,11 @@ function curious() {                                  // nobody touches anything
 const phone = matchMedia('(max-width:820px)');
 function anchor(t) {                                  // always beside the page's own panels, never on top of them
   const H = innerHeight, topOf = (q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.height ? r.top : H; }; let b = 16, left = false;
-  if (phone.matches) b = H - Math.min(t === 'life' ? topOf('#life .lf-card') : t === 'welfare' ? Math.min(topOf('.wg-coach'), topOf('.wg-dock')) : t === 'castration' ? H - 118 : topOf('#info'), H - 8) + 8;
-  else if (t === 'life') b = H - topOf('.lf-strip') + 12; else if (t === 'welfare') b = H - topOf('.wg-dock') + 12; else if (t === 'castration') { b = 150; left = true; }
+  if (phone.matches) {                                // phone: he sits on the bottom edge; only Life, the farm game, Castration and an open sheet push him up
+    const open = document.body.classList.contains('pmopen'), y = t === 'castration' ? H - 118 : t === 'welfare' ? Math.min(topOf('.wg-coach'), topOf('.wg-dock')) : t === 'life' ? (open ? topOf('#life .lf-card') : topOf('.lf-strip')) : open ? topOf('#info') : H;
+    root.classList.remove('left'); root.style.left = ''; root.style.bottom = y >= H - 2 ? '' : H - y + 10 + 'px'; return;
+  }
+  if (t === 'life') b = H - topOf('.lf-strip') + 12; else if (t === 'welfare') b = H - topOf('.wg-dock') + 12; else if (t === 'castration') { b = 150; left = true; }
   root.classList.toggle('left', left); root.style.left = left ? '16px' : ''; root.style.bottom = Math.max(8, Math.min(H * 0.62, b)) + 'px';
 }
 function watchPig() {                                 // eyes on the pig in the middle of the free view, whatever the pointer does
@@ -199,7 +210,7 @@ function glow(on) {                                   // light up the page's own
 }
 function poll() {
   const cl = document.body.classList, me = cl.contains('tfon'), b = document.querySelector('#tabs button.on'), t = me ? 'me' : b ? b.dataset.s : null;
-  const up = getComputedStyle($('loading')).display === 'none'; if (!up || !TXT.poke) return;
+  const up = $('loading').style.display === 'none'; if (!TXT.poke || (!up && !me)) return;
   const inGame = cl.contains('gameon'), busy = $('bEye').classList.contains('on') || !!document.querySelector('#srcbox[style*="grid"],#srcbox[style*="flex"]') || (phone.matches && !!document.querySelector('.wg-modal'));
   organs(t === 'eating' && !me); glow(t === 'eating' && !me && solid());
   cl.toggle('tgon', COMPACT.includes(t)); cl.toggle('tgany', !me);
@@ -230,7 +241,7 @@ fetch('sounds/truffle/lines.json').then((r) => r.json()).then((j) => { TXT = j; 
 let env = 0, blink = 0, nextBlink = 2, time = 0; const mv = { pitch: 0, yaw: 0, roll: 0, y: 0, x: 0, sq: 0, ear: 0 };
 function acting(dt) {
   time += dt; const s = Math.sin; let key = mood, since = 9, L = TXT[line];
-  const showing = talking || (voice !== 'on' && root.classList.contains('open')) || (voice !== 'on' && tab === 'me' && home && home.open());
+  const mute = voice !== 'on' || blocked, showing = talking || (mute && root.classList.contains('open')) || (mute && tab === 'me' && home && home.open());
   if (showing && L) { const c = talking ? au.currentTime : (performance.now() - startAt) / 1000; if (c < L.d + 0.3) for (const [t0, k] of L.m) if (c >= t0 - 0.06) { key = k; since = c - t0; } }
   const A = ACT[key] || { k: REST }, tg = Object.assign({}, A.k), a = CALM ? null : A.a;
   if (talking) { let r = 0; if (an) { an.getByteTimeDomainData(buf); for (const v of buf) r += (v - 128) ** 2; r = Math.sqrt(r / buf.length) / 128; } else r = 0.12 + 0.1 * s(time * 17); env += (Math.min(1, r * 5.6) - env) * Math.min(1, dt * 24); const o = 0.5 + 0.5 * s(time * 6.1), f = key === 'sad' || key === 'shh' || key === 'calm' ? 0.7 : 1; tg.jawOpen = Math.max(env * f, (tg.jawOpen || 0) * 0.5); tg.mouthO = Math.max(env * o * 0.7, (tg.mouthO || 0) * 0.6); tg.mouthWide = env * (1 - o) * 0.7; tg.mouthClosed = Math.max(0, 0.5 - env * 2.4); }
@@ -249,19 +260,19 @@ const val = {};
 function morph(m, tg, dt, tagId) { for (const k in m.morphTargetDictionary) { const id = tagId + k; val[id] = (val[id] || 0) + ((tg[k] || 0) - (val[id] || 0)) * Math.min(1, dt * (/jaw|mouth|blink/.test(k) ? 26 : 10)); m.morphTargetInfluences[m.morphTargetDictionary[k]] = val[id]; } }
 
 /* ============ HIS OWN PAGE (full body, loaded only when it is opened) ============ */
-export const api = { say, close, wake, acting, morph, toggleVoice, voiceUI, look: null, text: (id) => TXT[id] || {}, line: () => line, talking: () => talking, state: () => tab, time: () => au.currentTime, voice: () => voice, press, go, goStep: (t, i) => { go(t); if (i) setTimeout(() => toStep(i), 60); } };
+export const api = { say, close, wake, acting, morph, toggleVoice, voiceUI, look: null, text: (id) => TXT[id] || {}, line: () => line, talking: () => talking, state: () => tab, time: () => au.currentTime, voice: () => (blocked && voice === 'on' ? 'ask' : voice), press, go, goStep: (t, i) => { go(t); if (i) setTimeout(() => toStep(i), 60); } };
 let opening = null, want = false;
 async function openHome() {
-  if (document.body.classList.contains('tfon')) return; want = true;
-  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; if (!want) return;                                        // the visitor picked a tab while his page was still loading
+  const boot = document.body.classList.contains('tfboot'); if (document.body.classList.contains('tfon') && !boot) return; want = true;
+  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; document.body.classList.remove('tfboot'); if (!want) return;                                        // the visitor picked a tab while his page was still loading
   if (['castration', 'welfare', 'play'].some((t) => document.querySelector('#tabs [data-s=' + t + '].on'))) go('overview');       // stops their own sounds and games first
-  close(); home.show(); document.body.classList.add('tfon'); voiceUI(); try { history.replaceState(null, '', '#truffle'); } catch (_) {} poll();
+  close(); home.show(); document.body.classList.add('tfon', 'tfhome'); voiceUI(); try { history.replaceState(null, '', '#truffle'); } catch (_) {} poll();
 }
-function closeHome(jump) { want = false; if (!document.body.classList.contains('tfon')) return; if (jump) leaving = performance.now() + 620; document.body.classList.remove('tfon'); home.hide(jump && ready ? $('tgH') : null); if (location.hash === '#truffle') try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
+function closeHome(jump) { want = false; if (!document.body.classList.contains('tfon')) return; if (jump) leaving = performance.now() + 620; document.body.classList.remove('tfon', 'tfhome'); dispatchEvent(new Event('resize')); home.hide(jump && ready ? $('tgH') : null); if (location.hash === '#truffle') try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 document.addEventListener('truffle:home', openHome);
 $('tabs').addEventListener('click', (e) => { if (e.target.closest('button')) closeHome(true); }, true);
 addEventListener('hashchange', () => { if (location.hash === '#truffle') openHome(); });
-if (!location.hash || location.hash === '#truffle') openHome().catch((e) => { console.warn('Truffle page not loaded', e); opening = null; });
+const START = document.body.classList.contains('tfboot'); if (START) openHome().catch((e) => { console.warn('Truffle page not loaded', e); opening = null; document.body.classList.remove('tfon', 'tfboot', 'tfhome'); });
 
 /* ============ THE HEAD ============ */
 const R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.max(2, Math.min(devicePixelRatio || 1, 3))); R.setSize(182, 182, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.25;
@@ -274,13 +285,14 @@ const fur = (base, l) => { const m = base.clone(); m.normalMap = null; m.transpa
   s.vertexShader = 'uniform float uL;varying vec2 vF;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvF=vMapUv;').replace('#include <project_vertex>', 'vec3 fN=normalize(mat3(modelMatrix)*objectNormal);vec4 fW=modelMatrix*vec4(transformed,1.);fW.xyz+=(fN+vec3(0.,-.5*uL,0.))*uL*.2;vec4 mvPosition=viewMatrix*fW;gl_Position=projectionMatrix*mvPosition;');
   s.fragmentShader = 'uniform float uL;uniform sampler2D uM;varying vec2 vF;float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nvec2 g=vF*300.;vec2 id=floor(g);float a=hh(id),b=hh(id+7.7),k=texture2D(uM,vF).r;if(k<.04)discard;float px=length(fwidth(g)),R=.47*(1.-uL*.72);vec2 q=fract(g)-.5-(vec2(a,b)-.5)*.4;float cov=smoothstep(uL-.14,uL+.05,(.35+.65*a)*k)*(1.-smoothstep(R-px*.6-.05,R+px*.6+.05,length(q))),avg=min(1.,3.6*R*R)*clamp((k-uL)/(.65*k)+.08,0.,1.);float al=mix(cov,avg,smoothstep(.35,1.1,px));if(al<.015)discard;diffuseColor.a*=al;diffuseColor.rgb*=mix(.93,1.12,uL);'); }; m.customProgramCacheKey = () => 'tgfur'; return m; };
 const bones = {}, base = {}, par = {}, morphs = [];
-new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_head.glb', (g) => {
+const loadHead = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_head.glb', (g) => {
   g.scene.position.y = -4.4; holder.add(g.scene); const skin = [];
   g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 8; if (o.morphTargetDictionary) morphs.push(o); if (o.material.name === 'Truffle_Skin') skin.push(o); });
   skin.forEach((o) => { for (let i = 1; i <= 5; i++) { const c = new THREE.SkinnedMesh(o.geometry, fur(o.material, i / 5)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); } });
   S.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_tip_R'].forEach((n) => { base[n] = bones[n].quaternion.clone(); par[n] = bones[n].parent.getWorldQuaternion(new THREE.Quaternion()); });
   ready = true; frame(0.03);
 }, undefined, () => { root.style.visibility = 'hidden'; });     // no head file: the page simply works without him
+if (START && opening) opening.then((h) => h.ready).then(loadHead, loadHead); else loadHead();                                  // on the start screen the full body comes first
 const look = { x: 0, y: 0, tx: 0, ty: 0 }, E = new THREE.Euler(), q = new THREE.Quaternion(), qi = new THREE.Quaternion();
 api.look = look; addEventListener('pointermove', (e) => { if (HURT.includes(tab)) return; const b = $('tgH').getBoundingClientRect(); look.tx = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (innerWidth * 0.5))); look.ty = Math.max(-1, Math.min(1, (b.top + b.height / 2 - e.clientY) / (innerHeight * 0.6))); });
 const turn = (n, pitch, yaw, roll) => { q.setFromEuler(E.set(pitch, yaw, roll)); bones[n].quaternion.copy(base[n]).premultiply(qi.copy(par[n]).invert().multiply(q).multiply(par[n])); };   // always from the rest pose, so it can never add up
