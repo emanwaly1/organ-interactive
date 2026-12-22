@@ -427,6 +427,7 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
   .wg-fix{flex-wrap:wrap}.wg-fix em{width:auto;font-size:1.4rem}.wg-fix .wg-btn{flex:1 0 100%}
   .wg-modal.own .wg-btn{flex:1}
 }
+#sevst{margin:8px 0 10px;font-weight:700;font-size:.92rem;text-align:center;min-height:1.3em}
 /* ============ LIFE OF A PIG ============ */
 body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #axis,body.lfon #pick{display:none!important}
 #life{display:none;position:absolute;inset:0;z-index:4;pointer-events:none;font-size:14px;color:#23343c}
@@ -685,7 +686,7 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
 <script>
 var errT;function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m+'  (tap to dismiss)';clearTimeout(errT);errT=setTimeout(function(){e.style.display='none'},9000)}
 addEventListener('DOMContentLoaded',function(){document.getElementById('err').addEventListener('click',function(){this.style.display='none'})});
-addEventListener('error',function(ev){showErr(ev.message||ev.type)});
+addEventListener('error',function(ev){if(/ResizeObserver loop/.test(ev.message||''))return;showErr(ev.message||ev.type)});   // that one is a harmless browser notice, not an error
 addEventListener('unhandledrejection',function(ev){showErr(ev.reason&&ev.reason.message||ev.reason)});
 </script>
 <script type="importmap">
@@ -794,92 +795,71 @@ const CRANIAL_LOBES = ['Organ_Lung_Cranial_Left', 'Organ_Lung_Middle_Left', 'Org
 const CAUDAL_LOBES = ['Organ_Lung_Caudal_Left', 'Organ_Lung_Caudal_Right'];
 const TARSUS_HEALTHY = 'Skeleton_Hindfoot_TarsusL', TARSUS_AFF = 'Skeleton_Hindfoot_Tarsus_Left';
 // hidden on load so the "Affected" twins never overlap the healthy meshes
-const DEF_HIDE = [TARSUS_AFF, 'Skeleton_Caudal_Vertebrae_Affected', 'Organ_Stomach_Esophagus_Affected', 'Organ_Lungs', 'Pig_Tail_Affected', 'Pig_Ulcer_Shoulder_Affected'];
+const DEF_HIDE = [TARSUS_AFF, 'Skeleton_Caudal_Vertebrae_Affected', 'Organ_Stomach_Esophagus_Affected', 'Organ_Lungs', 'Pig_Tail_Affected', 'Pig_Ulcer_Shoulder_Affected', 'Pig_Claw_Hind_Left'];
 const KNOWN = new Set([...DEF_HIDE, ...LOBES, TARSUS_HEALTHY, 'Pig_Body', 'Pig_Claw_Hind_Left', 'Skeleton_Tail_3', 'Skeleton_Tail_4', 'Organ_Heart_Vessels', 'Organ_Stomach_Esophagus'].map(norm));
-const C_PLUM = new THREE.Color('#6e2b3e'), C_MILD = new THREE.Color('#d4a2a8');
-
-const RULES = {
-  pneu(t, o) {
-    LOBES.forEach((n) => { o.aff[n] = t; });
-    CRANIAL_LOBES.forEach((n) => { o.tint[n] = { c: C_PLUM, t }; });
-    CAUDAL_LOBES.forEach((n) => { o.tint[n] = { c: C_MILD, t }; });
-  },
-  gastric(t, o) {
-    if (t > 0.5) { o.hide.add('Organ_Stomach_Esophagus'); o.hide.delete('Organ_Stomach_Esophagus_Affected'); }
-  },
-  tail(t, o) {
-    ['Pig_Body', 'Pig_Tail_Affected', 'Skeleton_Tail_3', 'Skeleton_Tail_4'].forEach((n) => { o.aff[n] = t; });
-    if (t > 0.02) o.hide.delete('Pig_Tail_Affected');
-  },
-  shoulder(t, o) {
-    o.aff.Pig_Ulcer_Shoulder_Affected = t;
-    if (t > 0.01) o.hide.delete('Pig_Ulcer_Shoulder_Affected');
-  },
-  claw(t, o) { o.aff.Pig_Claw_Hind_Left = t; },
-  tarsus(t, o) {
-    if (t > 0.01) { o.hide.add(TARSUS_HEALTHY); o.hide.delete(TARSUS_AFF); o.aff[TARSUS_AFF] = t; }
-  },
-  cardio(t, o) {
-    LOBES.forEach((n) => o.hide.add(n)); o.hide.delete('Organ_Lungs');
-    o.aff.Organ_Heart_Vessels = t; o.aff.Organ_Lungs = t;
-  }
-};
+// How each disease looks is painted by pathology_fx.js (places, colours and stages follow the references listed there)
+let LES = null;
+const RULES = {};
+['pneu', 'gastric', 'tail', 'shoulder', 'claw', 'tarsus', 'cardio'].forEach((id) => { RULES[id] = (t, o) => {
+  if (id === 'tail') { o.aff.Skeleton_Tail_4 = o.aff.Skeleton_Tail_3 = Math.max(0, (t - 0.55) / 0.45); }        // the last tail bones shorten only when the tip is lost
+  if (id === 'cardio') o.aff.Organ_Heart_Vessels = t;
+  if (LES) { LES.set(id, t); if (id === 'gastric' && sc === 'path') LES.open(1); }
+}; });
 
 const PATH_STEPS = [
   { short: 'Healthy reference', sys: 'Baseline', tag: 'Pathology · Baseline', h: 'Start with the healthy pig',
     p: 'Choose a condition to see it develop on the 3D pig. Each one has a severity slider (0 = healthy, 100% = full disease) and the camera flies to the affected area. Use the arrow keys or Next to go through them.',
     hi: null, layers: { skin: 1, bone: 1, org: 1 } },
-  { id: 'pneu', rule: RULES.pneu, link: { label: 'Try a risk factor: cold, wet weather', set: { pig: 'healthy', ground: 'wet', weather: 'rain', pace: 'calm' } }, short: 'Enzootic pneumonia', sys: 'Respiratory', tag: 'Respiratory · Mycoplasma hyopneumoniae', h: 'Enzootic pneumonia',
-    p: 'A chronic lung disease of growing pigs. The seven lung lobes are modeled separately: as severity rises, the front (cranioventral) lobes consolidate and turn plum-purple, while the caudal lobes stay mostly healthy.',
-    hi: ['Organ_Lung_'], focus: [0.02, 0.48, 0.01], dist: 0.75, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 },
-    see: ['Cranial, middle and accessory lobes shrink, firm up and darken', 'Caudal lobes change only mildly'],
+  { id: 'pneu', rule: RULES.pneu, stages: [[0, 'Healthy lung'], [0.08, 'First red lobules, lower front'], [0.35, 'Cranial and middle lobes affected'], [0.75, 'Purple-grey, reaching the caudal lobes']], src: ['m_ep', 'vr_ep'], link: { label: 'Try a risk factor: cold, wet weather', set: { pig: 'healthy', ground: 'wet', weather: 'rain', pace: 'calm' } }, short: 'Enzootic pneumonia', sys: 'Respiratory', tag: 'Respiratory · Mycoplasma hyopneumoniae', h: 'Enzootic pneumonia',
+    p: 'A chronic lung disease of growing pigs. Firm purple to grey patches start at the lower front of the lungs and spread lobule by lobule: first the cranial, middle and accessory lobes, then the front lower edge of the caudal lobes. The rest of the lung stays pink.',
+    hi: ['Organ_Lung_'], focus: [0.0, 0.48, 0.01], dist: 0.74, dir: [0.35, 0.12, 1], layers: { skin: 1, bone: 0, org: 1 },
+    see: ['Sharp-edged purple to grey patches in the cranial, middle and accessory lobes', 'At high severity, the front lower part of the caudal lobes too'],
     signs: ['Chronic dry cough, worse after exercise or at feeding', 'Slower growth and poorer feed conversion', 'Opens the door to secondary bacterial pneumonia'],
     causes: ['Mycoplasma hyopneumoniae spread nose to nose', 'Poor ventilation, crowding, mixing ages'],
     control: ['Vaccination and good ventilation', 'All-in / all-out batches and stable stocking density', 'Confirm with your vet (lung lesions, PCR, serology)'] },
-  { id: 'gastric', rule: RULES.gastric, short: 'Gastric ulcer', sys: 'Digestive', tag: 'Digestive · Pars esophagea', h: 'Gastric ulcer (pars esophagea)',
-    p: 'The non-glandular part of the stomach around the esophageal opening has no acid-protective mucus, so it erodes easily. Above 50% severity the ulcerated stomach replaces the healthy one.',
-    hi: ['Organ_Stomach_Esophagus'], focus: [-0.28, 0.5, 0.01], dist: 0.55, dir: [0.7, 0.2, 1], layers: { skin: 1, bone: 0, org: 1 },
-    note: 'The ulcer model switches on above 50% severity.',
-    see: ['Pale cream mucosa of the pars esophagea', 'A dark-red ulcer crater with 4 erosions (above 50%)'],
+  { id: 'gastric', rule: RULES.gastric, stages: [[0, 'Healthy: smooth and white'], [0.08, 'Rough, yellow, thickened'], [0.38, 'Cracks and red erosions'], [0.6, 'Open ulcer crater'], [0.85, 'Bleeding ulcer']], src: ['m_gu', 'isu_gu'], short: 'Gastric ulcer', sys: 'Digestive', tag: 'Digestive · Pars esophagea', h: 'Gastric ulcer (pars esophagea)',
+    p: 'The stomach is cut open here, because the ulcer is on the inside. Around the opening of the esophagus is a small white area, the pars esophagea. It has no mucus to protect it from acid. First it turns rough and yellow, then it cracks, then a crater opens and can bleed.',
+    hi: ['Organ_Stomach_Esophagus'], focus: [-0.292, 0.466, -0.015], dist: 0.36, dir: [-0.85, 0.1, 0.85], layers: { skin: 1, bone: 0, org: 1 },
+    see: ['Healthy: a smooth, white area around the opening of the esophagus', 'Then thick, rough, yellow-brown skin with cracks', 'Then red erosions and a crater with a raised cream rim', 'At the end, dark blood collects in the stomach'],
     signs: ['Pale skin, weakness, poor growth', 'Black tarry feces from bleeding', 'Sudden death from severe hemorrhage'],
-    causes: ['Finely ground or pelleted feed', 'Long fasting, stress, transport', 'Low-fiber, high-energy diets'],
+    causes: ['Finely ground or pelleted feed', 'Interrupted feeding: empty feeders, illness, hot weather, transport', 'Low-fiber, high-energy diets'],
     control: ['Coarser grinding and some fiber', 'Avoid long feed withdrawal and reduce stress'] },
-  { id: 'tail', rule: RULES.tail, short: 'Tail biting', sys: 'Behavior / skin', tag: 'Behavior · Wound', h: 'Tail biting',
-    p: 'A damaging behavior problem in group-housed pigs. The tail is shortened and wounded as severity rises, together with the tail vertebrae underneath.',
-    hi: ['Pig_Tail_Affected', 'Skeleton_Tail'], focus: [-0.69, 0.68, 0.03], dist: 0.6, dir: [-0.6, 0.25, 1], layers: { skin: 0, bone: 0, org: 0 },
-    tip: 'Set Skin to X-ray and turn Skeleton on to watch the tail vertebrae shorten.',
-    see: ['The tail shortens and a raw wound opens', 'Tail vertebrae 3 and 4 shorten with it'],
+  { id: 'tail', rule: RULES.tail, stages: [[0, 'Healthy tail'], [0.05, 'Tooth marks'], [0.3, 'Swollen, red, crusts'], [0.6, 'Part of the tail lost'], [0.9, 'Only a stump left']], src: ['tb_score', 'efsa_farm'], short: 'Tail biting', sys: 'Behavior / skin', tag: 'Behavior · Wound', h: 'Tail biting',
+    p: 'A damaging behavior problem in group-housed pigs. It starts with tooth marks near the tip. Then the tail swells, gets infected and forms crusts. In the worst cases part of the tail is lost.',
+    hi: ['Pig_Tail_Affected', 'Skeleton_Tail'], focus: [-0.69, 0.68, 0.03], dist: 0.44, dir: [-0.6, 0.2, 1], layers: { skin: 0, bone: 0, org: 0 },
+    tip: 'Set Skin to X-ray and turn Skeleton on to watch the last tail vertebrae being lost.',
+    see: ['Tooth marks near the tip', 'A red, swollen tail with crusts', 'A raw stump when the end of the tail is lost'],
     signs: ['Blood on the tail, tucked tail, restless pigs', 'Infection can climb the spine and cause abscesses and paralysis', 'Weight loss and carcass condemnation'],
     causes: ['Stress: crowding, heat, poor air quality', 'Barren pens with nothing to root or chew', 'Competition for feed or water, diet imbalance'],
     control: ['Enrichment (straw, ropes), space and stable climate', 'Remove the biter or the victim early and treat wounds', 'Docking hides the problem: fix the causes'] },
-  { id: 'shoulder', rule: RULES.shoulder, short: 'Shoulder pressure sore', sys: 'Skin', tag: 'Skin · Decubitus ulcer', h: 'Left shoulder pressure sore',
-    p: 'Pressure ulcers form over the shoulder blade, mostly in thin sows that lie for long periods. The ulcer grows out of the skin over the left scapula. The camera views the pig from its left side.',
-    hi: ['Pig_Ulcer_Shoulder_Affected', 'Skeleton_Scapula'], focus: [0.111, 0.596, -0.176], dist: 0.6, dir: [0.25, 0.2, -1], layers: { skin: 0, bone: 0, org: 0 },
+  { id: 'shoulder', rule: RULES.shoulder, stages: [[0, 'Healthy skin'], [0.05, 'Redness'], [0.25, 'Stage 1: scab, outer skin'], [0.5, 'Stage 2: open wound, deeper skin'], [0.72, 'Stage 3: under the skin'], [0.9, 'Stage 4: down to the bone']], src: ['sh_score'], short: 'Shoulder pressure sore', sys: 'Skin', tag: 'Skin · Decubitus ulcer', h: 'Left shoulder pressure sore',
+    p: 'Pressure ulcers form where the skin lies right over the bony bump of the shoulder blade (the tuber of the scapular spine). They are seen mostly in thin sows that lie for long periods around farrowing. The camera views the pig from its left side.',
+    hi: ['Pig_Ulcer_Shoulder_Affected', 'Skeleton_Scapula'], focus: [0.09, 0.6, -0.17], dist: 0.5, dir: [0.1, 0.12, -1], layers: { skin: 0, bone: 0, org: 0 },
     tip: 'Set Skin to X-ray and turn Skeleton on to see the scapula under the sore.',
-    see: ['An ulcer emerging on the skin over the left shoulder'],
+    see: ['Red skin, then a dark scab (outer skin only)', 'An open red wound with a thick rim (deeper skin)', 'A crater that can reach the bone'],
     signs: ['Raw or crusted sore over the shoulder blade', 'Reluctance to lie on that side', 'Can become infected and deep'],
     causes: ['Thin body condition at farrowing', 'Long lying on hard, abrasive floors'],
     control: ['Soft bedding or rubber mats', 'Good body condition, treat early, move to a soft pen'] },
-  { id: 'claw', rule: RULES.claw, link: { label: 'Try the cause: a hard, abrasive floor', set: { pig: 'healthy', ground: 'concrete', weather: 'cool', pace: 'calm' } }, short: 'Claw lesion', sys: 'Locomotor', tag: 'Locomotor · Lameness', h: 'Claw lesion (hind left)',
-    p: 'The claw grows overgrown, cracked and twisted. Cracks let bacteria in and are a common start of lameness.',
-    hi: ['Pig_Claw_Hind_Left'], focus: [-0.51, 0.03, -0.12], dist: 0.4, dir: [-0.3, 0.15, -1], layers: { skin: 0, bone: 0, org: 0 },
-    see: ['The hind left claw lengthens, cracks and twists'],
+  { id: 'claw', rule: RULES.claw, stages: [[0, 'Healthy claw'], [0.08, 'First small crack'], [0.38, 'Long toe, cracks, bruised horn'], [0.75, 'Deep cracks, worn heel, open white line']], src: ['isu_claw'], link: { label: 'Try the cause: a hard, abrasive floor', set: { pig: 'healthy', ground: 'concrete', weather: 'cool', pace: 'calm' } }, short: 'Claw lesion', sys: 'Locomotor', tag: 'Locomotor · Lameness', h: 'Claw lesion (hind left)',
+    p: 'The outer hind claw carries more weight than the inner one, so it is hurt most often. The toe grows too long, the wall cracks, the heel wears away and the white line opens. Cracks let bacteria in and can lead to lameness.',
+    hi: ['Pig_Claw_Hind_Left'], focus: [-0.51, 0.035, -0.115], dist: 0.33, dir: [0.3, 0.28, -1], layers: { skin: 0, bone: 0, org: 0 },
+    see: ['A toe that is too long', 'Cracks in the wall, with bruised horn around them', 'A worn heel and an open white line'],
     signs: ['Limping, shifting weight off the limb', 'Infection can spread into the joint'],
     causes: ['Rough, wet or poorly designed floors', 'Nutrition (biotin, zinc), injury, genetics'],
     control: ['Dry floors that are not too abrasive', 'Claw care and early treatment of cracks'] },
-  { id: 'tarsus', rule: RULES.tarsus, link: { label: 'Try the cause: a heavy pig on a slippery floor', set: { pig: 'heavy', ground: 'wet', weather: 'cool', pace: 'calm' } }, short: 'Tarsal osteoarthritis', sys: 'Locomotor', tag: 'Locomotor · Joint', h: 'Tarsal joint osteoarthritis',
-    p: 'The hock (tarsal) joint swells and grows bony spurs (osteophytes). The healthy bone model is swapped for the affected one as the disease appears.',
-    hi: ['Skeleton_Hindfoot_Tarsus'], focus: [-0.55, 0.21, -0.11], dist: 0.45, dir: [-0.3, 0.15, -1], layers: { skin: 1, bone: 1, org: 0 },
-    see: ['A swollen hock joint', 'Osteophytes (bony spurs) around the tarsus'],
+  { id: 'tarsus', rule: RULES.tarsus, stages: [[0, 'Healthy joint'], [0.05, 'Worn joint edges'], [0.3, 'First bone spurs'], [0.7, 'Many spurs, swollen hock']], src: ['oc_hock', 'oa_sow'], link: { label: 'Try the cause: a heavy pig on a slippery floor', set: { pig: 'heavy', ground: 'wet', weather: 'cool', pace: 'calm' } }, short: 'Tarsal osteoarthritis', sys: 'Locomotor', tag: 'Locomotor · Joint', h: 'Tarsal joint osteoarthritis',
+    p: 'The damage often starts in the cartilage of the talus (osteochondrosis). The cartilage wears away, new bone grows along the edges of the joint (osteophytes) and the hock swells.',
+    hi: ['Skeleton_Hindfoot_Tarsus'], focus: [-0.555, 0.19, -0.112], dist: 0.4, dir: [1, 0.12, 0.45], layers: { skin: 1, bone: 1, org: 0 },
+    see: ['Worn, reddened joint edges', 'Small lumps of new bone (osteophytes) along the joint edges, first on the inner side', 'A swollen hock'],
     signs: ['Chronic stiffness and lameness', 'Difficulty getting up, reluctance to move'],
     causes: ['Osteochondrosis in fast-growing pigs', 'Trauma, slippery floors, heavy body weight, genetics'],
     control: ['Non-slip floors and moderate growth rate', 'Veterinary pain control and culling decisions'] },
-  { id: 'cardio', rule: RULES.cardio, link: { label: 'Try the cause: heat and rough handling', set: { pig: 'heavy', ground: 'soil', weather: 'hot', pace: 'fast' } }, short: 'Pulmonary congestion', sys: 'Cardiovascular', tag: 'Cardiovascular · Lungs', h: 'Cardiovascular / pulmonary congestion',
-    p: 'The vessels around the heart dilate (about 10% thicker) and the lungs expand because of congestion. The seven individual lobes are swapped for the single expanded lung model.',
-    hi: ['Organ_Heart_Vessels', 'Organ_Lungs'], focus: [0.05, 0.44, 0.01], dist: 0.7, dir: [0.25, 0.25, 1], layers: { skin: 1, bone: 0, org: 1 },
-    see: ['Thicker heart vessels', 'Gently expanded lungs'],
+  { id: 'cardio', rule: RULES.cardio, stages: [[0, 'Healthy lung'], [0.05, 'Blood backs up'], [0.4, 'Dark, heavy, wet lungs'], [0.75, 'Edema between the lobules']], src: ['m_lhf', 'umn_mhd'], link: { label: 'Try the cause: heat and rough handling', set: { pig: 'heavy', ground: 'soil', weather: 'hot', pace: 'fast' } }, short: 'Pulmonary congestion', sys: 'Cardiovascular', tag: 'Cardiovascular · Lungs', h: 'Pulmonary congestion and edema (heart failure)',
+    p: 'When the left side of the heart fails, blood backs up into the lungs. They fill with blood and fluid and become heavy, dark red, wet and too swollen to collapse. The lines between the lobules widen and the ribs leave marks.',
+    hi: ['Organ_Heart_Vessels', 'Organ_Lung_'], focus: [0.01, 0.465, 0.01], dist: 0.8, dir: [0.35, 0.12, 1], layers: { skin: 1, bone: 0, org: 1 },
+    see: ['Dark red, swollen, shiny lungs on both sides', 'Wide pale lines between the lobules (edema) and rib marks', 'A bigger, rounder heart'],
     signs: ['Fast, labored breathing', 'Bluish skin (cyanosis), exercise intolerance', 'Sudden death in severe cases'],
-    causes: ['Heart failure from heart disease or infection', 'Heat stress, handling stress, severe lung disease'],
+    causes: ['Heart failure from heart disease or infection', 'Mulberry heart disease (too little vitamin E or selenium)', 'Severe heat or handling stress'],
     control: ['Reduce heat and handling stress', 'Veterinary diagnosis (exam and necropsy findings)'] }
 ];
 
@@ -1540,6 +1520,7 @@ const STG = { wean: { n: 'Weaner, ~25 kg', s: 0.55, rec: 0.30 }, grow: { n: 'Gro
 const MAXP = 16, PEN = { W: 3.0, D: 2.2, TL: 2.6, SP: 0.38, DZ: 0.5 };      // example pen at finisher size: 3.0 x 2.2 m, feeder 2.6 m long, one drinker on the east wall
 const CR = { n: 8, stage: 'fin', S: 1, HX: 1.5, HZ: 1.1, pigs: [], built: false, root: new THREE.Group(), pen: new THREE.Group(), slots: [], drink: { owner: -1 }, clock: 0 };
 CR.root.visible = false; scene.add(CR.root); CR.root.add(CR.pen);
+const BODY = [[0.83, 0.1], [0.83, -0.1], [0.5, 0.26], [0.5, -0.26], [-0.62, 0.26], [-0.62, -0.26], [-0.78, 0.08], [-0.78, -0.08]];   // outline of the pig seen from above (forward, sideways), measured on the model
 const CIRC = [-0.27, 0, 0.27], CRAD = 0.15, FEED_Z = -PEN.D / 2 + 0.2;     // the body is 3 circles for collisions
 const mEat = () => (POSE.eat ? { l: POSE.eat.z, f: POSE.eat.x } : { l: 0.03, f: 0.42 });        // where the mouth is (sideways, forward) when the pig eats ...
 const mDrink = () => (POSE.drink ? { l: POSE.drink.z, f: POSE.drink.x, y: POSE.drink.y } : { l: 0.01, f: 0.65, y: 0.74 });   // ... and when it drinks (both measured from the clips)
@@ -1573,6 +1554,7 @@ function makePig() {
   cl.forEach((m, k) => {                                                      // keep only the outside of the pig: no organs or bones, so 16 pigs stay light
     const it = meshItem.get(orig[k]);
     if (!it || it.kind !== 'skin' || /Ulcer/.test(it.name)) { m.parent.remove(m); return; }
+    if (orig[k].userData.plainGeo) m.geometry = orig[k].userData.plainGeo;                    // the herd does not share the main pig's lesions
     m.castShadow = true; m.frustumCulled = false; m.visible = it.name !== 'Pig_Tail_Affected';
     if (it.aidx !== undefined) m.morphTargetInfluences[it.aidx] = 0;
     if (it.bidx !== undefined) m.morphTargetInfluences[it.bidx] = 0;
@@ -1590,7 +1572,7 @@ function setClip(p, name) {
   const once = name === 'Head_Push'; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once;
   a.reset().play(); a.time = once ? 0 : Math.random() * a.getClip().duration; if (p.cur) p.cur.crossFadeTo(a, name === 'Lying' ? 0.8 : 0.35, false); p.cur = a;
 }
-function setBite(p, t) { p.body.forEach(([m, k]) => { if (k !== undefined) m.morphTargetInfluences[k] = t; }); p.tail.forEach(([m, k]) => { m.morphTargetInfluences[k] = t; m.visible = t > 0.02; }); }
+function setBite(p, t) { if (!LES) return; const b = p.body.slice().sort((x, y) => y[0].geometry.attributes.position.count - x[0].geometry.attributes.position.count)[0]; if (b) LES.bitten(b[0], t); }
 
 const anchored = (p) => p.st === 'eat' || p.st === 'drink' || p.st === 'lie';
 const _ca = [[0, 0], [0, 0], [0, 0]], _cb = [[0, 0], [0, 0], [0, 0]];
@@ -1613,7 +1595,10 @@ function separate(k) {                                                        //
     for (let c = 0; c < 3; c++) { const cx = _ca[c][0], cz = _ca[c][1];
       if (cx < -CR.HX + r) p.x += -CR.HX + r - cx; if (cx > CR.HX - r) p.x -= cx - (CR.HX - r);
       const nz = p.st === 'toFeed' ? -CR.HZ + r : zmin;                       // pigs on their way to the feeder may enter the feeder zone
-      if (cz < nz) p.z += nz - cz; if (cz > CR.HZ - r) p.z -= cz - (CR.HZ - r); } }
+      if (cz < nz) p.z += nz - cz; if (cz > CR.HZ - r) p.z -= cz - (CR.HZ - r); }
+    const fx = Math.cos(p.ang) * S, fz = -Math.sin(p.ang) * S, w = 0.03 * S, ax = BODY.map(([f, l]) => fx * f - fz * l), az = BODY.map(([f, l]) => fz * f + fx * l);   // snout, shoulders, hips and tail also stay inside
+    p.x = Math.max(-CR.HX + w - Math.min(...ax), Math.min(CR.HX - w - Math.max(...ax), p.x));
+    if (p.st === 'toFeed') p.z = Math.min(CR.HZ - w - Math.max(...az), p.z); else p.z = Math.max(-CR.HZ + w - Math.min(...az), Math.min(CR.HZ - w - Math.max(...az), p.z)); }
 }
 function place() { for (let i = 0; i < CR.n; i++) { const p = CR.pigs[i]; p.root.position.set(p.x, groundY * (1 - CR.S), p.z); p.root.rotation.y = p.ang; } }
 
@@ -1621,7 +1606,7 @@ function layout() {
   const S = CR.S, tight = crowdLevel().R < 1.3;                                // in a tight pen pigs stand roughly side by side, like in real life
   CR.slots.forEach((s) => { s.owner = -1; }); CR.drink.owner = -1;
   for (let i = 0; i < CR.n; i++) { const p = pigAt(i);
-    p.x = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.z = 0.2 * S + (Math.random() * 2 - 1) * (CR.HZ - 0.5 * S) * 0.75;
+    p.x = (Math.random() * 2 - 1) * (CR.HX - 0.85 * S); p.z = 0.2 * S + (Math.random() * 2 - 1) * (CR.HZ - 0.75 * S) * 0.75;
     p.ang = tight ? (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.5 : Math.random() * 6.283; p.st = 'idle'; p.slot = -1; p.kx = p.kz = 0; p.hungry = false; p.timer = 0.5 + Math.random() * 4; setClip(p, 'Idle'); }
   for (let k = 0; k < 220; k++) separate(1);
   place();
@@ -1644,12 +1629,12 @@ function decide(p) {
   if (pick === 'feed') {
     const free = CR.slots.map((s, k) => [s, k]).filter(([s]) => s.owner < 0).sort((a, b) => Math.abs(a[0].x - p.x) - Math.abs(b[0].x - p.x))[0], m = mEat();
     if (free) { free[0].owner = me; p.slot = free[1]; p.tx = free[0].x - m.l * S; p.tz = FEED_Z * S + m.f * S; p.st = 'toFeed'; }
-    else { p.tx = (Math.random() * 2 - 1) * PEN.TL / 2 * S; p.tz = (-PEN.D / 2 + 1.75) * S; p.st = 'queue'; p.hungry = true; }    // no free place: wait behind the eaters
+    else { p.tx = (Math.random() * 2 - 1) * PEN.TL / 2 * S; p.tz = (PEN.D / 2 - 0.75) * S; p.st = 'queue'; p.hungry = true; }    // no free place: wait behind the eaters
   } else if (pick === 'lie') { p.st = 'lie'; p.timer = 12 + Math.random() * 18; setClip(p, 'Lying'); return; }
   else if (pick === 'drink' && CR.drink.owner < 0) {
     const m = mDrink(); CR.drink.owner = me; p.tx = (NIP_X - m.f) * S; p.tz = (PEN.DZ - m.l) * S; p.st = 'toDrink';
   } else if (pick === 'walk') {
-    p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.tz = Math.max((Math.random() * 2 - 1) * (CR.HZ - 0.5 * S), -CR.HZ + 1.1 * S); p.st = 'walk';
+    p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.85 * S); p.tz = Math.max((Math.random() * 2 - 1) * (CR.HZ - 0.75 * S), -CR.HZ + 1.1 * S); p.st = 'walk';
   } else { p.timer = 2 + Math.random() * 4; return; }
   p.stuck = 0; setClip(p, 'Walking');
 }
@@ -1674,7 +1659,7 @@ function move(p, dt) {
 }
 function leaveFeed(p) {                                                       // a pig finishes: the nearest hungry pig takes the free place at once
   const S = CR.S, k = p.slot, slot = CR.slots[k], m = mEat(); slot.owner = -1; p.slot = -1;
-  p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.5 * S); p.tz = (0.3 + Math.random() * 0.5) * CR.HZ; p.st = 'walk'; p.stuck = 0; setClip(p, 'Walking');
+  p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.85 * S); p.tz = (0.05 + Math.random() * 0.25) * CR.HZ; p.st = 'walk'; p.stuck = 0; setClip(p, 'Walking');
   let best = null, bd = 1e9;
   for (let i = 0; i < CR.n; i++) { const q = CR.pigs[i]; if (!q.hungry || (q.st !== 'queue' && q.st !== 'idle')) continue; const d = Math.hypot(q.x - slot.x, q.z - FEED_Z * S); if (d < bd) { bd = d; best = q; } }
   if (best) { slot.owner = CR.pigs.indexOf(best); best.slot = k; best.tx = slot.x - m.l * S; best.tz = FEED_Z * S + m.f * S; best.st = 'toFeed'; best.stuck = 0; setClip(best, 'Walking'); }
@@ -1695,7 +1680,7 @@ function updateCrowd(dt0) {
     switch (p.st) {
       case 'idle': p.timer -= dt; if (pr && Math.random() < pr * dt) startPush(p, i); if (p.st === 'idle' && p.timer <= 0) decide(p); break;
       case 'eat': p.timer -= dt; if (p.timer <= 0) leaveFeed(p); break;
-      case 'drink': p.timer -= dt; if (p.timer <= 0) { CR.drink.owner = -1; p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.5 * CR.S); p.tz = (0.2 + Math.random() * 0.6) * CR.HZ; p.st = 'walk'; p.stuck = 0; setClip(p, 'Walking'); } break;
+      case 'drink': p.timer -= dt; if (p.timer <= 0) { CR.drink.owner = -1; p.tx = (Math.random() * 2 - 1) * (CR.HX - 0.85 * CR.S); p.tz = (0.05 + Math.random() * 0.25) * CR.HZ; p.st = 'walk'; p.stuck = 0; setClip(p, 'Walking'); } break;
       case 'lie': p.timer -= dt; if (p.timer <= 0) { p.st = 'idle'; p.timer = 0.5 + Math.random() * 2; setClip(p, 'Idle'); } break;
       case 'turn': { const q = CR.pigs[p.tgt], nx = q.x - p.x, nz = q.z - p.z, d = Math.hypot(nx, nz) || 1, diff = wrapA(Math.atan2(nx / d, nz / d) - p.ang);
         p.ang += Math.max(-4 * dt, Math.min(4 * dt, diff)); p.timer -= dt;
@@ -1833,7 +1818,7 @@ function buildDrinker(g, p) {
 function cloneSkin(S) {                                              // a light copy of the pig (outside only) for the piglets
   const root = SkeletonUtils.clone(model), orig = [], cl = [];
   model.traverse((o) => { if (o.isMesh) orig.push(o); }); root.traverse((o) => { if (o.isMesh) cl.push(o); });
-  cl.forEach((m, k) => {
+  cl.forEach((m, k) => { if (orig[k].userData.plainGeo) m.geometry = orig[k].userData.plainGeo;
     const it = meshItem.get(orig[k]);
     if (!it || it.kind !== 'skin' || /Ulcer|Tail_Affected/.test(it.name)) { m.parent.remove(m); return; }
     m.frustumCulled = false; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
@@ -2709,7 +2694,7 @@ function wgResult() {
       (t.v >= 70 ? '' : '<button class="wg-btn b" data-g="go:' + t.k + '">Revise ' + t.n + '</button>') + '</div>').join('') + '</div>';
   } else {
     h += fixes.length ? '<p class="wg-note">The changes that would help the most. Tap “Do it” and then check again.</p>' : '<p class="wg-best">You found the best farm for this mission. Try another mission!</p>';
-    h += fixes.map((f, i) => { const k = wgFixKey(f); return '<div class="wg-fix"><em>+' + Math.round(f.g) + '%</em>' + (k ? wgI(k[0] === 'x' ? k[1] : wgIcon(k[0], k[1])) : '') + '<div><b>' + f.t + '</b><small>' + (f.why || (k ? wgWhy(k[0], WB.find((g) => g.id === k[0]).o.find((o) => o[0] === k[1])) : '')) + '</small></div><button class="wg-btn g" data-g="fix:' + i + '">Do it</button></div>'; }).join('');
+    h += fixes.map((f, i) => { const k = wgFixKey(f); return '<div class="wg-fix"><em>+' + Math.round(f.g) + '%</em>' + (k ? wgI(k[0] === 'x' ? k[1] : wgIcon(k[0], k[1])) : '') + '<div><b>' + f.t + '</b><small>' + (f.why || (k ? wgWhy(k[0], WB.find((g) => g.id === k[0] && g.o.some((o) => o[0] === k[1])).o.find((o) => o[0] === k[1])) : '')) + '</small></div><button class="wg-btn g" data-g="fix:' + i + '">Do it</button></div>'; }).join('');
   }
   h += '</div><div class="wg-foot"><button class="wg-btn g" data-g="ov:">Back to the farm</button>' + (WG.sick.length ? '<button class="wg-btn r" data-g="vetgo">Treat the sick pig</button>' : '') + '<button class="wg-btn b" data-g="crowd">See this herd in Crowding</button><button class="wg-btn b" style="background:#9e2a4b" data-g="go:castration">See how pain is measured over time</button></div>';
   return wgModal('', h, 'res');
@@ -2763,7 +2748,7 @@ function wgAct(a) {
     WG.mode = v; wgRender(); return;
   }
   if (k === 'pick') {
-    const g = WB.find((c) => c.id === v), o = g.o.find((x) => x[0] === v2);
+    const g = WB.find((c) => c.id === v && c.o.some((x) => x[0] === v2)), o = g && g.o.find((x) => x[0] === v2); if (!o) return;   // the upgrades are five groups that share the id 'x'
     if (!g.one && ((o[4] === 'paddock' && S.house !== 'paddock') || (o[4] === 'barn' && S.house === 'paddock'))) { welToast(o[4] === 'paddock' ? 'Only for an outdoor paddock.' : 'Only inside a barn.'); return; }
     WG.tipNow = [o[1], wgWhy(v, o)]; WG.tipT = Date.now() + 3000;
     WG.mode = 'build'; WG.sick = [];
@@ -2938,6 +2923,17 @@ window.addEventListener('resize', () => { if (sc === 'life') lfRender(); });
 
 /* ============ SOURCES: the published work behind the content ============ */
 const SRC = {
+  m_ep: { t: 'Merck Vet Manual · pneumonia', s: 'Merck Veterinary Manual. Mycoplasmal Pneumonia in Pigs.', u: 'https://www.merckvetmanual.com/respiratory-system/respiratory-diseases-of-pigs/mycoplasmal-pneumonia-in-pigs', use: 'Pathology: place and colour of the enzootic pneumonia lesions' },
+  vr_ep: { t: 'Vet Res 2023 · lung lesions', s: 'Veterinary Research (2023). Lung lesions of slaughtered pigs. doi 10.1186/s13567-023-01136-2.', u: 'https://doi.org/10.1186/s13567-023-01136-2', use: 'Pathology: which lung lobes are affected first, and the chronic stage' },
+  m_gu: { t: 'Merck Vet Manual · gastric ulcers', s: 'Merck Veterinary Manual. Gastric Ulcers in Pigs.', u: 'https://www.merckvetmanual.com/digestive-system/gastrointestinal-ulcers-in-large-animals/gastric-ulcers-in-pigs', use: 'Pathology: stages of the ulcer in the pars esophagea, and its causes' },
+  isu_gu: { t: 'Iowa State · gastric ulcers', s: 'Iowa State University Veterinary Diagnostic Laboratory. Gastric ulceration in swine.', u: 'https://vdl.iastate.edu/node/7744', use: 'Pathology: gastric ulcer, diet as a cause' },
+  tb_score: { t: 'Tail lesion scale 2024', s: 'Porcine Health Management (2024). Patterns of ear and tail lesions during the grower-finisher period. doi 10.1186/s40813-024-00374-w.', u: 'https://doi.org/10.1186/s40813-024-00374-w', use: 'Pathology: stages of tail biting damage' },
+  sh_score: { t: 'Shoulder ulcer scale 2019', s: 'Meyer D et al. (2019). Scoring shoulder ulcers in breeding sows. Porcine Health Management 5:3. doi 10.1186/s40813-018-0108-3.', u: 'https://doi.org/10.1186/s40813-018-0108-3', use: 'Pathology: place and stages 1 to 4 of shoulder ulcers' },
+  isu_claw: { t: 'Iowa State · claw lesions', s: 'Iowa State University. Claw Lesions (swine lameness).', u: 'https://host.cvm.iastate.edu/sites/default/files/vdpam/Extension/Dairy/Claw_Lesions.pdf', use: 'Pathology: claw lesions and why the outer hind claw is hurt most' },
+  oc_hock: { t: 'Etterlin et al. 2017 · hock', s: 'Etterlin PE et al. (2017). Osteochondrosis in the talus and distal tibia of growing domestic pigs and wild boars. Veterinary Pathology 54(3):445-456.', u: 'https://doi.org/10.1177/0300985816688743', use: 'Pathology: where hock joint damage starts' },
+  oa_sow: { t: 'Joint lesions of sows', s: 'Acta Veterinaria Scandinavica. Joint lesions in sows: erosions, ulcers, repair and marginal osteophytes (PMC2268693).', u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2268693', use: 'Pathology: osteophytes at the joint margins' },
+  m_lhf: { t: 'Merck Vet Manual · left heart failure', s: 'Merck Veterinary Manual. Acute left heart failure (image; a cattle lung, same mechanism).', u: 'https://www.merckvetmanual.com/multimedia/image/v9180586', use: 'Pathology: enlarged lung, rib marks and wide interlobular spaces' },
+  umn_mhd: { t: 'U of Minnesota · mulberry heart', s: 'University of Minnesota. Swine Disease Manual: Mulberry Heart Disease.', u: 'https://open.lib.umn.edu/swinedisease/chapter/mulberry-heart-disease/', use: 'Pathology: a nutritional heart disease of pigs' },
   efsa_farm: { t: 'EFSA 2022 · pigs on farm', s: 'EFSA AHAW Panel (2022). Welfare of pigs on farm. EFSA Journal 20(8):7421.', u: 'https://doi.org/10.2903/j.efsa.2022.7421', use: 'Farm stages, housing, tail biting, lameness, gastric ulcers, respiratory disease, mutilations, Pens, Pathology, Welfare Lab' },
   efsa_trans: { t: 'EFSA 2022 · transport', s: 'EFSA AHAW Panel (2022). Welfare of pigs during transport. EFSA Journal 20(9):7445.', u: 'https://doi.org/10.2903/j.efsa.2022.7445', use: 'Transport: handling, heat stress, crowding, thirst, group stress' },
   efsa_slau: { t: 'EFSA 2020 · slaughter', s: 'EFSA AHAW Panel (2020). Welfare of pigs at slaughter. EFSA Journal 18(6):6148.', u: 'https://doi.org/10.2903/j.efsa.2020.6148', use: 'Lairage, moving pigs to the stunner, stunning methods and failed stuns' },
@@ -3823,6 +3819,7 @@ function retarget() {
 function applyPath() {
   const s = stepOf(), o = { hide: new Set(DEF_HIDE.map(norm)), aff: {}, tint: {} };
   const rule = sc === 'path' ? s.rule : sc === 'welfare' ? welRule : null;
+  if (LES && rule) LES.reset();
   if (rule) {
     const set = new Set(), r = { hide: o.hide, aff: {}, tint: {} };
     rule(prog, r);
@@ -3830,6 +3827,7 @@ function applyPath() {
     Object.keys(r.tint).forEach((k) => { o.tint[norm(k)] = r.tint[k]; });
     r.hide.forEach((k) => set.add(norm(k))); o.hide = set;
   }
+  if (LES && !rule) LES.reset();
   let changed = false;
   items.forEach((it) => {
     const h = o.hide.has(it.key);
@@ -3908,20 +3906,21 @@ function extra() {
     if (s.rule) {
       h += '<h3>Severity</h3><div class="sev"><input id="sev" type="range" min="0" max="100" value="' + Math.round(prog * 100) + '" aria-label="Severity">' +
         '<div class="sevl"><span>Healthy</span><b id="sevv">' + Math.round(prog * 100) + '%</b><span>Severe</span></div>' +
-        '<button id="bPlay" data-a="play">' + playLabel() + '</button>' +
+        '<div id="sevst">' + sevStage() + '</div><button id="bPlay" data-a="play">' + playLabel() + '</button>' +
         '<div class="pain-cue-row"><span style="font-size:.7rem;color:var(--muted)">Opt-in clinical cue (off by default)</span><button type="button" class="pain-cue-btn' + (painCueOn ? ' on' : '') + '" data-a="psound" aria-pressed="' + (painCueOn ? 'true' : 'false') + '">' + (painCueOn ? '🔊 Sound cues: On' : '🔇 Sound cues: Off') + '</button></div></div>';
       if (s.note) h += '<div class="mini">' + s.note + '</div>';
       h += '<h3>What you see in 3D</h3>' + list(s.see) + '<h3>Signs on the farm</h3>' + list(s.signs) +
         '<h3>Common causes</h3>' + list(s.causes) + (s.link ? '<button class="cause" data-a="cause" data-v="' + si + '">▶ ' + s.link.label + '</button>' : '') + '<h3>Prevention and control</h3>' + list(s.control) +
-        '<div class="disc">Sources: ' + srcLinks(['efsa_farm', 'ison']) + ' · <a href="#" data-a="src">all</a><br>Educational material, simplified for learning.</div>';
+        '<div class="disc">Sources: ' + srcLinks(s.src || ['efsa_farm', 'ison']) + ' · <a href="#" data-a="src">all</a><br>Educational material, simplified for learning.</div>';
     }
   }
   $('extra').innerHTML = h;
 }
+const sevStage = () => { const L = stepOf().stages || []; let t = ''; L.forEach(([a, n]) => { if (prog >= a) t = n; }); return t; };
 const playLabel = () => playing ? '⏸ Pause' : prog >= 0.999 ? '↺ Replay lesion' : '▶ Play lesion';
 function syncSev() {
   const r = $('sev'); if (!r) return;
-  r.value = Math.round(prog * 100); $('sevv').textContent = Math.round(prog * 100) + '%'; $('bPlay').textContent = playLabel();
+  r.value = Math.round(prog * 100); $('sevv').textContent = Math.round(prog * 100) + '%'; $('bPlay').textContent = playLabel(); const ss = $('sevst'); if (ss) ss.textContent = sevStage();
   if (sc === 'path') syncPainAudio();
 }
 $('extra').addEventListener('click', (ev) => {
@@ -4099,10 +4098,13 @@ window.addEventListener('hashchange', () => {
   if (h && SCENARIOS[h] && h !== sc) setScenario(h);
 });
 render();
+import('./pathology_fx.js').then((m) => { LES = m.create({ items, model }); window.__les = LES; applyPath(); if (sc === 'crowd') crowdApply(false); }).catch((e) => console.warn('Pathology looks not loaded', e));
+import('./lab_nav.js').catch((e) => console.warn('Grouped tabs not loaded', e));   // the tabs, grouped as one story (separate file)
+import('./truffle_guide.js').catch((e) => console.warn('Truffle guide not loaded', e));   // Truffle, the travel companion (separate file)
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  if (sc === 'castration') return;
+  if (sc === 'castration' || document.body.classList.contains('tfon')) return;             // nothing to draw behind these two pages
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, k = Math.min(1, dt * 6), s = stepOf();
   mixer.update(dt);
   updatePlay(dt);
@@ -4113,6 +4115,7 @@ renderer.setAnimationLoop(() => {
     if (prog >= 1) playing = false;
     syncSev(); applyPath();
   }
+  if (LES) LES.follow();
   items.forEach((it) => {
     it.op += (it.top - it.op) * k; it.g += (it.gtop - it.g) * k;
     it.mesh.visible = !it.hide && it.op > 0.01;
