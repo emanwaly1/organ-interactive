@@ -102,22 +102,25 @@ more.addEventListener('click', () => { document.body.classList.toggle('tgmore');
 let ready = false;
 /* ============ VOICE ============ */
 let voice = store.get() === 'off' ? 'off' : 'on', blocked = false, touched = false;     // he always talks. A browser may forbid sound before the first touch: then he starts with that touch, wherever it is
-const au = new Audio(); let ac = null, an = null, buf = null, line = null, hideT = 0, talking = false, spoke = 0, startAt = 0, queue = [];
-const unlock = () => { if (ac) { ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 512; buf = new Uint8Array(512); ac.createMediaElementSource(au).connect(an); an.connect(ac.destination); } catch (_) { an = null; } };
+const au = new Audio(); au.preload = 'auto'; let line = null, fade = 0, hideT = 0, talking = false, spoke = 0, startAt = 0, queue = [], playT = 0;
+// The sound goes straight from the file to the speaker. It is never moved to another audio path while he talks (that cut the first words), and his mouth reads a loudness line that was measured beforehand (L.v).
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>', ICON = { on: SPK + '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>', off: SPK + '<path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>' };
 function voiceUI() { root.classList.add('v'); root.classList.toggle('ask', blocked && voice === 'on'); [$('tgM'), home && home.mute].forEach((b) => { if (!b) return; b.innerHTML = ICON[voice === 'off' ? 'off' : 'on']; b.setAttribute('aria-label', voice === 'off' ? 'Turn Truffle’s voice on' : 'Mute Truffle'); }); }
 const setTalk = (on) => { talking = on; spoke = performance.now(); root.classList.toggle('talk', on); };
-function hush() { queue = []; au.onended = null; au.pause(); setTalk(false); clearTimeout(hideT); }
+const stopSound = () => {                             // a sound cut in the middle of a wave clicks: let it sink for a moment first
+  if (au.paused || au.ended) return 0; clearInterval(fade); let n = 6; fade = setInterval(() => { n -= 1; au.volume = Math.max(0, n / 6); if (n <= 0) { clearInterval(fade); fade = 0; au.pause(); au.volume = 1; } }, 9); return 70;
+};
+function hush() { queue = []; au.onended = null; clearTimeout(playT); stopSound(); setTalk(false); clearTimeout(hideT); }
 function close() { hush(); root.classList.remove('open'); if (home) home.say(''); }
 const doOf = (id) => { const d = DO[id]; return typeof d === 'function' ? d() : d; };
 function say(...ids) {                                // one line, or a short chain ("Wait, wait!" + the news)
-  const id = ids[0], L = TXT[id]; if (!L) return; hush(); queue = ids.slice(1); line = id; startAt = performance.now();
+  const id = ids[0], L = TXT[id]; if (!L) return; const wait = au.paused || au.ended ? 0 : 75; hush(); queue = ids.slice(1); line = id; startAt = performance.now();
   const D = doOf(id), end = (ms) => { const q = queue; if (q.length) { queue = []; hideT = setTimeout(() => say(...q), 120); } else hideT = setTimeout(close, STAY.test(id) ? 16000 : ms); };
   if (tab === 'me') home.say(L.t, id); else { $('tgT').textContent = L.t; const A = $('tgA'); A.hidden = !D; if (D) A.textContent = D[0]; root.classList.add('open'); }
-  if (voice === 'on') { if (touched) unlock(); au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }
+  if (voice === 'on') { const go = () => { clearInterval(fade); fade = 0; au.volume = 1; au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }; if (wait) playT = setTimeout(go, wait); else go(); }
   else end(Math.max(5000, L.d * 1600));
 }
-const wake = () => { touched = true; if (blocked) { blocked = false; voiceUI(); } unlock(); };
+const wake = () => { touched = true; if (blocked) { blocked = false; voiceUI(); } };
 ['pointerup', 'touchend', 'keydown'].forEach((e) => addEventListener(e, () => { if (touched) return; const was = blocked, id = line; wake(); if (was && voice === 'on') setTimeout(() => { if (!talking && line === id && id && (root.classList.contains('open') || (home && home.open()))) say(id); }, 80); }, { capture: true, passive: true }));      // the first touch anywhere gives him his voice
 const toggleVoice = () => { voice = voice === 'off' ? 'on' : 'off'; store.set(voice); voiceUI(); if (voice === 'off') hush(); else if (line) say(line); };
 let pokes = [];
@@ -244,7 +247,7 @@ function acting(dt) {
   const mute = voice !== 'on' || blocked, showing = talking || (mute && root.classList.contains('open')) || (mute && tab === 'me' && home && home.open());
   if (showing && L) { const c = talking ? au.currentTime : (performance.now() - startAt) / 1000; if (c < L.d + 0.3) for (const [t0, k] of L.m) if (c >= t0 - 0.06) { key = k; since = c - t0; } }
   const A = ACT[key] || { k: REST }, tg = Object.assign({}, A.k), a = CALM ? null : A.a;
-  if (talking) { let r = 0; if (an) { an.getByteTimeDomainData(buf); for (const v of buf) r += (v - 128) ** 2; r = Math.sqrt(r / buf.length) / 128; } else r = 0.12 + 0.1 * s(time * 17); env += (Math.min(1, r * 5.6) - env) * Math.min(1, dt * 24); const o = 0.5 + 0.5 * s(time * 6.1), f = key === 'sad' || key === 'shh' || key === 'calm' ? 0.7 : 1; tg.jawOpen = Math.max(env * f, (tg.jawOpen || 0) * 0.5); tg.mouthO = Math.max(env * o * 0.7, (tg.mouthO || 0) * 0.6); tg.mouthWide = env * (1 - o) * 0.7; tg.mouthClosed = Math.max(0, 0.5 - env * 2.4); }
+  if (talking) { const v = L && L.v, i = au.currentTime * 30; let r = 0; if (v) { const p = parseInt(v[Math.floor(i)] || '0', 36) / 35, q = parseInt(v[Math.floor(i) + 1] || '0', 36) / 35; r = p + (q - p) * (i % 1); } else if (au.currentTime > 0) r = 0.6 + 0.4 * s(time * 17); env += (r - env) * Math.min(1, dt * 24); const o = 0.5 + 0.5 * s(time * 6.1), f = key === 'sad' || key === 'shh' || key === 'calm' ? 0.7 : 1; tg.jawOpen = Math.max(env * f, (tg.jawOpen || 0) * 0.5); tg.mouthO = Math.max(env * o * 0.7, (tg.mouthO || 0) * 0.6); tg.mouthWide = env * (1 - o) * 0.7; tg.mouthClosed = Math.max(0, 0.5 - env * 2.4); }
   else { env = 0; if (a === 'pant') tg.jawOpen = 0.45 + 0.3 * s(time * 14); }
   nextBlink -= dt; if (nextBlink < 0) { blink = 1; nextBlink = 1.8 + Math.random() * 3; } blink = Math.max(0, blink - dt * 5); const bl = (tg.happyEyes || 0) > 0.6 ? 0 : s(Math.PI * blink); tg.blink_L = Math.max(tg.blink_L || 0, bl); tg.blink_R = Math.max(tg.blink_R || 0, bl);
   const hit = Math.exp(-since * 4), m = { pitch: talking ? 0.04 * s(time * 5) + env * -0.05 : 0, yaw: 0.05 * s(time * 0.7), roll: 0.03 * s(time * 1.3), y: 0, x: 0, sq: 0, ear: 0.05 * s(time * 1.7) };
