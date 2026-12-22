@@ -267,9 +267,9 @@ export const api = { say, close, wake, acting, morph, toggleVoice, voiceUI, look
 let opening = null, want = false;
 async function openHome() {
   const boot = document.body.classList.contains('tfboot'); if (document.body.classList.contains('tfon') && !boot) return; want = true;
-  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; document.body.classList.remove('tfboot'); if (!want) return;                                        // the visitor picked a tab while his page was still loading
+  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; if (boot) await home.ready; document.body.classList.remove('tfboot'); if (!want) return;                                        // the visitor picked a tab while his page was still loading
   if (['castration', 'welfare', 'play'].some((t) => document.querySelector('#tabs [data-s=' + t + '].on'))) go('overview');       // stops their own sounds and games first
-  close(); home.show(); document.body.classList.add('tfon', 'tfhome'); voiceUI(); try { history.replaceState(null, '', '#truffle'); } catch (_) {} poll();
+  close(); home.show(); document.body.classList.add('tfon', 'tfhome'); if (boot && window.__load) requestAnimationFrame(() => requestAnimationFrame(() => window.__load.done('me'))); voiceUI(); try { history.replaceState(null, '', '#truffle'); } catch (_) {} poll();
 }
 function closeHome(jump) { want = false; if (!document.body.classList.contains('tfon')) return; if (jump) leaving = performance.now() + 620; document.body.classList.remove('tfon', 'tfhome'); dispatchEvent(new Event('resize')); home.hide(jump && ready ? $('tgH') : null); if (location.hash === '#truffle') try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 document.addEventListener('truffle:home', openHome);

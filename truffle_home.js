@@ -25,7 +25,7 @@ const CSS = `
 #tfT{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tfT button{display:grid;grid-template-columns:30px 1fr;column-gap:9px;align-items:center;text-align:left;border-radius:14px;padding:11px 12px;white-space:normal}
 #tfT svg{grid-row:1/3;width:26px;height:26px;fill:none;stroke:var(--c2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tfT b{font-size:.95rem}#tfT small{font-weight:500;color:var(--muted);line-height:1.25;font-size:.78rem}
 #tfT button:first-child{background:var(--c);border-color:var(--c);color:#fff}#tfT button:first-child svg{stroke:#fff}#tfT button:first-child small{color:#fff}
-#tfW{margin:-4px 0 12px;font-size:.82rem;font-weight:600;color:var(--muted)}#tfW i{display:block;height:6px;margin-top:5px;border-radius:6px;background:#d9e7e0;overflow:hidden}#tfW b{display:block;height:100%;width:4%;border-radius:6px;background:var(--c);transition:width .25s}#tfW.go{color:var(--c2)}
+#tfW{display:flex;align-items:center;gap:11px;margin:-4px 0 12px;font-size:.82rem;font-weight:600;color:var(--muted)}#tfW.go{color:var(--c2)}
 #tfQ{display:grid;gap:5px}#tfQ button{text-align:left;border-radius:12px;padding:8px 12px;font-size:.88rem;min-height:36px;white-space:normal}#tfQ button.done:not(.on){color:var(--muted)}
 #tf.fly{pointer-events:none}#tf.fly #tfG,#tf.fly #tfP,#tf.fly #tfB,#tf.fly #tfM{opacity:0}#tf.fly #tfS{transition:transform .58s cubic-bezier(.5,-.25,.6,1)}
 body.tfon #viewer,body.tfon #info,body.tfon #layers,body.tfon #bLay,body.tfon #bEye,body.tfon #legend,body.tfon #axis,body.tfon #pick,body.tfon #wxfx,body.tfon #wxhud,body.tfon #airhud,body.tfon #life,body.tfon #wgame{display:none!important}
@@ -37,7 +37,7 @@ body.tfon #viewer,body.tfon #info,body.tfon #layers,body.tfon #bLay,body.tfon #b
 export async function create(api) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const el = document.createElement('section'); el.id = 'tf'; el.setAttribute('aria-label', 'Truffle, your guide');
-  el.innerHTML = '<div id="tfG"></div><div id="tfS"><div id="tfL">Waking Truffle up…</div><div id="tfB"><span id="tfC" aria-live="polite"></span><button id="tfN" type="button" hidden>Show me</button></div><button id="tfM" type="button"></button></div><div id="tfP" class="card"><h2>Where do we go?</h2><div id="tfW"><span>Getting the farm ready…</span><i><b></b></i></div><div id="tfT"></div><h3>Or ask me something</h3><div id="tfQ"></div></div>';
+  el.innerHTML = '<div id="tfG"></div><div id="tfS"><div id="tfL">Waking Truffle up…</div><div id="tfB"><span id="tfC" aria-live="polite"></span><button id="tfN" type="button" hidden>Show me</button></div><button id="tfM" type="button"></button></div><div id="tfP" class="card"><h2>Where do we go?</h2><div id="tfW"><div class="lp mini" id="tfPig"></div><span>Getting the farm ready…</span></div><div id="tfT"></div><h3>Or ask me something</h3><div id="tfQ"></div></div>';
   document.body.append(el); const $ = (i) => document.getElementById(i), box = $('tfS');
   let qi = -1, open = false, spin = 0, spinTo = 0, on = false, cur = null, mix = null, segs = null, t0 = 0; const acts = {}, bones = {}, rest = {}, pose = {}, morphs = [];
   const labUp = () => !document.body.classList.contains('labwait'); let wish = null;
@@ -49,7 +49,7 @@ export async function create(api) {
   $('tfN').addEventListener('click', () => { const g = ASK[qi][2]; api.close(); travel(() => { api.goStep(g[0], g[1]); if (g[2]) setTimeout(() => api.press('#extra [data-a=airp][data-v=' + g[2] + ']'), 90); }); });
   $('tfM').addEventListener('click', () => { if (api.voice() === 'ask') { api.wake(); api.say('me_hello'); } else api.toggleVoice(); });
 
-  if (labUp()) $('tfW').remove(); else { const src = document.getElementById('pbi'), iv = setInterval(() => { const b = document.querySelector('#tfW b'); if (!b) return clearInterval(iv); b.style.width = src && src.style.width || '4%'; }, 200); }
+  if (labUp()) $('tfW').remove(); else { $('tfPig').innerHTML = window.__load.html; const iv = setInterval(() => { const b = $('tfPig'); if (!b) return clearInterval(iv); const p = window.__load.get('farm'); b.style.setProperty('--p', Math.min(0.96, 0.05 + p * 0.91).toFixed(3)); }, 200); }
   const R = new T.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.2; box.prepend(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
   const S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 120);
   S.add(new T.HemisphereLight(0xfff6ee, 0xcfe3cc, 2.2)); const sun = new T.DirectionalLight(0xfff1e0, 2.2); sun.position.set(6, 15, 14); S.add(sun);
@@ -71,7 +71,7 @@ export async function create(api) {
     skin.forEach((o) => { for (let i = 0; i < N; i++) { const c = new T.SkinnedMesh(o.geometry, mats[i] || (mats[i] = fur(o.material, (i + 1) / N))); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetDictionary) { c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; } c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); } });
     man.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_R'].forEach((n) => { if (bones[n]) { rest[n] = bones[n].parent.getWorldQuaternion(new T.Quaternion()); pose[n] = bones[n].quaternion.clone(); } });
     mix = new T.AnimationMixer(g.scene); g.animations.forEach((c) => { acts[c.name] = mix.clipAction(c); }); play('Wave', true); hold = 2.7; $('tfL').textContent = ''; loaded();
-  }, undefined, () => { loaded(); $('tfL').textContent = 'Truffle could not load. You can still pick a place to go.'; });
+  }, (e) => window.__load && window.__load.set('me', e.loaded / (e.total || 3415248)), () => { loaded(); $('tfL').textContent = 'Truffle could not load. You can still pick a place to go.'; });
   let dragX = null; box.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'CANVAS') dragX = e.clientX; }); addEventListener('pointermove', (e) => { if (dragX === null) return; spinTo += (e.clientX - dragX) * 0.009; dragX = e.clientX; }); addEventListener('pointerup', () => { dragX = null; spinTo = Math.round(spinTo / 6.2832) * 6.2832; });
   const E = new T.Euler(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), look = { x: 0, y: 0 };
   const turn = (n, p, y, r) => { if (!bones[n]) return; q1.setFromEuler(E.set(p, y, r)); bones[n].quaternion.premultiply(q2.copy(rest[n]).invert().multiply(q1).multiply(rest[n])); };

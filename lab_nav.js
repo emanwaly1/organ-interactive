@@ -7,7 +7,7 @@ export const GROUPS = [
   { id: 'me', n: 'Truffle', ic: PIG, tabs: [] },
   { id: 'body', n: 'His body', ic: svg('<path d="M7 4a3 3 0 1 0-3 3 3 3 0 0 0 3 0l10 10a3 3 0 1 0 3-3 3 3 0 0 0-3 0L10 7a3 3 0 0 0-3-3Z"/>'), tabs: ['overview', 'eating', 'air', 'walk'] },
   { id: 'home', n: 'On the farm', ic: svg('<path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>'), tabs: ['life', 'pen', 'crowd'] },
-  { id: 'hurt', n: 'What hurts', ic: svg('<path d="M3 12h4l3-7 4 14 3-7h4"/>'), tabs: ['castration', 'path'], star: true },
+  { id: 'hurt', n: 'What hurts', ic: svg('<path d="M3 12h4l3-7 4 14 3-7h4"/>'), tabs: ['path', 'castration'], star: true },
   { id: 'turn', n: 'Your turn', ic: svg('<path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>'), tabs: ['welfare', 'play'] }
 ];
 const css = document.createElement('style');
@@ -20,7 +20,7 @@ css.textContent = `
 #grp .star{font-size:.54rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#9e2a4b;color:#fff;border-radius:999px;padding:2px 6px;line-height:1.15}
 #grp>button.on .star{display:none}
 #tabs button.nogrp{display:none!important}#tabs.empty{display:none!important}
-#tabs button[data-s=walk]{order:4}#tabs button[data-s=air]{order:3}#tabs button[data-s=crowd]{order:3}#tabs button[data-s=pen]{order:2}
+#tabs button[data-s=path]{order:1}#tabs button[data-s=castration]{order:2}#tabs button[data-s=walk]{order:4}#tabs button[data-s=air]{order:3}#tabs button[data-s=crowd]{order:3}#tabs button[data-s=pen]{order:2}
 #grp #tabs{margin:0;padding:3px;gap:2px;flex-wrap:nowrap;background:#e6f2ec;border:0;border-radius:999px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #grp #tabs button{font-size:.82rem;padding:6px 12px}#grp #tabs button svg{display:none}
 #tabs button[data-s=castration]{animation:none}
