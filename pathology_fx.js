@@ -16,16 +16,17 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fbm(vec3 p){return .5*vn(p)+.27*vn(p*2.1+3.)+.15*vn(p*4.3+7.)+.08*vn(p*8.9+1.);}
 vec4 cells(vec3 p){vec3 i=floor(p),f=fract(p),c=vec3(0);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=g+h33(i+g)-f;float d=dot(o,o);if(d<a){b=a;a=d;c=p+o;}else if(d<b)b=d;}return vec4(c,sqrt(b)-sqrt(a));}
 `;
+const ON = { value: 0 };                                                          // 0 = every part healthy: the painting is skipped, so it costs nothing in the other tabs
 // one patch for all: "code" may change col (colour), rough (wetness) and hgt (relief in metres)
 function patch(m, id, U, vert, code, extra = '') {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U); const decl = Object.keys(U).map((k) => 'uniform ' + (U[k].value.isVector3 ? 'vec3 ' : 'float ') + k + ';').join('');
-    s.vertexShader = decl + 'varying vec3 vL;\n' + (vert.head || '') + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (vert.normal || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;' + (vert.body || ''));
+    U = Object.assign({ uOn: ON }, U); Object.assign(s.uniforms, U); const decl = Object.keys(U).map((k) => 'uniform ' + (U[k].value.isVector3 ? 'vec3 ' : 'float ') + k + ';').join('');
+    s.vertexShader = decl + 'varying vec3 vL;\n' + (vert.head || '') + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(uOn>.5){' + (vert.normal || '') + '}').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;\nif(uOn>.5){' + (vert.body || '') + '}');
     s.fragmentShader = decl + 'varying vec3 vL;float gH;float gR;float gE;\n' + (vert.fhead || '') + NOISE + extra + '\n' + s.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 col=pow(max(diffuseColor.rgb,0.),vec3(1./2.2));float rough=-1.,hgt=0.,glow=0.;\n' + code + '\ndiffuseColor.rgb=pow(max(col,0.),vec3(2.2));gH=hgt;gR=rough;gE=glow;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ngH=0.;gR=-1.;gE=0.;\nif(uOn>.5){vec3 col=pow(max(diffuseColor.rgb,0.),vec3(1./2.2));float rough=-1.,hgt=0.,glow=0.;\n' + code + '\ndiffuseColor.rgb=pow(max(col,0.),vec3(2.2));gH=hgt;gR=rough;gE=glow;}')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(gR>=0.)roughnessFactor=gR;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*gE;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(gH)*r1+dFdy(gH)*r2);normal=normalize(abs(dt)*normal-gr);}');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uOn>.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(gH)*r1+dFdy(gH)*r2);normal=normalize(abs(dt)*normal-gr);}');
   };
   m.customProgramCacheKey = () => 'lesion-' + id; m.needsUpdate = true;
 }
@@ -82,7 +83,7 @@ if(vT.x>.5){
  if(uHock>.005){vec3 hk=(vL-vec3(-.553,.212,-.113))/vec3(.07,.055,.055);col=mix(col,vec3(.88,.58,.55),.42*uHock*exp(-dot(hk,hk)*1.7));}
 }`;
   const skinMats = Array.isArray(body.mesh.material) ? body.mesh.material : [body.mesh.material];
-  skinMats.forEach((m, i) => patch(m, 'skin' + i, Object.assign({ uTailC, uTailN }, skinU), { ...skinVert, head: skinVert.head.replace('uniform vec3 uTailC;', '') }, skinCode));
+  skinMats.forEach((m) => patch(m, 'skin', Object.assign({ uTailC, uTailN }, skinU), { ...skinVert, head: skinVert.head.replace('uniform vec3 uTailC;', '') }, skinCode));
   const cutAt = (t) => 1 - 0.62 * THREE.MathUtils.smoothstep(t, 0.55, 1), tailCut = (t) => { const c = cutAt(t), p = tail.at(c), n = tail.at(Math.min(1, c + 0.04)).sub(tail.at(Math.max(0, c - 0.1))).normalize(); return [p.addScaledVector(n, 0.004), n]; };
 
   // a pig with a bitten tail in a crowded pen: same lesion, own copy of the skin
@@ -90,7 +91,7 @@ if(vT.x>.5){
   function bitten(mesh, t) {
     if (!mesh.userData.les0) mesh.userData.les0 = [mesh.geometry, mesh.material]; const [g0, m0] = mesh.userData.les0;
     if (t < 0.02) { mesh.geometry = g0; mesh.material = m0; return; }
-    if (!bitMat) { bitMat = skinMats[0].clone(); patch(bitMat, 'skinbit', { uTail: { value: 0.86 }, uSho: { value: 0 }, uClaw: { value: 0 }, uHock: { value: 0 }, uTailC: { value: tailCut(0.86)[0] }, uTailN: { value: tailCut(0.86)[1] } }, { ...skinVert, head: skinVert.head.replace('uniform vec3 uTailC;', '') }, skinCode); }
+    if (!bitMat) { bitMat = skinMats[0].clone(); patch(bitMat, 'skinbit', { uOn: { value: 1 }, uTail: { value: 0.86 }, uSho: { value: 0 }, uClaw: { value: 0 }, uHock: { value: 0 }, uTailC: { value: tailCut(0.86)[0] }, uTailN: { value: tailCut(0.86)[1] } }, { ...skinVert, head: skinVert.head.replace('uniform vec3 uTailC;', '') }, skinCode); }
     mesh.geometry = bitGeo; mesh.material = bitMat;
   }
 
@@ -141,14 +142,15 @@ if(vT.x>.5){
   const ALL = { tail: 'uTail', shoulder: 'uSho', claw: 'uClaw', tarsus: 'uHock', pneu: 'uPneu', cardio: 'uCong', gastric: 'uGas' };
   return {
     bitten,
-    reset() { for (const k in U) U[k].value = 0; shut(); spurs.visible = false; },
+    reset() { ON.value = 0; for (const k in U) U[k].value = 0; shut(); spurs.visible = false; },
     set(id, t) {
       t = THREE.MathUtils.clamp(t || 0, 0, 1); U[ALL[id]].value = t;
+      ON.value = Object.values(U).some((u) => u.value > 0) ? 1 : 0;
       if (id === 'tail') { const q = tailCut(t); uTailC.value.copy(q[0]); uTailN.value.copy(q[1]); }
       if (id === 'gastric') shut();
       if (id === 'tarsus') { U.uBone.value = t; spurs.visible = t > 0.03; spurs.children.forEach((m) => { const g = THREE.MathUtils.smoothstep(t, m.userData.at, m.userData.at + 0.3); m.visible = g > 0.02; m.scale.set(0.0052, 0.0044, 0.0036).multiplyScalar(g * m.userData.s); }); }
     },
-    open(k) { U.uCut.value = k; },                                                    // open the stomach wall (Pathology only)
+    open(k) { U.uCut.value = k; if (k > 0) ON.value = 1; },                                                    // open the stomach wall (Pathology only)
     follow() {
       stoM.forEach((m) => { if (m.userData.was !== m.transparent) { m.userData.was = m.transparent; m.needsUpdate = true; } });      // see-through and solid use different lighting of the inner wall
       if (spurs.visible && spurs.userData.tar) { const o = spurs.userData.tar.op; spurs.userData.mt.opacity = o; spurs.userData.mt.transparent = o < 0.99; } }

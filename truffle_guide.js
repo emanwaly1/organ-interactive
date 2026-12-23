@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { fur as furCoat, trim } from './truffle_fur.js';
 
 const $ = (i) => document.getElementById(i);
 const press = (s) => { const b = document.querySelector(s); if (b) b.click(); };
@@ -284,14 +285,12 @@ const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24.3, 1, 1, 80); 
 S.add(new THREE.HemisphereLight(0xfff6ee, 0xe9c9c4, 2.3)); const sun = new THREE.DirectionalLight(0xfff1e0, 2.2); sun.position.set(4, 14, 14); S.add(sun);
 const holder = new THREE.Group(); holder.position.y = 4.4; S.add(holder);
 const mask = new THREE.TextureLoader().load('models/truffle_fur_mask.png'); mask.flipY = false; mask.anisotropy = 4;
-const fur = (base, l) => { const m = base.clone(); m.normalMap = null; m.transparent = true; m.depthWrite = false; if ('sheen' in m) m.sheen = 0; m.onBeforeCompile = (s) => { s.uniforms.uL = { value: l }; s.uniforms.uM = { value: mask };
-  s.vertexShader = 'uniform float uL;varying vec2 vF;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvF=vMapUv;').replace('#include <project_vertex>', 'vec3 fN=normalize(mat3(modelMatrix)*objectNormal);vec4 fW=modelMatrix*vec4(transformed,1.);fW.xyz+=(fN+vec3(0.,-.5*uL,0.))*uL*.2;vec4 mvPosition=viewMatrix*fW;gl_Position=projectionMatrix*mvPosition;');
-  s.fragmentShader = 'uniform float uL;uniform sampler2D uM;varying vec2 vF;float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nvec2 g=vF*300.;vec2 id=floor(g);float a=hh(id),b=hh(id+7.7),k=texture2D(uM,vF).r;if(k<.04)discard;float px=length(fwidth(g)),R=.47*(1.-uL*.72);vec2 q=fract(g)-.5-(vec2(a,b)-.5)*.4;float cov=smoothstep(uL-.14,uL+.05,(.35+.65*a)*k)*(1.-smoothstep(R-px*.6-.05,R+px*.6+.05,length(q))),avg=min(1.,3.6*R*R)*clamp((k-uL)/(.65*k)+.08,0.,1.);float al=mix(cov,avg,smoothstep(.35,1.1,px));if(al<.015)discard;diffuseColor.a*=al;diffuseColor.rgb*=mix(.93,1.12,uL);'); }; m.customProgramCacheKey = () => 'tgfur'; return m; };
+const fur = (base, l) => furCoat(THREE, base, l, mask, { len: 0.2, drop: 0.5, hairs: 300, hemi: [0xfff6ee, 0xe9c9c4, 2.3], sun: [0xfff1e0, 2.2, 4, 14, 14] });
 const bones = {}, base = {}, par = {}, morphs = [];
 const loadHead = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_head.glb', (g) => {
-  g.scene.position.y = -4.4; holder.add(g.scene); const skin = [];
+  g.scene.position.y = -4.4; holder.add(g.scene); const skin = [], coats = [];
   g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 8; if (o.morphTargetDictionary) morphs.push(o); if (o.material.name === 'Truffle_Skin') skin.push(o); });
-  skin.forEach((o) => { for (let i = 1; i <= 5; i++) { const c = new THREE.SkinnedMesh(o.geometry, fur(o.material, i / 5)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); } });
+  skin.forEach((o) => { for (let i = 1; i <= 5; i++) { const c = new THREE.SkinnedMesh(o.geometry, fur(o.material, i / 5)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); trim(mask, skin, coats);
   S.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_tip_R'].forEach((n) => { base[n] = bones[n].quaternion.clone(); par[n] = bones[n].parent.getWorldQuaternion(new THREE.Quaternion()); });
   ready = true; frame(0.03);
 }, undefined, () => { root.style.visibility = 'hidden'; });     // no head file: the page simply works without him

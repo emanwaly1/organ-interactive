@@ -1135,6 +1135,7 @@ controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDista
 
 import('./lab_nav.js').catch((e) => console.warn('Grouped tabs not loaded', e));   // the tabs, grouped as one story (separate file)
 import('./truffle_guide.js').catch((e) => { console.warn('Truffle guide not loaded', e); document.body.classList.remove('tfon', 'tfboot', 'tfhome'); });   // Truffle, the travel companion (separate file). He is on screen first, while the farm loads behind him
+const lesFile = import('./pathology_fx.js'); lesFile.catch(() => {});
 let gltf, lastErr = ''; await window.__load.first;
 for (const url of MODELS) {
   try {
@@ -1174,6 +1175,7 @@ model.traverse((o) => {
   items.push({ name, key: keyOf(name), kind, node, mesh: o, aidx, bidx, pidx, cidx, op: 1, top: 1, g: 0, gtop: 0, hide: false, snap: false, tinted: false,
     mats: arr.map((m) => ({ m, op: m.opacity, tr: m.transparent, dw: m.depthWrite, col: m.color ? m.color.clone() : null, em: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity, rg: m.roughness })) });
 });
+items.forEach((i) => { if (i.kind === 'skin' && i.mesh.geometry.attributes.position.count > 20000) { i.big = true; i.mats.forEach((b) => { b.sd = b.m.side; b.m.shadowSide = b.m.side; }); } });
 const meshItem = new Map(items.map((i) => [i.mesh, i]));
 const find = (p) => items.find((i) => i.name.startsWith(p) && !i.key.endsWith('_Affected'));
 const homeBox = new THREE.Box3().setFromObject(model);
@@ -1577,6 +1579,27 @@ function crowdBuild() {
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, dy + 0.15, 10), steel); pipe.position.set(PEN.W / 2 - 0.06, groundY + (dy + 0.15) / 2, PEN.DZ); pipe.castShadow = true; CR.pen.add(pipe);
   const nip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 10), steel); nip.rotation.z = Math.PI / 2; nip.position.set(PEN.W / 2 - 0.125, groundY + dy, PEN.DZ); nip.castShadow = true; CR.pen.add(nip);
 }
+/* Pigs that are small on the screen use lighter triangle lists of the same skin (models/pig_far.bin): same points, normals and texture, off by less than half a pixel. Up close every pig is the full model. */
+const FAR = { list: new Set(), geo: null, asked: false, n: 0 };
+const farBase = () => { const b = items.filter((i) => i.name === 'Pig_Body').sort((x, y) => y.mesh.geometry.attributes.position.count - x.mesh.geometry.attributes.position.count)[0]; return b.mesh.userData.plainGeo || b.mesh.geometry; };
+function farAdd(root, m) {
+  if (m.geometry.attributes.position.count < 20000) return; m.userData.far = { root, full: m.geometry }; FAR.list.add(m);
+  if (FAR.asked) return; FAR.asked = true;
+  fetch('models/pig_far.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(async (buf) => {
+    await MeshoptDecoder.ready; const h = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, h))), B = farBase(); let at = 4 + h;
+    if (J.verts !== B.attributes.position.count) return;                       // another model: keep the full pigs
+    FAR.geo = J.lods.map((l) => { const ix = new Uint32Array(l.n); MeshoptDecoder.decodeIndexBuffer(new Uint8Array(ix.buffer), l.n, 4, new Uint8Array(buf, at, l.bytes)); at += l.bytes;
+      const g = new THREE.BufferGeometry(); for (const k in B.attributes) g.setAttribute(k, B.attributes[k]); g.morphAttributes = B.morphAttributes; g.morphTargetsRelative = B.morphTargetsRelative; g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingBox = B.boundingBox; g.boundingSphere = B.boundingSphere; return { g, err: l.err }; });
+  }).catch((e) => console.warn('Light pigs not loaded, full ones stay', e));
+}
+const _fp = new THREE.Vector3(), _fs = new THREE.Vector3();
+function farTick() {
+  if (!FAR.geo || FAR.n++ % 6) return; const px = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom), vr = renderer.xr.isPresenting;
+  FAR.list.forEach((m) => { const f = m.userData.far; let p = f.root; while (p.parent) p = p.parent; if (p !== scene) return;
+    if (m.geometry !== f.full && m.geometry !== FAR.geo[0].g && m.geometry !== FAR.geo[1].g) return;       // it wears a lesion now
+    f.root.getWorldPosition(_fp); const S = f.root.getWorldScale(_fs).y, d = Math.max(0.05, camera.position.distanceTo(_fp) - S), one = px / d * S;      // pixels per metre of pig, at its nearest point
+    m.geometry = vr ? f.full : FAR.geo[1].err * one < 0.45 ? FAR.geo[1].g : FAR.geo[0].err * one < 0.45 ? FAR.geo[0].g : f.full; });
+}
 function makePig() {
   const root = SkeletonUtils.clone(model), orig = [], cl = [], body = [], tail = [];
   model.traverse((o) => { if (o.isMesh) orig.push(o); }); root.traverse((o) => { if (o.isMesh) cl.push(o); });
@@ -1584,7 +1607,7 @@ function makePig() {
     const it = meshItem.get(orig[k]);
     if (!it || it.kind !== 'skin' || /Ulcer/.test(it.name)) { m.parent.remove(m); return; }
     if (orig[k].userData.plainGeo) m.geometry = orig[k].userData.plainGeo;                    // the herd does not share the main pig's lesions
-    m.castShadow = true; m.frustumCulled = false; m.visible = it.name !== 'Pig_Tail_Affected';
+    m.castShadow = it.name === 'Pig_Body' && m.geometry.attributes.position.count > 1000; m.frustumCulled = false; m.visible = it.name !== 'Pig_Tail_Affected'; farAdd(root, m);
     if (it.aidx !== undefined) m.morphTargetInfluences[it.aidx] = 0;
     if (it.bidx !== undefined) m.morphTargetInfluences[it.bidx] = 0;
     if (it.name === 'Pig_Body') body.push([m, it.aidx, it.bidx]);
@@ -1851,8 +1874,8 @@ function cloneSkin(S) {                                              // a light 
     const it = meshItem.get(orig[k]);
     if (!it || it.kind !== 'skin' || /Ulcer|Tail_Affected/.test(it.name)) { m.parent.remove(m); return; }
     m.frustumCulled = false; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
-    (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.transparent = false; x.opacity = 1; x.depthWrite = true; x.needsUpdate = true; });   // a copy made while the skin was in X-ray must still be solid
-    if (m.morphTargetInfluences) m.morphTargetInfluences.fill(0);
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.transparent = false; x.opacity = 1; x.depthWrite = true; if (it.big) x.side = THREE.FrontSide; x.needsUpdate = true; });   // a copy made while the skin was in X-ray must still be solid
+    if (m.morphTargetInfluences) m.morphTargetInfluences.fill(0); farAdd(root, m);
   });
   root.scale.setScalar(S);
   const mx = new THREE.AnimationMixer(root), acts = {};
@@ -3639,7 +3662,7 @@ function herdClear() {
   youTag.visible = false;
   HERD.pigs.forEach((p) => {
     playRoot.remove(p.root); playRoot.remove(p.badge); playRoot.remove(p.mark); p.badge.material.dispose(); p.mark.material.dispose();
-    p.root.traverse((o) => { if (o.isMesh) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); } });
+    p.root.traverse((o) => { if (o.isMesh) { FAR.list.delete(o); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); } });
     p.mx.stopAllAction();
   });
   HERD.pigs = []; HERD.on = false; HERD.ill = null; HERD.lead = null; document.body.classList.remove('herd');
@@ -3653,7 +3676,7 @@ function herdSpawn() {
   herdClear(); const P = PLAY, n = HERD.rules.pigs;
   for (let i = 0; i < n; i++) {
     const k = HERD_MIX[i % HERD_MIX.length], pr = PERS[k], w = Math.max(6, P.weight * pr.w * (0.96 + 0.08 * Math.random())), S = Math.cbrt(w / 100), c = cloneSkin(S), cols = [];
-    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (SKIN_MAT.test(m.name) && m.map) paintSkin(m, HERD_COLS[i % HERD_COLS.length]); if (m.color) cols.push([m, m.color.clone()]); }); } });
+    c.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.geometry.attributes.position.count > 1000; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (SKIN_MAT.test(m.name) && m.map) paintSkin(m, HERD_COLS[i % HERD_COLS.length]); if (m.color) cols.push([m, m.color.clone()]); }); } });
     playRoot.add(c.root);
     const badge = hSprite(badgeTex('num', String(i + 1)), 0.3), mark = hSprite(badgeTex('ill', '+'), 0.34); mark.visible = false; playRoot.add(badge); playRoot.add(mark);
     const ox = k === 'bully' ? 1.5 + Math.random() * 2 : k === 'piglet' ? -2.2 + Math.random() * 2 : k === 'shy' ? -0.5 + Math.random() * 3 : 1 + Math.random() * 5;
@@ -4130,11 +4153,16 @@ window.addEventListener('hashchange', () => {
   const h = location.hash.replace(/^#/, '').toLowerCase();
   if (h && SCENARIOS[h] && h !== sc) setScenario(h);
 });
-render();
-import('./pathology_fx.js').then((m) => { LES = m.create({ items, model }); window.__les = LES; applyPath(); if (sc === 'crowd') crowdApply(false); }).catch((e) => console.warn('Pathology looks not loaded', e));
+try { LES = (await lesFile).create({ items, model }); window.__les = LES; } catch (e) { console.warn('Pathology looks not loaded', e); }      // before the first picture, so no material has to be prepared twice
+render(); applyPath(); if (sc === 'crowd') crowdApply(false);
+async function warm() {                                                       // both looks of the skin (solid and X-ray), so switching to X-ray never makes the picture stop
+  const S = items.filter((i) => i.big).flatMap((i) => i.mats); S.forEach((b) => { b.m.side = THREE.FrontSide; b.m.needsUpdate = true; }); const a = renderer.compileAsync(scene, camera);
+  S.forEach((b) => { b.m.side = b.sd; b.m.transparent = true; b.m.needsUpdate = true; }); const c = renderer.compileAsync(scene, camera); S.forEach((b) => { b.m.transparent = b.tr; }); await Promise.all([a, c]);
+}
+try { if (renderer.compileAsync) await Promise.race([warm(), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) { console.warn(e); }      // the graphics card prepares the materials in the background: Truffle keeps moving meanwhile
 window.__load.done('farm'); document.body.classList.remove('labwait'); document.dispatchEvent(new CustomEvent('lab:ready'));
 
-const clock = new THREE.Clock(); let drawn = 0, slowSum = 0, slowN = 0;
+const inBox = homeBox.clone().expandByScalar(0.25), clock = new THREE.Clock(); let drawn = 0, slowSum = 0, slowN = 0;
 renderer.setAnimationLoop(() => {
   const nowT = performance.now(); if (nowT - drawn < 12 && !renderer.xr.isPresenting) return;                      // a 120 or 144 Hz screen gets about 60-70 pictures a second, not double work
   const gap = nowT - drawn; drawn = nowT;
@@ -4151,13 +4179,16 @@ renderer.setAnimationLoop(() => {
     syncSev(); applyPath();
   }
   if (LES) LES.follow();
+  /* organs under a closed, solid skin cannot be seen from outside: they are not drawn, until the skin opens or the camera goes in */
+  const shut = !EYE.on && !renderer.xr.isPresenting && !inBox.containsPoint(camera.position) && items.every((i) => i.kind !== 'skin' || i.hide || (i.op > 0.99 && i.top > 0.99)); farTick();
   items.forEach((it) => {
     it.op += (it.top - it.op) * k; it.g += (it.gtop - it.g) * k;
-    it.mesh.visible = !it.hide && it.op > 0.01;
+    it.mesh.visible = !it.hide && it.op > 0.01 && !(shut && it.kind === 'organ');
     const cs = (walkNow || sc === 'play') && it.kind === 'skin' && it.op > 0.6; if (it.mesh.castShadow !== cs) it.mesh.castShadow = cs;
     const solid = it.op > 0.99;
     it.mats.forEach((b) => {
       const m = b.m;
+      if (it.big) { const sd = shut ? THREE.FrontSide : b.sd; if (m.side !== sd) { m.side = sd; m.needsUpdate = true; } }      // the inner face of a closed skin is never seen: draw the outer face only
       m.opacity = b.op * it.op; m.transparent = !solid || b.tr; m.depthWrite = solid ? b.dw : false;
       if (m.emissive && b.em) { m.emissive.copy(b.em).lerp(GLOW, it.g); const pg = it.kind === 'skin' ? playGlow : 0, fl = it.kind === 'skin' ? playFlush : 0; if (pg > 0.01) m.emissive.lerp(glowCol, pg); if (fl > 0.01) m.emissive.lerp(flushCol, fl); m.emissiveIntensity = it.g > 0.01 || pg > 0.01 || fl > 0.01 ? 1 : b.ei; }
     });

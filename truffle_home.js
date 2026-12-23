@@ -4,6 +4,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GROUPS, openGroup } from './lab_nav.js';
+import * as F from './truffle_fur.js';
 
 const STOPS = { body: 'How does he work?', home: 'How does he live?', hurt: 'What can hurt him?', turn: 'Build him a good life' };
 const ASK = [                                          // question, recording, where "Show me" goes
@@ -50,7 +51,7 @@ export async function create(api) {
   $('tfM').addEventListener('click', () => { if (api.voice() === 'ask') { api.wake(); api.say('me_hello'); } else api.toggleVoice(); });
 
   if (labUp()) $('tfW').remove(); else { $('tfPig').innerHTML = window.__load.html; const iv = setInterval(() => { const b = $('tfPig'); if (!b) return clearInterval(iv); const p = window.__load.get('farm'); b.style.setProperty('--p', Math.min(0.96, 0.05 + p * 0.91).toFixed(3)); }, 200); }
-  const R = new T.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.2; box.prepend(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true }); let sharp = Math.min(Math.max(devicePixelRatio || 1, 1.5), 2), slow = 0, seen = 0; R.setPixelRatio(sharp); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.2; box.prepend(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
   const S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 120);
   S.add(new T.HemisphereLight(0xfff6ee, 0xcfe3cc, 2.2)); const sun = new T.DirectionalLight(0xfff1e0, 2.2); sun.position.set(6, 15, 14); S.add(sun);
   const sh = document.createElement('canvas'); sh.width = sh.height = 128; { const c = sh.getContext('2d'), g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(30,80,50,.42)'); g.addColorStop(1, 'rgba(30,80,50,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
@@ -59,16 +60,14 @@ export async function create(api) {
   const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; const k = Math.tan(13 * Math.PI / 180), lo = -1.1, hi = w < 600 ? 15 : 14.6, d = Math.max((hi - lo) / 2 / k, 10.5 / 2 / k / cam.aspect) + 2; cam.position.set(0, 8.2, d); cam.lookAt(0, (hi + lo) / 2, 0); cam.updateProjectionMatrix(); };   // feet at the bottom, free room above the hair for the words
   new ResizeObserver(() => requestAnimationFrame(fit)).observe(box);
   const mask = new T.TextureLoader().load('models/truffle_fur_mask.png'); mask.flipY = false; mask.anisotropy = 4;
-  const fur = (base, l) => { const m = base.clone(); m.normalMap = null; m.transparent = true; m.depthWrite = false; if ('sheen' in m) m.sheen = 0; m.onBeforeCompile = (s) => { s.uniforms.uL = { value: l }; s.uniforms.uM = { value: mask };
-    s.vertexShader = 'uniform float uL;varying vec2 vF;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvF=vMapUv;').replace('#include <project_vertex>', 'vec3 fN=normalize(mat3(modelMatrix)*objectNormal);vec4 fW=modelMatrix*vec4(transformed,1.);fW.xyz+=(fN+vec3(0.,-.55*uL,0.))*uL*.17;vec4 mvPosition=viewMatrix*fW;gl_Position=projectionMatrix*mvPosition;');
-    s.fragmentShader = 'uniform float uL;uniform sampler2D uM;varying vec2 vF;float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nvec2 g=vF*620.;vec2 id=floor(g);float a=hh(id),b=hh(id+7.7),k=texture2D(uM,vF).r;if(k<.04)discard;float px=length(fwidth(g)),R=.47*(1.-uL*.72);vec2 q=fract(g)-.5-(vec2(a,b)-.5)*.4;float cov=smoothstep(uL-.14,uL+.05,(.35+.65*a)*k)*(1.-smoothstep(R-px*.6-.05,R+px*.6+.05,length(q))),avg=min(1.,3.6*R*R)*clamp((k-uL)/(.65*k)+.08,0.,1.);float al=mix(cov,avg,smoothstep(.35,1.1,px));if(al<.015)discard;diffuseColor.a*=al;diffuseColor.rgb*=mix(.93,1.12,uL);'); }; m.customProgramCacheKey = () => 'tffur'; return m; };
+  const fur = (base, l) => F.fur(T, base, l, mask, { len: 0.17, drop: 0.55, hairs: 620, hemi: [0xfff6ee, 0xcfe3cc, 2.2], sun: [0xfff1e0, 2.2, 6, 15, 14] });      // the same two lights as above
   const play = (n, once) => { const a = acts[n]; if (!a || (a === cur && !once)) return; a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.fadeIn(0.3).play(); if (cur && cur !== a) cur.fadeOut(0.3); cur = a; };
   let hold = 0, loaded; const ready = new Promise((ok) => { loaded = ok; });
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_full.glb', (g) => {
     const skin = []; man.add(g.scene);
     g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 8; if (o.morphTargetDictionary) morphs.push(o); if (o.material.name === 'Truffle_Skin' && o.isSkinnedMesh) skin.push(o); });
-    const N = innerWidth < 700 ? 5 : 9, mats = Array.from({ length: N }, () => null);
-    skin.forEach((o) => { for (let i = 0; i < N; i++) { const c = new T.SkinnedMesh(o.geometry, mats[i] || (mats[i] = fur(o.material, (i + 1) / N))); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetDictionary) { c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; } c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); } });
+    const N = innerWidth < 700 ? 5 : 9, mats = Array.from({ length: N }, () => null), coats = [];
+    skin.forEach((o) => { for (let i = 0; i < N; i++) { const c = new T.SkinnedMesh(o.geometry, mats[i] || (mats[i] = fur(o.material, (i + 1) / N))); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetDictionary) { c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; } c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); F.trim(mask, skin, coats);
     man.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_R'].forEach((n) => { if (bones[n]) { rest[n] = bones[n].parent.getWorldQuaternion(new T.Quaternion()); pose[n] = bones[n].quaternion.clone(); } });
     mix = new T.AnimationMixer(g.scene); g.animations.forEach((c) => { acts[c.name] = mix.clipAction(c); }); play('Wave', true); hold = 2.7; $('tfL').textContent = ''; loaded();
   }, (e) => window.__load && window.__load.set('me', e.loaded / (e.total || 3415248)), () => { loaded(); $('tfL').textContent = 'Truffle could not load. You can still pick a place to go.'; });
@@ -85,7 +84,8 @@ export async function create(api) {
     spin += (spinTo - spin) * Math.min(1, dt * 7); man.rotation.y = spin; man.position.set(mv.x, mv.y * 1.1, 0); man.scale.set(1 + mv.sq * 0.2, 1 - mv.sq * 0.35, 1 + mv.sq * 0.2); blob.scale.setScalar(1 - mv.y * 0.15);
     R.render(S, cam);
   }
-  let last = 0; const loop = (now) => { if (!on) return; requestAnimationFrame(loop); if (document.hidden || now - last < 14) return; const dt = Math.min((now - last) / 1000, 0.06); last = now; frame(dt); };
+  let last = 0; const loop = (now) => { if (!on) return; requestAnimationFrame(loop); if (document.hidden || now - last < 14) return; const gap = now - last, dt = Math.min(gap / 1000, 0.06); last = now; frame(dt);
+    if (mix && gap < 250 && (slow += gap, ++seen === 45)) { if (slow / 45 > 34 && sharp > 1) { sharp = Math.max(1, sharp * 0.84); R.setPixelRatio(sharp); fit(); frame(0); } slow = seen = 0; } };      // full sharpness, unless this device cannot keep up
   // his look follows the pointer from the middle of his own stage
   const home = {
     ready,
