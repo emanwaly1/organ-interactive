@@ -37,7 +37,6 @@ iframe.on{display:block}
   <button class="on" data-t="pig">Pig</button>
   <button data-t="unity">Pig Lab · Unity</button>
   <button data-t="hen">Hen</button>
-  <button data-t="trachea">Dog trachea</button>
   <a id="back" href="#">← Portfolio</a>
 </nav>
 <main>
@@ -45,7 +44,6 @@ iframe.on{display:block}
   <iframe id="f-unity" data-nobust="1" data-src="https://play.unity.com/api/v1/games/game/fd048813-06bf-4342-92ab-cc146d8357a3/build/latest/frame" title="Pig Lab, Unity WebGL build" allow="fullscreen; autoplay" allowfullscreen></iframe>
   <!-- each animal lives in its own repository, so this one stays small -->
   <iframe id="f-hen" data-src="https://emanwaly1.github.io/hen-day/" title="A day with her, hen care" allow="fullscreen"></iframe>
-  <iframe id="f-trachea" data-src="trachea.html" title="Canine tracheal collapse" allow="fullscreen"></iframe>
   <a id="open-unity" class="open" href="https://play.unity.com/en/games/fd048813-06bf-4342-92ab-cc146d8357a3/pigwebbuild" target="_blank" rel="noopener"><span class="tag">Unity WebGL</span><span class="long">Best on desktop. Not loading?</span> Open on Unity Play ↗</a>
 </main>
 <script>
@@ -61,13 +59,15 @@ function show(t) {
   document.getElementById('open-unity').classList.toggle('on', t === 'unity');
 }
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
-// The page always opens on the pig. A direct link (#hen, #trachea, #unity) opens its tab once,
+// The page always opens on the pig. A direct link (#hen, #unity) opens its tab once,
 // then the address is cleaned, so a refresh goes back to the pig.
+// The dog trachea moved to the portfolio, so old links are sent there.
 function fromLink() {
+  if (location.hash === '#trachea') { location.replace('https://emanwaly1.github.io/#project-dog-trachea'); return; }
   const h = location.hash.slice(1), nav = performance.getEntriesByType('navigation')[0];
   const refreshed = !fromLink.done && nav && nav.type === 'reload';
   fromLink.done = true;
-  show(!refreshed && ['trachea', 'unity', 'hen'].includes(h) ? h : 'pig');
+  show(!refreshed && ['unity', 'hen'].includes(h) ? h : 'pig');
   if (h) history.replaceState(null, '', location.pathname + location.search);
 }
 fromLink();
