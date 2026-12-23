@@ -98,13 +98,13 @@ if(vT.x>.5){
   /* ---------- LUNGS ---------- */
   const lungU = { uPneu: U.uPneu, uCong: U.uCong };
   of(/^Organ_Lung_/).forEach((it) => it.mats.forEach(({ m }) => patch(m, 'lung', lungU, { body: 'transformed+=objectNormal*(.0075*uCong);' }, `
- vec4 lb=cells(vL*78.);vec3 q=lb.xyz/78.;float sep=1.-smoothstep(.03,.11,lb.w),nz=fbm(vL*60.),nf=fbm(vL*210.);
+ if(uPneu+uCong>.005){vec4 lb=cells(vL*78.);vec3 q=lb.xyz/78.;float sep=1.-smoothstep(.03,.11,lb.w),nz=fbm(vL*60.),nf=fbm(vL*210.);
  if(uPneu>.005){float s=.60*(q.x+.19)/.38+.46*(.592-q.y)/.21+.16*(vn(q*31.)-.5);float th=mix(1.02,.50,pow(uPneu,.8)),on=smoothstep(th,th+.02,s),old=smoothstep(th+.06,th+.34,s);
   vec3 fresh=vec3(.60,.22,.26),chron=mix(vec3(.37,.16,.24),vec3(.46,.34,.40),h13(floor(lb.xyz*5.3)));vec3 cc=mix(fresh,chron,old)*(.86+.28*nf);cc=mix(cc,vec3(.66,.48,.51),sep*.35);
   float ons=smoothstep(th-.03,th+.05,.60*(vL.x+.19)/.38+.46*(.592-vL.y)/.21);col=mix(col,cc,on);hgt-=.0022*ons-.0004*ons*nz;hgt-=.00035*sep*ons;if(on>.5)rough=.42;}
  if(uCong>.005){float t=uCong,low=clamp((.60-vL.y)/.21,0.,1.);float am=clamp(t*1.25-.35*(1.-low)*(1.-t)+.25*(nz-.5),0.,1.);vec3 cc=mix(vec3(.60,.12,.15),vec3(.36,.05,.10),low*.7+.5*(nz-.4));col=mix(col,cc*(.9+.25*nf),am*.93);
   float es=(1.-smoothstep(.02,mix(.04,.115,t),lb.w))*smoothstep(.35,.8,t);col=mix(col,vec3(.80,.52,.49),es*.55);hgt+=.0004*es;
-  float rib=sin((vL.x-.35*vL.y)*165.);hgt-=.0016*smoothstep(.2,1.,rib)*smoothstep(.45,.95,t);col*=1.-.13*smoothstep(.3,1.,rib)*smoothstep(.45,.95,t);rough=mix(.42,.14,t);}`)));
+  float rib=sin((vL.x-.35*vL.y)*165.);hgt-=.0016*smoothstep(.2,1.,rib)*smoothstep(.45,.95,t);col*=1.-.13*smoothstep(.3,1.,rib)*smoothstep(.45,.95,t);rough=mix(.42,.14,t);}}`)));
   // the dilated heart: the front part of the heart-and-vessels mesh
   of(/^Organ_Heart_Vessels/).forEach((it) => it.mats.forEach(({ m }) => patch(m, 'heart', { uCong: U.uCong }, { body: '{vec3 hc=(position-vec3(.075,.395,.01))/vec3(.075,.06,.06);transformed+=objectNormal*.0075*uCong*exp(-dot(hc,hc)*1.2);}' }, 'if(uCong>.005){vec3 hc=(vL-vec3(.075,.395,.01))/vec3(.07,.06,.06);col=mix(col,col*vec3(.62,.38,.46),.75*uCong*exp(-dot(hc,hc)*.9));}')));
 

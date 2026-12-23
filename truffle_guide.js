@@ -64,7 +64,7 @@ function slide(to) {                                  // moves the page's own sl
   stop();
   slideT = setInterval(() => { const r = $('crN'); if (!r) return stop(); const v = +r.value, n = v < to ? Math.min(to, v + 2) : Math.max(to, v - 2); if (v === to) return stop(); r.value = n; r.dispatchEvent(new Event('input', { bubbles: true })); }, 260);
 }
-const store = { get: () => { try { return localStorage.getItem('truffle_voice'); } catch (_) { return null; } }, set: (v) => { try { localStorage.setItem('truffle_voice', v); } catch (_) {} } };
+try { localStorage.removeItem('truffle_voice'); } catch (_) { /* private mode */ }      // every visit starts with his voice: a mute lasts until the page is closed
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ============ UI ============ */
@@ -102,7 +102,7 @@ more.addEventListener('click', () => { document.body.classList.toggle('tgmore');
 
 let ready = false;
 /* ============ VOICE ============ */
-let voice = store.get() === 'off' ? 'off' : 'on', blocked = false, touched = false;     // he always talks. A browser may forbid sound before the first touch: then he starts with that touch, wherever it is
+let voice = 'on', wokeAt = -1e9, blocked = false, touched = false;     // he always talks. A browser may forbid sound before the first touch: then he starts with that touch, wherever it is
 const au = new Audio(); au.preload = 'auto'; let line = null, fade = 0, hideT = 0, talking = false, spoke = 0, startAt = 0, queue = [], playT = 0;
 // The sound goes straight from the file to the speaker. It is never moved to another audio path while he talks (that cut the first words), and his mouth reads a loudness line that was measured beforehand (L.v).
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>', ICON = { on: SPK + '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>', off: SPK + '<path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>' };
@@ -121,9 +121,10 @@ function say(...ids) {                                // one line, or a short ch
   if (voice === 'on') { const go = () => { clearInterval(fade); fade = 0; au.volume = 1; au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }; if (wait) playT = setTimeout(go, wait); else go(); }
   else end(Math.max(5000, L.d * 1600));
 }
-const wake = () => { touched = true; if (blocked) { blocked = false; voiceUI(); } };
+const wake = () => { touched = true; if (blocked) { blocked = false; wokeAt = performance.now(); voiceUI(); } };
 ['pointerup', 'touchend', 'keydown'].forEach((e) => addEventListener(e, () => { if (touched) return; const was = blocked, id = line; wake(); if (was && voice === 'on') setTimeout(() => { if (!talking && line === id && id && (root.classList.contains('open') || (home && home.open()))) say(id); }, 80); }, { capture: true, passive: true }));      // the first touch anywhere gives him his voice
-const toggleVoice = () => { voice = voice === 'off' ? 'on' : 'off'; store.set(voice); voiceUI(); if (voice === 'off') hush(); else if (line) say(line); };
+const toggleVoice = () => { if (performance.now() - wokeAt < 700) { wokeAt = -1e9; return; }      // the press that wakes him up must never mute him, even when it lands on this button
+  voice = voice === 'off' ? 'on' : 'off'; voiceUI(); if (voice === 'off') hush(); else if (line) say(line); };
 let pokes = [];
 $('tgH').addEventListener('click', () => { if (HURT.includes(tab)) return; const n = performance.now(); pokes = pokes.filter((t) => n - t < 1700).concat(n); if (pokes.length >= 3) { pokes = []; wake(); return say('poke'); } if (talking) return close(); wake(); say(line && line !== 'poke' && line !== 'int' ? line : hello(tab)); });
 $('tgA').addEventListener('click', () => { const D = doOf(line) || nudgeDo; wake(); close(); if (D) D[1](); });
