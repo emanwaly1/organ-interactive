@@ -59,11 +59,19 @@ function show(t) {
     if (on && !f.src) f.src = f.dataset.nobust ? f.dataset.src : f.dataset.src + '?v=' + Date.now();   // load each viewer only when its tab opens
   });
   document.getElementById('open-unity').classList.toggle('on', t === 'unity');
-  history.replaceState(null, '', '#' + t);
 }
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
-const h = location.hash.slice(1);
-show(['trachea', 'unity', 'hen'].includes(h) ? h : 'pig');
+// The page always opens on the pig. A direct link (#hen, #trachea, #unity) opens its tab once,
+// then the address is cleaned, so a refresh goes back to the pig.
+function fromLink() {
+  const h = location.hash.slice(1), nav = performance.getEntriesByType('navigation')[0];
+  const refreshed = !fromLink.done && nav && nav.type === 'reload';
+  fromLink.done = true;
+  show(!refreshed && ['trachea', 'unity', 'hen'].includes(h) ? h : 'pig');
+  if (h) history.replaceState(null, '', location.pathname + location.search);
+}
+fromLink();
+addEventListener('hashchange', () => { if (location.hash.length > 1) fromLink(); });
 </script>
 </body>
 </html>
