@@ -36,12 +36,15 @@ iframe.on{display:block}
 <nav>
   <button class="on" data-t="pig">Pig</button>
   <button data-t="unity">Pig Lab · Unity</button>
+  <button data-t="hen">Hen</button>
   <button data-t="trachea">Dog trachea</button>
   <a id="back" href="#">← Portfolio</a>
 </nav>
 <main>
   <iframe id="f-pig" class="on" data-src="pig.html" title="Pig anatomy" allow="fullscreen"></iframe>
   <iframe id="f-unity" data-nobust="1" data-src="https://play.unity.com/api/v1/games/game/fd048813-06bf-4342-92ab-cc146d8357a3/build/latest/frame" title="Pig Lab, Unity WebGL build" allow="fullscreen; autoplay" allowfullscreen></iframe>
+  <!-- each animal lives in its own repository, so this one stays small -->
+  <iframe id="f-hen" data-src="https://emanwaly1.github.io/hen-day/" title="A day with her, hen care" allow="fullscreen"></iframe>
   <iframe id="f-trachea" data-src="trachea.html" title="Canine tracheal collapse" allow="fullscreen"></iframe>
   <a id="open-unity" class="open" href="https://play.unity.com/en/games/fd048813-06bf-4342-92ab-cc146d8357a3/pigwebbuild" target="_blank" rel="noopener"><span class="tag">Unity WebGL</span><span class="long">Best on desktop. Not loading?</span> Open on Unity Play ↗</a>
 </main>
@@ -60,7 +63,7 @@ function show(t) {
 }
 btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
 const h = location.hash.slice(1);
-show(['trachea', 'unity'].includes(h) ? h : 'pig');
+show(['trachea', 'unity', 'hen'].includes(h) ? h : 'pig');
 </script>
 </body>
 </html>
