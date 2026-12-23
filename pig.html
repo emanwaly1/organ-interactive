@@ -435,7 +435,7 @@ button.wg-chip{box-shadow:0 4px 0 #c7d3ce;transition:transform .1s}button.wg-chi
   .wg-fix{flex-wrap:wrap}.wg-fix em{width:auto;font-size:1.4rem}.wg-fix .wg-btn{flex:1 0 100%}
   .wg-modal.own .wg-btn{flex:1}
 }
-body.tfboot #info,body.tfboot #layers,body.tfboot #bLay,body.tfboot #bEye,body.tfboot #legend,body.tfboot #axis,body.tfboot #life,body.tfboot #wgame,body.tfboot #tabs{display:none!important}body.tfhome #loading{display:none!important}body.labwait #grp>button:not(.on){opacity:.45;pointer-events:none}
+body.tfboot #info,body.tfboot #layers,body.tfboot #bLay,body.tfboot #bEye,body.tfboot #legend,body.tfboot #axis,body.tfboot #life,body.tfboot #wgame,body.tfboot #tabs{display:none!important}body.tfhome #loading{display:none!important}body.labwait #grp>button:not(.on){opacity:.55}body.labwait:not(.tfhome) #grp>button:not(.on){pointer-events:none}
 #sevst{margin:8px 0 10px;font-weight:700;font-size:.92rem;text-align:center;min-height:1.3em}
 /* === LIFE OF A PIG === */
 body.lfon #info,body.lfon #layers,body.lfon #bLay,body.lfon #legend,body.lfon #axis,body.lfon #pick{display:none!important}
@@ -700,11 +700,31 @@ body.caston #viewer,body.caston #info,body.caston #layers,body.caston #bLay,body
 window.__load=(function(){var P={me:0,farm:0},D={},cur=.03,gone=false,E=document.getElementById('splash'),T=document.getElementById('spT'),FACE="<svg viewBox='0 0 400 472' aria-hidden='true'><g class='lp-e'><circle cx='121.5' cy='240.4' r='43' fill='#fff'/><circle cx='121.5' cy='240.4' r='23' fill='#17402a'/><circle cx='113.5' cy='231.4' r='8' fill='#fff'/><circle cx='279.1' cy='240.2' r='43' fill='#fff'/><circle cx='279.1' cy='240.2' r='23' fill='#17402a'/><circle cx='271.1' cy='231.2' r='8' fill='#fff'/></g><ellipse cx='200' cy='275' rx='43' ry='32' fill='#fff' opacity='.42'/><ellipse cx='186' cy='275' rx='7' ry='11' fill='#17402a'/><ellipse cx='215' cy='275' rx='7' ry='11' fill='#17402a'/><path d='M150 312Q200 342 252 312' fill='none' stroke='#17402a' stroke-width='7' stroke-linecap='round'/><path d='M176 325h23v18a9 9 0 0 1-9 9h-5a9 9 0 0 1-9-9ZM202 325h23v18a9 9 0 0 1-9 9h-5a9 9 0 0 1-9-9Z' fill='#fff'/><path d='M37 316l-10-1-8-3-2-2-3-3-4-7-2-5-2-7-4-61-1-7 0-5 1-4-2-32 2-8 2-7 4-5 6-4 4-2 9-2 23-3 83-5 28 0 5 1 6 3 4 4 5 7 2 3 1 8 2 20 1 2 1 1 10-1 12 0 1-29 2-8 4-6 6-5 5-3 9-2 13-2 44-2 50-2 21 0 9 1 7 3 7 6 4 6 2 9 3 30 2 8 0 5-1 4 2 44 0 22-1 7-2 6-4 6-6 4-7 3-5 1-35 4-65 4-14 0-7-2-4-2-5-5-3-4-3-7-10-28-15-46-2-2-5-1-11 0-8 2-2 3-10 52-6 23-3 9-3 5-2 2-6 4-6 3-16 2-74 3ZM56 296l79-4 10-1 2-1 3-6 4-16 9-43 3-18 0-13-1-17-1-8-3-4-5-2-12 0-81 5-30 2-7 2-3 2-2 5 0 4 1 23 0 4 2 0 15-2 4 0 1 1 1 1 1 5 0 3-2 2-19 3-1 1 0 1-1 7 3 45 2 14 2 3 4 2 9 0ZM276 284l87-5 12-3 2 0 2-2 1-5-1-19-2-39 0-5-1-1-3-1-16-1-3-2-1-3 1-5 2-2 4-1 13 1 3-1 0-5-2-24-2-5-1-2-4-1-5-1-27 0-24 1-63 4-11 1-4 2-1 3-1 7 0 15 1 16 7 21 14 44 5 13 3 5 4 1Z' fill='#17402a' fill-rule='evenodd'/></svg>",open;
 var html='<div class="lp-m"><div class="lp-w"><i></i><i></i></div></div>'+FACE;document.getElementById('lp').innerHTML=html;
 var key=function(){return document.body.classList.contains('tfon')?'me':'farm'};
-var iv=setInterval(function(){var k=key(),t=D[k]?1:Math.min(.97,.07+.9*P[k]);if(!P[k]&&!D[k]){t=cur+(.38-cur)*.035;cur=t}cur=Math.max(cur,cur+(t-cur)*.45);if(D[k])cur=1;document.getElementById('lp').style.setProperty('--p',cur.toFixed(3));T.textContent=(k==='me'?'Waking Truffle up… ':'Getting the farm ready… ')+Math.round(cur*100)+'%';
+var seen=Date.now(),slow=function(a){return Date.now()-seen>8e3?'Slow internet, still loading… ':a};
+var iv=setInterval(function(){var k=key(),t=D[k]?1:P[k]?Math.min(.97,.07+.9*P[k]):cur+(.12-cur)*.05;if(k==='farm')open();cur=D[k]?1:Math.max(cur,cur+(t-cur)*.45);document.getElementById('lp').style.setProperty('--p',cur.toFixed(3));T.textContent=(P[k]>.999?'Almost there… ':slow(k==='me'?'Waking Truffle up… ':'Getting the farm ready… '))+Math.round(cur*100)+'%';
 if(D[k]&&!gone){gone=true;clearInterval(iv);setTimeout(function(){E.classList.add('out');setTimeout(function(){E.remove()},460)},420)}},110);
-var first=new Promise(function(ok){open=ok;if(key()==='farm')ok();setTimeout(ok,7000)});       // on a slow line Truffle comes first, then the farm
-return{html:html,first:first,get:function(k){return D[k]?1:P[k]},set:function(k,v){P[k]=Math.max(P[k],Math.min(1,v||0));if(k==='me'&&v>=.999)open()},done:function(k){D[k]=1;if(k==='me')open()},fail:function(){gone=true;clearInterval(iv);if(E)E.remove();document.getElementById('loading').className='bad'}}})();
-if(document.body.classList.contains('tfboot')){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='models/truffle_full.glb';document.head.appendChild(l)}
+var first=new Promise(function(ok){open=ok;if(key()==='farm')ok()});  // the farm is built after Truffle is on screen
+function set(k,v){P[k]=Math.max(P[k]||0,Math.min(1,v));var e=document.getElementById('ldt'),p=Math.round(P[k]*100)+'%';if(k==='farm'&&e){e.textContent='Loading pig model… '+p;document.getElementById('pbi').style.width=p}}
+// The big files (name, length, stamp) come one by one, in the order a visitor needs. Every piece is kept in the browser:
+// after a cut or a closed page, loading goes on from the same byte.
+var BIG={me:['truffle_full',1770364,'93ad48'],farm:['pig_animated',4088156,'28db48'],head:['truffle_head',658472,'8e436a']},F={},last=Promise.resolve(),box;
+try{box=Promise.race([caches.open('pig-lab'),new Promise(function(ok,no){setTimeout(no,3e3)})])}catch(e){box=Promise.reject()}
+box.then(function(c){return c.keys().then(function(L){L.forEach(function(q){for(var k in BIG)if(q.url.indexOf('?'+BIG[k][2])>0)return;c.delete(q)})})}).catch(function(){});
+function grab(k){var B=BIG[k],url='models/'+B[0]+'.glb',got=0,kept=0,from=0,size=0,parts=[],miss=0;
+function name(n){return url+'?'+B[2]+'-'+n}
+function add(b){if(!size&&b.length>11)size=new DataView(b.buffer,b.byteOffset).getUint32(8,true);got+=b.length;parts.push(b);seen=Date.now();set(k,got/(size||4e6))}
+function old(c){return c.match(name(got)).then(function(r){return r&&r.arrayBuffer().then(function(b){add(new Uint8Array(b));kept=got;from=parts.length;return old(c)})})}
+function keep(n){if(size!==B[1]||got-kept<n)return;var u=name(kept),r=new Response(new Blob(parts.slice(from)));from=parts.length;kept=got;box.then(function(c){return c.put(u,r)}).catch(function(){})}
+function once(){var stop=new AbortController(),dog,kick=function(){clearTimeout(dog);dog=setTimeout(function(){stop.abort()},15e3+15e3*Math.min(miss,3))};kick();
+return fetch(url,got?{signal:stop.signal,cache:'no-store',headers:{Range:'bytes='+got+'-'}}:{signal:stop.signal}).then(function(r){
+if(got&&(r.status!==206||(r.headers.get('content-range')||'').split('/')[1]!=size)){got=kept=from=size=0;parts=[];if(r.status!==200)throw 0}
+if(!r.ok)throw{end:r.status===404};var rd=r.body.getReader();
+return(function pump(){return rd.read().then(function(x){if(x.done){if(got<size)throw 0;keep(1);return clearTimeout(dog)}kick();miss=0;add(x.value);keep(2e5);return pump()})})()})
+.catch(function(e){clearTimeout(dog);if(size&&got>=size)return;if(e&&e.end||++miss>40)throw e;return new Promise(function(ok){setTimeout(ok,Math.min(4e3,600*miss))}).then(once)})}
+return box.then(old).catch(function(){}).then(function(){if(!size||got<size)return once()}).then(function(){return new Blob(parts).arrayBuffer()})}
+function file(k){if(!F[k]){F[k]=last=last.catch(function(){}).then(function(){return grab(k)});F[k].catch(function(){})}return F[k]}
+if(key()==='me')file('me').then(function(){setTimeout(open,9e3)},function(){open()});file('farm');file('head');
+return{html:html,first:first,file:file,slow:slow,bad:function(){try{caches.delete('pig-lab')}catch(e){}},get:function(k){return D[k]?1:P[k]},done:function(k){D[k]=1;if(k==='me')open()},fail:function(){gone=true;clearInterval(iv);if(E)E.remove();document.getElementById('loading').className='bad'}}})();
 </script>
 <script>
 var errT;function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m+'  (tap to dismiss)';clearTimeout(errT);errT=setTimeout(function(){e.style.display='none'},9000)}
@@ -1135,15 +1155,9 @@ controls.enableDamping = true; controls.autoRotateSpeed = 1.2; controls.minDista
 import('./lab_nav.js').catch((e) => console.warn('Grouped tabs not loaded', e));  // the tabs, grouped as one story (separate file)
 import('./truffle_guide.js').catch((e) => { console.warn('Truffle guide not loaded', e); document.body.classList.remove('tfon', 'tfboot', 'tfhome'); });  // Truffle, the travel companion (separate file). He is on screen first, while the farm loads behind him
 const lesFile = import('./pathology_fx.js'); lesFile.catch(() => {});
-let gltf, lastErr = ''; await window.__load.first;
-for (const url of MODELS) {
- try {
-  gltf = await new Promise((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(url, ok,
-   (e) => { const q = Math.min(1, e.loaded / 4145428), pc = Math.round(q * 100) + '%'; window.__load.set('farm', q); $('ldt').textContent = 'Loading pig model… ' + pc; $('pbi').style.width = pc; },
-   (err) => no(err && err.message ? err.message : url)));
-  break;
- } catch (f) { lastErr = f; $('pbi').style.width = '0'; }
-}
+const unpack = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); let gltf, lastErr = ''; await window.__load.first;
+try { gltf = await unpack.parseAsync(await window.__load.file('farm'), ''); } catch (f) { lastErr = f; window.__load.bad(); }
+for (const url of MODELS) { if (gltf) break; try { gltf = await unpack.loadAsync(url); } catch (f) { lastErr = f; } }
 if (!gltf) {
  document.body.classList.remove('tfon', 'tfboot', 'tfhome', 'labwait');
  window.__load.fail(); loadingEl.innerHTML = '<div class="ld">Could not load the model.<br><small>Looked for: ' + MODELS.join(' , ') + ' (' + lastErr + ')<br>1) put pig_animated.glb next to this page (or in a models folder)<br>2) open the page through a local server (python -m http.server), not by double-clicking.</small></div>';
@@ -4115,7 +4129,8 @@ window.addEventListener('keydown', (e) => {
 /* -- click a part to name it -- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null, pickTimer = 0;
-const pretty = (n) => n.replace(/^(Pig_|Organ_|Skeleton_)/, '').replace(/_Affected$/, ' (affected)').replace(/_/g, ' ').replace(/([a-z])([LR])$/, '$1 ($2)');
+const TRUE = { Lung_Cranial_Left: 'Left cranial lobe, cranial part', Lung_Middle_Left: 'Left cranial lobe, caudal part', Forefoot_Hoof: 'Forefoot_digits', Hindfoot_Hoof: 'Hindfoot_digits', Femur: 'Femur_and_patella' };
+const pretty = (n) => n.replace(/^(Pig_|Organ_|Skeleton_)/, '').replace(/^(Lung_(Cranial|Middle)_Left|(Fore|Hind)foot_Hoof|Femur)/, (x) => TRUE[x]).replace(/_Affected$/, ' (affected)').replace(/_/g, ' ').replace(/([a-z])([LR])$/, '$1 ($2)');
 renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
  if (!down || sc === 'crowd' || sc === 'play' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 450) return;

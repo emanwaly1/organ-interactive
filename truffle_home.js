@@ -20,7 +20,7 @@ const CSS = `
 #tfB.open{opacity:1;pointer-events:auto}#tfB::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;margin-left:-8px;background:#fff;border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
 #tfN{display:block;margin:9px auto 0;background:var(--c);border-color:var(--c);color:#fff;min-height:36px}#tfN[hidden]{display:none}
 #tfM{position:absolute;left:20px;bottom:20px;display:flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border-radius:999px;background:#fff}#tfM svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#tfM.ask{background:var(--c);border-color:var(--c);color:#fff}#tfM.ask::after{content:"Hear him"}
+#tfM.ask{background:var(--c);border-color:var(--c);color:#fff}#tfM.ask::after{content:"Tap to hear me"}
 #tfP{position:absolute;right:16px;top:calc(var(--itop,64px) + 4px);bottom:16px;width:min(42%,480px);overflow:auto;padding:20px 22px;transition:opacity .15s}
 #tfP h2{margin:0 0 12px;font-size:1.35rem;line-height:1.2}#tfP h3{margin:20px 0 8px;font-size:1rem}
 #tfT{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tfT button{display:grid;grid-template-columns:30px 1fr;column-gap:9px;align-items:center;text-align:left;border-radius:14px;padding:11px 12px;white-space:normal}
@@ -50,7 +50,7 @@ export async function create(api) {
   $('tfN').addEventListener('click', () => { const g = ASK[qi][2]; api.close(); travel(() => { api.goStep(g[0], g[1]); if (g[2]) setTimeout(() => api.press('#extra [data-a=airp][data-v=' + g[2] + ']'), 90); }); });
   $('tfM').addEventListener('click', () => { if (api.voice() === 'ask') { api.wake(); api.say('me_hello'); } else api.toggleVoice(); });
 
-  if (labUp()) $('tfW').remove(); else { $('tfPig').innerHTML = window.__load.html; const iv = setInterval(() => { const b = $('tfPig'); if (!b) return clearInterval(iv); const p = window.__load.get('farm'); b.style.setProperty('--p', Math.min(0.96, 0.05 + p * 0.91).toFixed(3)); }, 200); }
+  if (labUp()) $('tfW').remove(); else { $('tfPig').innerHTML = window.__load.html; const iv = setInterval(() => { const b = $('tfPig'); if (!b) return clearInterval(iv); const p = window.__load.get('farm'); b.style.setProperty('--p', Math.min(0.96, 0.05 + p * 0.91).toFixed(3)); b.nextSibling.textContent = p > 0.999 ? 'Almost there…' : (wish ? 'We go as soon as the farm is ready… ' : window.__load.slow('Getting the farm ready… ')) + Math.round(p * 100) + '%'; }, 200); }
   const R = new T.WebGLRenderer({ antialias: true, alpha: true }); let sharp = Math.min(Math.max(devicePixelRatio || 1, 1.5), 2), slow = 0, seen = 0; R.setPixelRatio(sharp); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.2; box.prepend(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
   const S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 120);
   S.add(new T.HemisphereLight(0xfff6ee, 0xcfe3cc, 2.2)); const sun = new T.DirectionalLight(0xfff1e0, 2.2); sun.position.set(6, 15, 14); S.add(sun);
@@ -63,14 +63,16 @@ export async function create(api) {
   const fur = (base, l) => F.fur(T, base, l, mask, { len: 0.17, drop: 0.55, hairs: 620, hemi: [0xfff6ee, 0xcfe3cc, 2.2], sun: [0xfff1e0, 2.2, 6, 15, 14] });      // the same two lights as above
   const play = (n, once) => { const a = acts[n]; if (!a || (a === cur && !once)) return; a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.fadeIn(0.3).play(); if (cur && cur !== a) cur.fadeOut(0.3); cur = a; };
   let hold = 0, loaded; const ready = new Promise((ok) => { loaded = ok; });
-  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_full.glb', (g) => {
+  const lost = () => { window.__load.bad(); loaded(); $('tfL').textContent = 'Truffle could not load. You can still pick a place to go.'; };
+  window.__load.file('me').then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', (g) => {
     const skin = []; man.add(g.scene);
     g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 8; if (o.morphTargetDictionary) morphs.push(o); if (o.material.name === 'Truffle_Skin' && o.isSkinnedMesh) skin.push(o); });
     const N = innerWidth < 700 ? 5 : 9, mats = Array.from({ length: N }, () => null), coats = [];
-    skin.forEach((o) => { for (let i = 0; i < N; i++) { const c = new T.SkinnedMesh(o.geometry, mats[i] || (mats[i] = fur(o.material, (i + 1) / N))); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetDictionary) { c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; } c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); F.trim(mask, skin, coats);
-    man.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_R'].forEach((n) => { if (bones[n]) { rest[n] = bones[n].parent.getWorldQuaternion(new T.Quaternion()); pose[n] = bones[n].quaternion.clone(); } });
+    skin.forEach((o) => { o.boundingSphere = new T.Sphere(); for (let i = 0; i < N; i++) { const c = new T.SkinnedMesh(o.geometry, mats[i] || (mats[i] = fur(o.material, (i + 1) / N))); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetDictionary) { c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; } c.frustumCulled = false; c.boundingSphere = o.boundingSphere; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); F.trim(mask, skin, coats);
+    man.updateMatrixWorld(true); skin.forEach((o) => o.computeBoundingSphere());      // measured once, not once for every fur layer
+    ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_R'].forEach((n) => { if (bones[n]) { rest[n] = bones[n].parent.getWorldQuaternion(new T.Quaternion()); pose[n] = bones[n].quaternion.clone(); } });
     mix = new T.AnimationMixer(g.scene); g.animations.forEach((c) => { acts[c.name] = mix.clipAction(c); }); play('Wave', true); hold = 2.7; $('tfL').textContent = ''; loaded();
-  }, (e) => window.__load && window.__load.set('me', Math.min(1, e.loaded / 1770364)), () => { loaded(); $('tfL').textContent = 'Truffle could not load. You can still pick a place to go.'; });
+  }, lost), lost);
   let dragX = null; box.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'CANVAS') dragX = e.clientX; }); addEventListener('pointermove', (e) => { if (dragX === null) return; spinTo += (e.clientX - dragX) * 0.009; dragX = e.clientX; }); addEventListener('pointerup', () => { dragX = null; spinTo = Math.round(spinTo / 6.2832) * 6.2832; });
   const E = new T.Euler(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), look = { x: 0, y: 0 };
   const turn = (n, p, y, r) => { if (!bones[n]) return; q1.setFromEuler(E.set(p, y, r)); bones[n].quaternion.premultiply(q2.copy(rest[n]).invert().multiply(q1).multiply(rest[n])); };
@@ -88,7 +90,7 @@ export async function create(api) {
     if (mix && gap < 250 && (slow += gap, ++seen === 45)) { if (slow / 45 > 34 && sharp > 1) { sharp = Math.max(1, sharp * 0.84); R.setPixelRatio(sharp); fit(); frame(0); } slow = seen = 0; } };      // full sharpness, unless this device cannot keep up
   // his look follows the pointer from the middle of his own stage
   const home = {
-    ready,
+    ready, travel,
     mute: $('tfM'), open: () => open,
     say(t, id) { qi = ASK.findIndex((q) => q[1] === id); mark(); open = !!t; $('tfB').classList.toggle('open', open); $('tfN').hidden = qi < 0; segs = open && qi >= 0 ? api.text(id).s : null; t0 = performance.now(); if (open) $('tfC').textContent = segs ? segs[0][1] : t; },
     show() { el.classList.remove('fly'); box.style.transform = ''; el.classList.add('on'); fit(); if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } if (mix) { play('Wave', true); hold = 2.7; } },

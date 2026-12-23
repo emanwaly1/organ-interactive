@@ -21,8 +21,8 @@ const full = () => slide(+($('crN') || {}).max || 16), room = () => slide(8);
    Words, length and acting marks: sounds/truffle/lines.json. Sound: sounds/truffle/<id>.mp3.
    Here: the ONE button that goes with a line. */
 const DO = {
-  walk_hello: ['Make it hot', w('weather', 'hot')], walk_hot: ['Cool him down', w('weather', 'cool')], walk_wet: ['Dry, soft ground', w('ground', 'soil')], walk_concrete: ['Soft ground', w('ground', 'soil')],
-  walk_lame: ['Let him heal', w('pig', 'healthy')], walk_rain: ['Stop the rain', w('weather', 'cool')], walk_warm: ['Cool him down', w('weather', 'cool')], walk_fast: ['Slow down', w('pace', 'calm')], walk_idle: ['Make it rain', w('weather', 'rain')],
+  walk_hello: ['Make it rain', w('weather', 'rain')], walk_hot: ['Cool him down', w('weather', 'cool')], walk_wet: ['Dry, soft ground', w('ground', 'soil')], walk_concrete: ['Soft ground', w('ground', 'soil')],
+  walk_lame: ['Let him heal', w('pig', 'healthy')], walk_rain: ['Stop the rain', w('weather', 'cool')], walk_warm: ['Cool him down', w('weather', 'cool')], walk_fast: ['Slow down', w('pace', 'calm')], walk_idle: () => pick('weather') === 'hot' ? ['Cool him down', w('weather', 'cool')] : ['Make it hot', w('weather', 'hot')],
   crowd_hello: ['Fill the pen', full], crowd_3: ['Give them space', room], crowd_2: ['Give them space', room], crowd_1: ['Give them space', room], crowd_idle: ['Fill it up!', full],
   overview_0: ['Peel him', next], overview_10: ['Follow the lunch', () => go('eating')], overview_idle: ['Show me bones', () => { for (let i = 0; i < 7; i++) if (step() < 7) next(); }],
   eating_0: ['Turn on X-ray', () => press(XRAY)], eating_need: ['Turn on X-ray', () => press(XRAY)], eating_xray: ['Follow it', next], eating_1: ['Swallow!', next], eating_scraps: ['Real food, please', () => press('#extra [data-a=stage][data-v=' + (stageWas || 'grow') + ']')], eating_idle: ['Try it', () => { toStep(0); setTimeout(() => press('#extra [data-a=feed][data-v=scraps]'), 60); }],
@@ -106,7 +106,7 @@ let voice = 'on', wokeAt = -1e9, blocked = false, touched = false;     // he alw
 const au = new Audio(); au.preload = 'auto'; let line = null, fade = 0, hideT = 0, talking = false, spoke = 0, startAt = 0, queue = [], playT = 0;
 // The sound goes straight from the file to the speaker. It is never moved to another audio path while he talks (that cut the first words), and his mouth reads a loudness line that was measured beforehand (L.v).
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>', ICON = { on: SPK + '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>', off: SPK + '<path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>' };
-function voiceUI() { root.classList.add('v'); root.classList.toggle('ask', blocked && voice === 'on'); [$('tgM'), home && home.mute].forEach((b) => { if (!b) return; b.innerHTML = ICON[voice === 'off' ? 'off' : 'on']; b.setAttribute('aria-label', voice === 'off' ? 'Turn Truffle’s voice on' : 'Mute Truffle'); }); }
+function voiceUI() { root.classList.add('v'); root.classList.toggle('ask', blocked && voice === 'on'); [$('tgM'), home && home.mute].forEach((b) => { if (!b) return; b.innerHTML = ICON[voice === 'off' ? 'off' : 'on']; b.classList.toggle('ask', blocked && voice === 'on'); b.setAttribute('aria-label', voice === 'off' ? 'Turn Truffle’s voice on' : 'Mute Truffle'); }); }
 const setTalk = (on) => { talking = on; spoke = performance.now(); root.classList.toggle('talk', on); };
 const stopSound = () => {                             // a sound cut in the middle of a wave clicks: let it sink for a moment first
   if (au.paused || au.ended) return 0; clearInterval(fade); let n = 6; fade = setInterval(() => { n -= 1; au.volume = Math.max(0, n / 6); if (n <= 0) { clearInterval(fade); fade = 0; au.pause(); au.volume = 1; } }, 9); return 70;
@@ -131,14 +131,14 @@ $('tgA').addEventListener('click', () => { const D = doOf(line) || nudgeDo; wake
 $('tgM').addEventListener('click', toggleVoice);
 
 /* ============ WATCH THE PAGE: which tab, and what did the visitor change? ============ */
-let tab = null, prev = null, mood = null, sayT = 0, lastAct = performance.now(), nudges = 0, asked = false, waited = false, nudgeDo = null, hops = [], hurried = false, needed = false, cutAt = 0, playing = false, home = null, leaving = 0; const met = new Set();
+let tab = null, prev = null, mood = null, sayT = 0, lastAct = performance.now(), nudges = 0, asked = false, waited = false, nudgeDo = null, hops = [], hurried = false, needed = false, cutAt = 0, rained = false, playing = false, home = null, leaving = 0; const met = new Set();
 ['pointerdown', 'keydown', 'wheel', 'input', 'touchmove'].forEach((e) => addEventListener(e, (ev) => { if (ev.isTrusted !== false) lastAct = performance.now(); }, { capture: true, passive: true }));
 const pick = (k) => { const b = document.querySelector('#extra [data-a="w:' + k + '"].on'); return b ? b.dataset.v : null; };
 const isOn = (a, v) => { const b = document.querySelector('#extra [data-a=' + a + '][data-v="' + v + '"]'); return b ? b.classList.contains('on') : null; };
 const LV = ['Enough space', 'Tight, below the minimum', 'Crowded', 'Severely crowded'];
 const steps = () => ({ step: step() });
 const read = {
-  walk: () => ({ weather: pick('weather'), ground: pick('ground'), pig: pick('pig'), pace: pick('pace') }),
+  walk: () => { const weather = pick('weather'); if (weather === 'rain') rained = true; return { weather, ground: pick('ground'), pig: pick('pig'), pace: pick('pace') }; },
   crowd: () => { const b = document.querySelector('#crV .badge'); return { lvl: b ? LV.indexOf(b.textContent.trim()) : -1 }; },
   overview: steps, path: steps,
   eating: () => { const st = document.querySelector('#extra [data-a=stage].on'); if (st) stageWas = st.dataset.v; return { step: step(), scraps: !!isOn('feed', 'scraps'), solid: solid() }; },
@@ -188,8 +188,9 @@ function curious() {                                  // nobody touches anything
   const own = tab + '_idle'; let id = nudges === 0 && !asked ? 'idle_1' : nudges === 2 ? (waited ? null : 'idle_3') : nudges === 1 && asked !== tab ? 'idle_2' : own;
   if (tab === 'me') id = 'me_idle';
   if (!TXT[id] && id) id = TXT[own] ? own : 'idle_2';
+  if (id === 'walk_idle' && pick('weather') === 'hot') id = null;                                                         // it is a hot day already
   nudges++; if (!id) return; if (id === 'idle_1') asked = tab; if (id === 'idle_3') waited = true; if (tab === 'me') nudges = 3;
-  nudgeDo = null; if (id === 'idle_1' || id === 'idle_2') { const from = TXT[own] ? own : hello(tab), D = doOf(from) || doOf(hello(tab)); if (D) { nudgeDo = D; } }
+  nudgeDo = null; if (id === 'idle_1' || id === 'idle_2') { const from = tab === 'walk' && !rained ? 'walk_hello' : TXT[own] ? own : hello(tab), D = doOf(from) || doOf(hello(tab)); if (D) { nudgeDo = D; } }
   say(id); if (nudgeDo) { $('tgA').hidden = false; $('tgA').textContent = id === 'idle_1' ? 'Yes, please' : 'Show me'; }
 }
 const phone = matchMedia('(max-width:820px)');
@@ -216,6 +217,7 @@ function glow(on) {                                   // light up the page's own
 function poll() {
   const cl = document.body.classList, me = cl.contains('tfon'), b = document.querySelector('#tabs button.on'), t = me ? 'me' : b ? b.dataset.s : null;
   const up = $('loading').style.display === 'none'; if (!TXT.poke || (!up && !me)) return;
+  if (cl.contains('tfboot')) { if (!au.src) au.src = 'sounds/truffle/me_hello.mp3'; return; }      // still behind the loading screen: fetch his first words, but say them only when he can be seen
   const inGame = cl.contains('gameon'), busy = $('bEye').classList.contains('on') || !!document.querySelector('#srcbox[style*="grid"],#srcbox[style*="flex"]') || (phone.matches && !!document.querySelector('.wg-modal'));
   organs(t === 'eating' && !me); glow(t === 'eating' && !me && solid());
   cl.toggle('tgon', COMPACT.includes(t)); cl.toggle('tgany', !me);
@@ -275,7 +277,11 @@ async function openHome() {
 }
 function closeHome(jump) { want = false; if (!document.body.classList.contains('tfon')) return; if (jump) leaving = performance.now() + 620; document.body.classList.remove('tfon', 'tfhome'); dispatchEvent(new Event('resize')); home.hide(jump && ready ? $('tgH') : null); if (location.hash === '#truffle') try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 document.addEventListener('truffle:home', openHome);
-$('tabs').addEventListener('click', (e) => { if (e.target.closest('button')) closeHome(true); }, true);
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), cl = document.body.classList; if (!b) return;
+  if (home && cl.contains('labwait') && cl.contains('tfhome')) { e.stopPropagation(); return home.travel(() => b.click()); }      // the pig is still on its way: remember the place and go there as soon as he is here
+  closeHome(true);
+}, true);
 addEventListener('hashchange', () => { if (location.hash === '#truffle') openHome(); });
 const START = document.body.classList.contains('tfboot'); if (START) openHome().catch((e) => { console.warn('Truffle page not loaded', e); opening = null; document.body.classList.remove('tfon', 'tfboot', 'tfhome'); });
 
@@ -288,14 +294,14 @@ const holder = new THREE.Group(); holder.position.y = 4.4; S.add(holder);
 const mask = new THREE.TextureLoader().load('models/truffle_fur_mask.png'); mask.flipY = false; mask.anisotropy = 4;
 const fur = (base, l) => furCoat(THREE, base, l, mask, { len: 0.2, drop: 0.5, hairs: 300, hemi: [0xfff6ee, 0xe9c9c4, 2.3], sun: [0xfff1e0, 2.2, 4, 14, 14] });
 const bones = {}, base = {}, par = {}, morphs = [];
-const loadHead = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/truffle_head.glb', (g) => {
+const noHead = () => { root.style.visibility = 'hidden'; };     // no head file: the page simply works without him
+window.__load.file('head').then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', (g) => {
   g.scene.position.y = -4.4; holder.add(g.scene); const skin = [], coats = [];
   g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 8; if (o.morphTargetDictionary) morphs.push(o); if (o.material.name === 'Truffle_Skin') skin.push(o); });
-  skin.forEach((o) => { for (let i = 1; i <= 5; i++) { const c = new THREE.SkinnedMesh(o.geometry, fur(o.material, i / 5)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; c.frustumCulled = false; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); trim(mask, skin, coats);
-  S.updateMatrixWorld(true); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_tip_R'].forEach((n) => { base[n] = bones[n].quaternion.clone(); par[n] = bones[n].parent.getWorldQuaternion(new THREE.Quaternion()); });
+  skin.forEach((o) => { o.boundingSphere = new THREE.Sphere(); for (let i = 1; i <= 5; i++) { const c = new THREE.SkinnedMesh(o.geometry, fur(o.material, i / 5)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); c.morphTargetInfluences = o.morphTargetInfluences; c.morphTargetDictionary = o.morphTargetDictionary; c.frustumCulled = false; c.boundingSphere = o.boundingSphere; c.renderOrder = i + 1; o.parent.add(c); coats.push(c); } }); trim(mask, skin, coats);
+  S.updateMatrixWorld(true); skin.forEach((o) => o.computeBoundingSphere()); ['head', 'eye_L', 'eye_R', 'ear_L', 'ear_tip_R'].forEach((n) => { base[n] = bones[n].quaternion.clone(); par[n] = bones[n].parent.getWorldQuaternion(new THREE.Quaternion()); });
   ready = true; frame(0.03);
-}, undefined, () => { root.style.visibility = 'hidden'; });     // no head file: the page simply works without him
-if (START && opening) opening.then((h) => h.ready).then(loadHead, loadHead); else loadHead();                                  // on the start screen the full body comes first
+}, noHead), noHead);
 const look = { x: 0, y: 0, tx: 0, ty: 0 }, E = new THREE.Euler(), q = new THREE.Quaternion(), qi = new THREE.Quaternion();
 api.look = look; addEventListener('pointermove', (e) => { if (HURT.includes(tab)) return; const b = $('tgH').getBoundingClientRect(); look.tx = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (innerWidth * 0.5))); look.ty = Math.max(-1, Math.min(1, (b.top + b.height / 2 - e.clientY) / (innerHeight * 0.6))); });
 const turn = (n, pitch, yaw, roll) => { q.setFromEuler(E.set(pitch, yaw, roll)); bones[n].quaternion.copy(base[n]).premultiply(qi.copy(par[n]).invert().multiply(q).multiply(par[n])); };   // always from the rest pose, so it can never add up

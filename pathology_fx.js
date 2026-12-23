@@ -38,7 +38,7 @@ export function create({ items, model }) {
   /* ---------- SKIN: tail, shoulder, claw, hock ---------- */
   const body = of(/^Pig_Body$/).find((i) => i.mesh.geometry.attributes.position.count > 20000) || of(/^Pig_Body/).sort((a, b) => b.mesh.geometry.attributes.position.count - a.mesh.geometry.attributes.position.count)[0];
   const plain = body.mesh.geometry, geo = plain.clone(), P = geo.attributes.position, n = P.count, tail = tailMap(geo, body.mesh.skeleton);
-  geo.setAttribute('aLes', new THREE.BufferAttribute(tail.a, 2)); geo.morphAttributes = plain.morphAttributes; geo.morphTargetsRelative = plain.morphTargetsRelative; body.mesh.geometry = geo; body.mesh.userData.plainGeo = plain;
+  geo.setAttribute('aLes', new THREE.BufferAttribute(tail.a, 2)); geo.morphAttributes = plain.morphAttributes; geo.morphTargetsRelative = plain.morphTargetsRelative; body.mesh.geometry = geo; Object.defineProperty(body.mesh.userData, 'plainGeo', { value: plain });      // hidden from copying: a plain entry made every copied pig write the whole body out as text
   const skinVert = {
     head: 'attribute vec2 aLes;varying vec2 vT;uniform vec3 uTailC;',
     fhead: 'varying vec2 vT;',
