@@ -48,6 +48,7 @@ const ACT = {
   squash: { k: { surprised: 0.5, cheekPuff: 1, mouthClosed: 0.8 }, a: 'squash' }, busy: { k: { sad: 0.5, cheekPuff: 0.4 }, a: 'nudge' }, wobble: { k: { surprised: 0.9, mouthO: 0.8, jawOpen: 0.4 }, a: 'wobble' }
 };
 const TABS = ['castration', 'life', 'overview', 'eating', 'walk', 'crowd', 'pen', 'air', 'path', 'welfare', 'play'];
+const castBar = () => { try { return document.querySelector('#castrationPane iframe').contentDocument.getElementById('timeline').offsetHeight + 6 || 128; } catch (e) { return 128; } };   // real height of the pain timeline, so he never sits on its buttons
 const HURT = ['castration'];                                                  // here he is small, silent and sad, and only watches the pig
 const dz = (i) => () => press('#extra [data-a=dz][data-v="' + i + '"]');
 const cause = () => press('#extra [data-a=cause]');
@@ -197,10 +198,10 @@ const phone = matchMedia('(max-width:820px)');
 function anchor(t) {                                  // always beside the page's own panels, never on top of them
   const H = innerHeight, topOf = (q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.height ? r.top : H; }; let b = 16, left = false;
   if (phone.matches) {                                // phone: he sits on the bottom edge; only Life, the farm game, Castration and an open sheet push him up
-    const open = document.body.classList.contains('pmopen'), y = t === 'castration' ? H - 118 : t === 'welfare' ? Math.min(topOf('.wg-coach'), topOf('.wg-dock')) : t === 'life' ? (open ? topOf('#life .lf-card') : topOf('.lf-strip')) : open ? topOf('#info') : H;
+    const open = document.body.classList.contains('pmopen'), y = t === 'castration' ? H - castBar() : t === 'welfare' ? Math.min(topOf('.wg-coach'), topOf('.wg-dock')) : t === 'life' ? (open ? topOf('#life .lf-card') : topOf('.lf-strip')) : open ? topOf('#info') : H;
     root.classList.remove('left'); root.style.left = ''; root.style.bottom = y >= H - 2 ? '' : H - y + 10 + 'px'; return;
   }
-  if (t === 'life') b = H - topOf('.lf-strip') + 12; else if (t === 'welfare') b = H - topOf('.wg-dock') + 12; else if (t === 'castration') { b = 150; left = true; }
+  if (t === 'life') b = H - topOf('.lf-strip') + 12; else if (t === 'welfare') b = H - topOf('.wg-dock') + 12; else if (t === 'castration') { b = castBar() + 16; left = true; }
   root.classList.toggle('left', left); root.style.left = left ? '16px' : ''; root.style.bottom = Math.max(8, Math.min(H * 0.62, b)) + 'px';
 }
 function watchPig() {                                 // eyes on the pig in the middle of the free view, whatever the pointer does

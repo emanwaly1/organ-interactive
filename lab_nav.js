@@ -17,15 +17,15 @@ css.textContent = `
 #grp>button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #grp>button.on{background:var(--c);color:#fff}#grp>button.on.has{background:none;color:var(--c2);cursor:default}
 #grp>button[data-g=hurt]{color:#7d1d39}#grp>button[data-g=hurt].on{color:#9e2a4b}
-#grp .star{font-size:.54rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#9e2a4b;color:#fff;border-radius:999px;padding:2px 6px;line-height:1.15}
+#grp .star{font-size:.68rem;font-style:normal;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#9e2a4b;color:#fff;border-radius:999px;padding:2px 6px;line-height:1.15}
 #grp>button.on .star{display:none}
 #tabs button.nogrp{display:none!important}#tabs.empty{display:none!important}
 #tabs button[data-s=path]{order:1}#tabs button[data-s=castration]{order:2}#tabs button[data-s=walk]{order:4}#tabs button[data-s=air]{order:3}#tabs button[data-s=crowd]{order:3}#tabs button[data-s=pen]{order:2}
 #grp #tabs{margin:0;padding:3px;gap:2px;flex-wrap:nowrap;background:#e6f2ec;border:0;border-radius:999px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #grp #tabs button{font-size:.82rem;padding:6px 12px}#grp #tabs button svg{display:none}
-#tabs button[data-s=castration]{animation:none}
+#tabs button[data-s=castration]{animation:none}#grp #tabs .feat-badge{display:none!important}
 #wxhud,#airhud,#welhud{top:var(--itop,64px)}
-@media (min-width:821px) and (max-width:1180px){#grp>button:not(.on){font-size:0;gap:0;padding:8px 11px}#grp .star{width:7px;height:7px;padding:0;font-size:0;margin:-10px 0 0 1px}#grp #tabs .feat-badge{display:none}#bEye{font-size:0;padding:0 8px}}
+@media (min-width:821px) and (max-width:1180px){#grp>button:not(.on){font-size:0;gap:0;padding:8px 11px}#grp .star{width:7px;height:7px;padding:0;font-size:0;margin:-10px 0 0 1px}#bEye{font-size:0;padding:0 8px}}
 @media (max-width:820px){
   #top{flex-wrap:wrap;row-gap:6px}
   #grp{flex:1 1 0;margin:0;justify-content:space-between;gap:0}

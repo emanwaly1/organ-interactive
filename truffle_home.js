@@ -21,7 +21,7 @@ const CSS = `
 #tfN{display:block;margin:9px auto 0;background:var(--c);border-color:var(--c);color:#fff;min-height:36px}#tfN[hidden]{display:none}
 #tfM{position:absolute;left:20px;bottom:20px;display:flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border-radius:999px;background:#fff}#tfM svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tfM.ask{background:var(--c);border-color:var(--c);color:#fff}#tfM.ask::after{content:"Tap to hear me"}
-#tfP{position:absolute;right:16px;top:calc(var(--itop,64px) + 4px);bottom:16px;width:min(42%,480px);overflow:auto;padding:20px 22px;transition:opacity .15s}
+#tfP{position:absolute;right:16px;top:calc(var(--itop,64px) + 4px);max-height:calc(100% - var(--itop,64px) - 20px);width:min(42%,480px);overflow:auto;padding:20px 22px;transition:opacity .15s}
 #tfP h2{margin:0 0 12px;font-size:1.35rem;line-height:1.2}#tfP h3{margin:20px 0 8px;font-size:1rem}
 #tfT{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tfT button{display:grid;grid-template-columns:30px 1fr;column-gap:9px;align-items:center;text-align:left;border-radius:14px;padding:11px 12px;white-space:normal}
 #tfT svg{grid-row:1/3;width:26px;height:26px;fill:none;stroke:var(--c2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tfT b{font-size:.95rem}#tfT small{font-weight:500;color:var(--muted);line-height:1.25;font-size:.78rem}
@@ -32,7 +32,7 @@ const CSS = `
 body.tfon #viewer,body.tfon #info,body.tfon #layers,body.tfon #bLay,body.tfon #bEye,body.tfon #legend,body.tfon #axis,body.tfon #pick,body.tfon #wxfx,body.tfon #wxhud,body.tfon #airhud,body.tfon #life,body.tfon #wgame{display:none!important}
 @media (max-width:820px){#tfS{width:100%;bottom:auto;height:46dvh}#tfG{background:radial-gradient(ellipse 80% 12% at 50% 50%,#8fcfa0 0 60%,transparent 100%),linear-gradient(#d9f0e1,#bfe5ca)}
 #tfB{top:4px;font-size:.92rem;padding:8px 14px;border-radius:16px;z-index:2}#tfM{left:10px;bottom:10px}
-#tfP{left:0;right:0;width:auto;bottom:0;top:calc(var(--itop,64px) + 46dvh);border-radius:22px 22px 0 0;padding:14px 14px 24px}#tfP h2{font-size:1.1rem;margin-bottom:9px}#tfT button{padding:9px 10px}#tfQ button{min-height:42px}}
+#tfP{left:0;right:0;width:auto;max-height:none;bottom:0;top:calc(var(--itop,64px) + 46dvh);border-radius:22px 22px 0 0;padding:14px 14px 24px}#tfP h2{font-size:1.1rem;margin-bottom:9px}#tfT button{padding:9px 10px}#tfQ button{min-height:42px}}
 @media (prefers-reduced-motion:reduce){#tf *{transition:none!important}}`;
 
 export async function create(api) {
