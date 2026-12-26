@@ -119,11 +119,27 @@ function say(...ids) {                                // one line, or a short ch
   const id = ids[0], L = TXT[id]; if (!L) return; const wait = au.paused || au.ended ? 0 : 75; hush(); queue = ids.slice(1); line = id; startAt = performance.now();
   const D = doOf(id), end = (ms) => { const q = queue; if (q.length) { queue = []; hideT = setTimeout(() => say(...q), 120); } else hideT = setTimeout(close, STAY.test(id) ? 16000 : ms); };
   if (tab === 'me') home.say(L.t, id); else { $('tgT').textContent = L.t; const A = $('tgA'); A.hidden = !D; if (D) A.textContent = D[0]; root.classList.add('open'); }
-  if (voice === 'on') { const go = () => { clearInterval(fade); fade = 0; au.volume = 1; au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }; if (wait) playT = setTimeout(go, wait); else go(); }
+  if (voice === 'on') { const go = () => { clearInterval(fade); fade = 0; au.volume = 1; au.src = 'sounds/truffle/' + id + '.mp3'; au.onended = () => { setTalk(false); end(D ? 7000 : 2600); }; setTalk(true); au.play().catch((e) => { if (e && e.name === 'AbortError') return; setTalk(false); if (e && e.name === 'NotAllowedError') { blocked = true; touched = false; voiceUI(); clearTimeout(hideT); if (tab !== 'me') end(12000); return; } end(9000); }); }; if (wait) playT = setTimeout(go, wait); else go(); }
   else end(Math.max(5000, L.d * 1600));
 }
 const wake = () => { touched = true; if (blocked) { blocked = false; wokeAt = performance.now(); voiceUI(); } };
-['pointerup', 'touchend', 'keydown'].forEach((e) => addEventListener(e, () => { if (touched) return; const was = blocked, id = line; wake(); if (was && voice === 'on') setTimeout(() => { if (!talking && line === id && id && (root.classList.contains('open') || (home && home.open()))) say(id); }, 80); }, { capture: true, passive: true }));      // the first touch anywhere gives him his voice
+['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => addEventListener(e, () => { if (touched || gate || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; /* a scroll is not a touch the browser accepts: keep waiting for a real one */ const was = blocked, id = line; wake(); if (was && voice === 'on') setTimeout(() => { if (!talking && line === id && id && !HURT.includes(tab)) say(id); }, 80); }, { capture: true, passive: true }));      // the first touch anywhere gives him his voice
+/* The first screen: no browser lets a page speak before the visitor touches it. So the loading screen ends with one friendly tap, and his first word comes with it.
+   Where the browser already allows sound (a visitor it knows), the tap is skipped and he starts talking by himself. */
+let gate = false;
+function startGate(splash, text, out) {
+  let over = false; const pass = () => { over = true; gate = false; au.volume = 1; out(); };
+  const ask = () => {
+    if (over) return; over = true; au.pause(); au.volume = 1; splash.classList.add('tap');
+    text.innerHTML = '<button type="button">' + ICON.on + 'Say hi to Truffle</button>'; text.firstChild.focus({ preventScroll: true });
+    splash.addEventListener('click', () => {
+      gate = false; touched = true; blocked = false; voiceUI(); out(); poll(); clearTimeout(sayT);
+      if (TXT.poke) say('me_hello'); else { tab = null; au.play().then(() => au.pause()).catch(() => {}); }      // his words are not here yet: open the speaker now, poll() starts him as soon as they are
+    }, { once: true });
+  };
+  if (!au.src) au.src = 'sounds/truffle/me_hello.mp3'; au.volume = 0.01;
+  au.play().then(() => { if (over) return; au.pause(); au.currentTime = 0; pass(); }, ask); setTimeout(ask, 1500);
+}
 const toggleVoice = () => { if (performance.now() - wokeAt < 700) { wokeAt = -1e9; return; }      // the press that wakes him up must never mute him, even when it lands on this button
   voice = voice === 'off' ? 'on' : 'off'; voiceUI(); if (voice === 'off') hush(); else if (line) say(line); };
 let pokes = [];
@@ -218,7 +234,7 @@ function glow(on) {                                   // light up the page's own
 function poll() {
   const cl = document.body.classList, me = cl.contains('tfon'), b = document.querySelector('#tabs button.on'), t = me ? 'me' : b ? b.dataset.s : null;
   const up = $('loading').style.display === 'none'; if (!TXT.poke || (!up && !me)) return;
-  if (cl.contains('tfboot')) { if (!au.src) au.src = 'sounds/truffle/me_hello.mp3'; return; }      // still behind the loading screen: fetch his first words, but say them only when he can be seen
+  if (gate || cl.contains('tfboot')) { if (!au.src) au.src = 'sounds/truffle/me_hello.mp3'; return; }      // still behind the loading screen: fetch his first words, but say them only when he can be seen
   const inGame = cl.contains('gameon'), busy = $('bEye').classList.contains('on') || !!document.querySelector('#srcbox[style*="grid"],#srcbox[style*="flex"]') || (phone.matches && !!document.querySelector('.wg-modal'));
   organs(t === 'eating' && !me); glow(t === 'eating' && !me && solid());
   cl.toggle('tgon', COMPACT.includes(t)); cl.toggle('tgany', !me);
@@ -272,7 +288,7 @@ export const api = { say, close, wake, acting, morph, toggleVoice, voiceUI, look
 let opening = null, want = false;
 async function openHome() {
   const boot = document.body.classList.contains('tfboot'); if (document.body.classList.contains('tfon') && !boot) return; want = true;
-  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; if (boot) await home.ready; document.body.classList.remove('tfboot'); if (!want) return;                                        // the visitor picked a tab while his page was still loading
+  if (!opening) opening = import('./truffle_home.js').then((m) => m.create(api)); home = await opening; if (boot) { await home.ready; gate = true; window.__start = startGate; } document.body.classList.remove('tfboot'); if (!want) { gate = false; window.__start = null; return; }                                        // the visitor picked a tab while his page was still loading
   if (['castration', 'welfare', 'play'].some((t) => document.querySelector('#tabs [data-s=' + t + '].on'))) go('overview');       // stops their own sounds and games first
   close(); home.show(); document.body.classList.add('tfon', 'tfhome'); if (boot && window.__load) requestAnimationFrame(() => requestAnimationFrame(() => window.__load.done('me'))); voiceUI(); try { history.replaceState(null, '', '#truffle'); } catch (_) {} poll();
 }
