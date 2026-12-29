@@ -660,6 +660,37 @@ body.inplay #layers{display:none!important}   /* skin and organ switches do noth
   <iframe id="castrationFrame" title="Piglet castration: pain over time" loading="lazy"></iframe>
 </div>
 <div id="splash" role="status"><div class="lp" id="lp"></div><p id="spT">Waking Truffle up…</p></div>
+<!-- When this device can't show 3D (WebGL is off or blocked, as on some work computers), say so instead of loading forever. -->
+<style>
+#nogl{display:none;max-width:440px;margin:0 20px;text-align:center;line-height:1.5}
+#nogl h2{margin:0 0 8px;font-size:1.3rem;color:var(--c2)}
+#nogl p{margin:0 0 14px;font-weight:500;color:inherit}
+#nogl a{display:inline-block;margin:4px 6px;padding:10px 20px;border-radius:999px;background:#1d5c3a;color:#fff;font-weight:700;text-decoration:none}
+#nogl a.ghost{background:transparent;color:#1d5c3a;box-shadow:inset 0 0 0 2px #1d5c3a}
+#splash.nogl .lp,#splash.nogl #spT{display:none}#splash.nogl #nogl{display:block}
+#slowgl{display:none;font-size:.9rem;font-weight:500}#slowgl a{color:#1d5c3a;font-weight:700}
+</style>
+<div id="nogl" role="alert"><h2>Truffle needs 3D to wake up</h2><p>This browser or computer has 3D graphics (WebGL) turned off, so the pig lab can't load here. It works in an up-to-date Chrome, Edge, Firefox or Safari on most computers and phones.</p><a id="noglVideo" target="_blank" rel="noopener">Watch Truffle in action</a><a class="ghost" href="https://emanwaly1.github.io/" target="_top">Back to the portfolio</a></div>
+<p id="slowgl">Taking a while? <a id="slowglVideo" target="_blank" rel="noopener">Watch Truffle in a video</a></p>
+<script>
+(function(){
+  // Put a video of Truffle here when you have one (a YouTube link). Until then the button opens the showreel.
+  var TRUFFLE_VIDEO = '';
+  var video = TRUFFLE_VIDEO || 'https://www.youtube.com/watch?v=cgMORrwzg7E';
+  var sp = document.getElementById('splash'), box = document.getElementById('nogl'), slow = document.getElementById('slowgl');
+  sp.appendChild(box); sp.appendChild(slow);
+  document.getElementById('noglVideo').href = video; document.getElementById('slowglVideo').href = video;
+  if (!TRUFFLE_VIDEO) document.getElementById('noglVideo').textContent = 'Watch my showreel';
+  function noGL(){ if (document.body.contains(sp)) sp.classList.add('nogl'); }
+  var ok = false;
+  try { var c = document.createElement('canvas'); ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) {}
+  if (!ok) noGL();
+  addEventListener('error', function(ev){ if (/WebGL/i.test(ev.message || '')) noGL(); });
+  // If the loading screen is still up after 40 seconds, offer the video below it (loading carries on).
+  setTimeout(function(){ if (document.body.contains(sp) && !sp.classList.contains('out') && !sp.classList.contains('nogl')) slow.style.display = 'block'; }, 40000);
+})();
+</script>
+
 <div id="loading"><div class="ld"><div class="spin"></div><div id="ldt">Loading pig model… 0%</div><div class="pb"><i id="pbi"></i></div></div></div>
 <div id="err"></div>
 
@@ -747,8 +778,8 @@ return{html:html,first:first,file:file,slow:slow,bad:function(){try{caches.delet
 <script>
 var errT;function showErr(m){var e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m+'  (tap to dismiss)';clearTimeout(errT);errT=setTimeout(function(){e.style.display='none'},9000)}
 addEventListener('DOMContentLoaded',function(){document.getElementById('err').addEventListener('click',function(){this.style.display='none'})});
-addEventListener('error',function(ev){if(/ResizeObserver loop/.test(ev.message||''))return;showErr(ev.message||ev.type)});   // that one is a harmless browser notice, not an error
-addEventListener('unhandledrejection',function(ev){showErr(ev.reason&&ev.reason.message||ev.reason)});
+addEventListener('error',function(ev){if(/ResizeObserver loop/.test(ev.message||''))return;if(/WebGL/i.test(ev.message||''))return;showErr(ev.message||ev.type)});   // no-WebGL is shown as a friendly message on the loading screen instead   // that one is a harmless browser notice, not an error
+addEventListener('unhandledrejection',function(ev){var m=ev.reason&&ev.reason.message||ev.reason;if(/WebGL/i.test(String(m))){var sp=document.getElementById('splash');if(sp)sp.classList.add('nogl');return}showErr(m)});
 </script>
 <script type="importmap">
 { "imports": {
