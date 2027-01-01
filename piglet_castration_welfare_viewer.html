@@ -73,12 +73,12 @@ a{color:#145840;text-decoration:underline;text-underline-offset:2px}
 #topActions{pointer-events:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 #topActions button{padding:4.5px 8.5px;font-size:12px;background:var(--card)}
 #topActions button.accentBtn{background:#1b7f6c;border-color:#1b7f6c;color:#fff}
-#topActions button.accentBtn.on{background:#135b4d;border-color:#135b4d}
+#topActions button.on,#topActions button.accentBtn.on{color:#fff;background:#135b4d;border-color:#135b4d}
 #topActions button.on-sound{background:#7d1d39;border-color:#7d1d39;color:#fff}
 
 /* Compact left phase card */
 #sideCard{position:absolute;left:8px;top:64px;width:280px;overflow:auto;z-index:9;padding:7px 9px}
-#sideCard.deskHidden,#layers.deskHidden{display:none!important}
+@media (min-width:981px){#sideCard.deskHidden,#layers.deskHidden{display:none!important}}
 .tagBadge{display:inline-block;font-size:12px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:1.5px 5.5px;border-radius:999px;margin-right:2px;vertical-align:middle}
 .tagBadge.ver{background:#dff3e8;color:#114d2f;border:1px solid #9dd4b7}
 .tagBadge.est{background:#fdf0d5;color:#6e4306;border:1px solid #e4c47d}
@@ -173,9 +173,31 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
 .callStrip{display:flex;align-items:flex-end;gap:2px;height:18px;padding:2px 6px;background:#fdf2f3;border:1px solid #e6b8bc;border-radius:6px}
 .callStrip i{display:block;width:3px;border-radius:2px;background:#a82027}
 
+/* Quiet start: the pig first, the details when asked for */
+#btnAbout,#btnTlMore{font-size:12px;padding:2.5px 8px;background:transparent}
+#timeline.slim .cumBox,#timeline.slim .sliderRow,#timeline.slim .behMeta,#timeline.slim .behNote{display:none}
+#timeline.slim #behCard:not(.hasPoses){display:none}
+#timeline:not(.slim) #slimCat{display:none}
+#timeline #btnTlMore{margin-left:auto}
+#timeline.slim #behCatBadge{display:none}
+#topActions:not(.more) [data-extra]{display:none}
+#sideCard.partOnly > *:not(#partDetail):not(.sheetHead){display:none}
+#sideCard.partOnly #partDetail{margin-top:0;border-top:0;padding-top:0}
+#orientHint{transition:opacity .6s}
+#aboutNote[hidden]{display:none}
+#sideCard:not(.partOnly) #partDetail{display:none!important}
+#orientHint.gone{opacity:0;pointer-events:none}
+
 /* 3D-projected floating brain callout pins (visible in Brain focus view) */
 #brainPins{position:absolute;inset:0;pointer-events:none;z-index:7;display:none;overflow:hidden}
 #brainPins.show{display:block}
+#brainPins svg{position:absolute;inset:0;width:100%;height:100%}
+#brainPins line{stroke-width:1.6}
+#brainPins circle{stroke:#fff;stroke-width:1.4}
+#brainPins line.behind{stroke-width:2.2;stroke-dasharray:.1 4.2;stroke-linecap:round}
+#brainPins circle.behind{fill:#fff!important;stroke-width:2.2}
+.bPin .sd{font-style:normal;font-weight:600}
+.bPin .sd:empty{display:none}
 .bPin{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);font:700 12px/1.15 system-ui,sans-serif;padding:2.5px 6.5px;border-radius:999px;background:rgba(255,255,255,.94);color:#14282f;border:1.5px solid #1b7f6c;box-shadow:0 3px 10px rgba(12,28,24,.18);white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px}
 .bPin i{width:7px;height:7px;border-radius:50%;flex:none}
 .bPin span.tr{font-size:12px;font-weight:800;opacity:.8}
@@ -219,7 +241,9 @@ details.evDet[open] summary::before{transform:rotate(90deg)}
   #headlineCard{max-width:none;width:100%;padding:5px 8px}
   #headlineCard h1{font-size:13px;line-height:1.15}
   .hdRow1{gap:4px}
-  .hdRow2{display:none}
+  .hdRow2[hidden]{display:none}
+  #btnMore{order:8}#topActions.more #btnMore{order:10}
+  #timeline.slim #slimCat{display:inline-block}
   .pChip{font-size:12px;padding:1.5px 5.5px}
   #topActions{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 16px 2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}
   #topActions::-webkit-scrollbar{display:none}
@@ -277,7 +301,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
 
 <div id="viewer"></div>
 <div id="brainPins" aria-label="Brain region callout labels"></div>
-<div id="loading" role="status" aria-live="polite"><div><div class="spin"></div><div id="ldt">Loading 3D pig model &amp; 4-week piglet brain atlas…</div></div></div>
+<div id="loading" role="status" aria-live="polite"><div><div class="spin"></div><div id="ldt">Loading 3D pig model &amp; growing-pig brain atlas…</div></div></div>
 <div id="err" role="alert"></div>
 <div id="pickLabel" aria-hidden="true"></div>
 <div id="termTip" role="tooltip"></div>
@@ -287,6 +311,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
     <div class="hdRow1">
       <span id="painPulseDot" aria-hidden="true"></span>
       <h1>What does a piglet feel during castration without pain relief?</h1>
+      <button type="button" id="btnAbout" aria-expanded="false" aria-controls="aboutNote">About this model</button>
       <div class="legendRow" aria-label="Welfare Footprint pain intensity legend">
         <button type="button" class="pChip annoy" data-pdef="annoy" aria-label="Explain Annoying pain category">Annoying</button>
         <button type="button" class="pChip hurt" data-pdef="hurt" aria-label="Explain Hurtful pain category">Hurtful</button>
@@ -294,27 +319,28 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
         <button type="button" class="pChip excru" data-pdef="excru" aria-label="Explain Excruciating pain category">Excruciating</button>
       </div>
     </div>
-    <p class="hdRow2">
-      Schematic grower-pig mesh, not to scale (castration ~1–7 days old) · Brain: 4-week piglet magnetic resonance imaging atlas (CC0 1.0) · <strong>Sound cue is a symbol for the category, not a recording or a model of piglet sounds.</strong>
+    <p class="hdRow2" id="aboutNote" hidden>
+      Schematic grower-pig mesh, not to scale (castration ~1–7 days old) · Brain: growing-pig magnetic resonance imaging atlas (25–50 kg) · <strong>Sound cue is a symbol for the category, not a recording or a model of piglet sounds.</strong>
     </p>
   </div>
   <div id="topActions">
     <button type="button" id="btnTour" aria-label="Replay the camera tour from the surgery site to the brain">&#9654; Tour</button>
     <button type="button" id="btnTopBrain" class="accentBtn" aria-label="Zoom to glowing brain regions and hide skull">Brain view</button>
     <button type="button" id="btnTopSag" aria-pressed="false" aria-label="Toggle sagittal cross-section clip">Sagittal</button>
-    <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="true">Hide phase</button>
+    <button type="button" id="btnDeskInfo" class="deskToggle" aria-expanded="false">Phase details</button>
     <button type="button" id="btnDeskLayers" class="deskToggle" aria-expanded="false">Layers</button>
     <button type="button" id="btnSound" class="on-sound" aria-pressed="true" aria-label="Toggle synthesized pain-intensity audio cues">Sound: On</button>
-    <button type="button" id="btnReplayCue" aria-label="Replay current pain category audio cue">Hear this cue</button>
-    <button type="button" id="btnBrain" aria-label="Open brain atlas and evidence tiers explanation">Brain tiers</button>
-    <button type="button" id="btnSources" aria-label="Open sources, confidence labels, and licence credits">Sources</button>
+    <button type="button" data-extra id="btnReplayCue" aria-label="Replay current pain category audio cue">Hear this cue</button>
+    <button type="button" data-extra id="btnBrain" aria-label="Open brain atlas and evidence tiers explanation">Brain tiers</button>
+    <button type="button" data-extra id="btnSources" aria-label="Open sources, confidence labels, and licence credits">Sources</button>
+    <button type="button" id="btnMore" aria-expanded="false">More</button>
     <button type="button" id="btnMobileInfo" class="mobileToggle">Phase</button>
     <button type="button" id="btnMobileLayers" class="mobileToggle">Layers</button>
     <button type="button" id="btnMobileRegions" class="mobileToggle">Brain</button>
   </div>
 </header>
 
-<aside id="sideCard" class="card" aria-label="Pain phase details">
+<aside id="sideCard" class="card deskHidden" aria-label="Pain phase details">
   <div class="sheetHead"><b>Pain phase &amp; evidence</b><button type="button" class="sheetClose" data-close-sheet="sideCard" aria-label="Close phase sheet">× Close</button></div>
   <div id="phaseMeta"></div>
   <div id="phaseTitle"></div>
@@ -334,7 +360,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
   </div>
 </aside>
 
-<aside id="layers" class="card" aria-label="Anatomical layers and brain controls">
+<aside id="layers" class="card deskHidden" aria-label="Anatomical layers and brain controls">
   <div class="sheetHead"><b>Layers &amp; brain regions</b><button type="button" class="sheetClose" data-close-sheet="layers" aria-label="Close layers sheet">× Close</button></div>
   <div class="secTitle">Skin &amp; hooves</div>
   <div class="seg3" id="skinSeg" role="group" aria-label="Skin display mode">
@@ -375,15 +401,17 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
 </aside>
 
 <div id="tourCap" role="status" aria-live="polite"></div>
-<div id="orientHint">Drag to orbit · Scroll to zoom · Click any organ or glowing brain region · Press Brain view to inspect cortex &amp; deep regions</div>
+<div id="orientHint">Drag to turn · Scroll to zoom · Click a part to see what it is</div>
 
-<footer id="timeline" class="card">
+<footer id="timeline" class="card slim">
   <div class="tlTop">
     <div class="segTabs" id="segTabs" role="group" aria-label="Procedure pain phases">
       <button type="button" data-seg="0" class="on">1. During (30 s–2 min)</button>
       <button type="button" data-seg="1">2. Acute (2–6 h)</button>
       <button type="button" data-seg="2">3. Healing (2–7 d)</button>
     </div>
+    <span id="slimCat" class="behCatBadge"></span>
+    <button type="button" id="btnTlMore" aria-expanded="false" aria-controls="timeline">More detail</button>
     <div class="cumBox">
       <b>Provisional cumulative expected hours:</b>
       <span style="color:var(--p-excru);font-weight:700">Excruciating 0.4–1.22 h</span> ·
@@ -439,7 +467,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
     </div>
     <div class="modalBody">
       <div class="noteBox" style="margin-top:0;margin-bottom:8px;background:#eef8f5;border-color:#a5d6c7">
-        <strong>Atlas &amp; licence disclosure:</strong> Real 3D brain surface, cerebellum, brainstem, and thalamus masks extracted from the <b>4-week-old piglet magnetic resonance imaging atlas v1.2</b> (Conrad et al., 2014 [15]; <b>CC0 1.0 Universal Public Domain</b>). This is a <b>4-week-old piglet</b>, <u>not</u> a 1–7-day-old piglet. Colours used for brain glow represent <b>evidence tiers</b>, not the four Welfare Footprint pain categories.
+        <strong>Atlas &amp; licence disclosure:</strong> Brain surface, folds and region borders extracted from the <b>PNI50 average magnetic resonance image</b> of 50 adolescent male Large White pigs of 25–50 kg (Benn et al., 2020 [15]; repository licence <b>MIT</b>), with region labels adapted from Saikali et al. (2010). This is a <b>growing pig</b>, the same life stage as the body model, <u>not</u> a 1–7-day-old piglet. Folds blurred by averaging were reopened where the image shows them. Colours used for brain glow represent <b>evidence tiers</b>, not the four Welfare Footprint pain categories.
       </div>
       <div class="regionCard">
         <h3><span class="tagBadge ta">Tier A · Shown in piglets during castration</span> Spinal cord dorsal horn &amp; cerebral cortex [7]</h3>
@@ -451,7 +479,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
       </div>
       <div class="regionCard">
         <h3><span class="tagBadge tc">Tier C · Inferred from humans, rodents &amp; monkeys</span> Thalamus, insular cortex, anterior cingulate cortex, periaqueductal grey [16, 18]</h3>
-        <p>Never tested in piglets during castration. In animal imaging reviews (Da Silva &amp; Seminowicz, 2019 [18] — zero pig studies), acute pain activates these regions; Vogt (2005 [16]) separates human sensory versus unpleasantness cingulate subregions. <b>Thalamus</b> uses the exact v1.2 atlas mask; the other three are landmark-anchored approximations (<b>ASSUMPTION</b>).</p>
+        <p>Never tested in piglets during castration. In animal imaging reviews (Da Silva &amp; Seminowicz, 2019 [18] — zero pig studies), acute pain activates these regions; Vogt (2005 [16]) separates human sensory versus unpleasantness cingulate subregions. All four positions follow the region labels of one pig atlas (Saikali et al., 2010, in PNI50 space [15]).</p>
       </div>
       <div class="regionCard">
         <h3><span class="tagBadge tc2">Tier C? · Unclear for acute pain, inferred</span> Amygdala [18]</h3>
@@ -484,7 +512,7 @@ body:has(#tourCap.show) #orientHint{display:none}   /* the tour caption and the 
       <div class="credSec">
         <h3>Credits and licences</h3>
         <div class="credGrid">
-          <div class="credItem"><b>Piglet brain magnetic resonance imaging atlas (v1.2):</b> Conrad, M. S., Sutton, B. P., Dilger, R. N., &amp; Johnson, R. W. (2014), <em>PLOS ONE</em> 9(9):e107650 (<a href="https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2" target="_blank" rel="noopener">GitHub repository</a>). Licence: <b>CC0 1.0 Universal Public Domain</b> (permits adaptation, embedding, and redistribution). <b>Age caveat:</b> 4-week-old piglet, not 1–7 days old.</div>
+          <div class="credItem"><b>Pig brain template and labels (PNI50):</b> Benn, R. A. et al. (2020), bioRxiv 2020.10.13.337436 (<a href="https://github.com/neurabenn/pig_connectivity_bp_preprint" target="_blank" rel="noopener">GitHub repository</a>). Licence: <b>MIT</b>, Copyright (c) 2020 austin benn. Labels adapted there from Saikali, S. et al. (2010), <em>Journal of Neuroscience Methods</em> 192:102–109 (<a href="https://doi.org/10.1016/j.jneumeth.2010.07.041" target="_blank" rel="noopener">doi</a>). <b>Age caveat:</b> growing pigs of 25–50 kg, not 1–7 days old.</div>
           <div class="credItem"><b>Base pig model (<code>models/pig_animated.glb</code>):</b> Model adaptation, skin, and muscles by Dr. Eman Waly, Doctor of Veterinary Medicine and medical visualiser. Skeleton adapted from <b>Z-Anatomy</b> — The libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; Gauthier Kervyn, Marcin Zielinski, Lluis Vinent), incorporating <em>"Sus domestica (Domestic pig)"</em> by Mammal Research Institute, Polish Academy of Sciences (<a href="https://skfb.ly/otZCu" target="_blank" rel="noopener">source</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) and <em>"Pied postérieur Cochon"</em> by Tavernier Amaury (<a href="https://skfb.ly/oPHM9" target="_blank" rel="noopener">source</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>). Shared non-commercially under ShareAlike terms.</div>
           <div class="credItem"><b>Schematic reproductive, vascular, muscular, and nerve overlay (<code>models/piglet_castration_overlay.glb</code>):</b> Original procedural geometry created for this educational viewer; shared alongside the adapted work under CC BY-NC-SA 4.0.</div>
           <div class="credItem"><b>Three.js (<code>0.160.0</code>, jsDelivr CDN):</b> Three.js contributors (<a href="https://github.com/mrdoob/three.js/blob/r160/LICENSE" target="_blank" rel="noopener">MIT Licence</a>). Only external runtime library fetched.</div>
@@ -609,7 +637,7 @@ const BRAIN_REGIONS = [
   { key:'Brain_Cortex_Left', short:'Cortex', label:'Cerebral cortex', tier:'Tier A', cls:'ta', col:'#1b7f6c', hex:0x1b7f6c, also:['Brain_Cortex_Right'] },
   { key:'Brain_PrimarySomatosensoryCortex', short:'Somatosensory', label:'Primary somatosensory cortex', tier:'Tier B', cls:'tb', col:'#5b5ea6', hex:0x5b5ea6 },
   { key:'Brain_Thalamus', short:'Thalamus', label:'Thalamus', tier:'Tier C', cls:'tc', col:'#9b4d8a', hex:0x9b4d8a },
-  { key:'Brain_InsularCortex', short:'Insula', label:'Insular cortex', tier:'Tier C', cls:'tc', col:'#c45ab3', hex:0xc45ab3 },
+  { key:'Brain_InsularCortex', short:'Insula', label:'Insular cortex', tier:'Tier C', cls:'tc', col:'#7a8c1e', hex:0x7a8c1e },
   { key:'Brain_AnteriorCingulateCortex', short:'Ant. cingulate', label:'Anterior cingulate cortex', tier:'Tier C', cls:'tc', col:'#d962b6', hex:0xd962b6 },
   { key:'Brain_PeriaqueductalGrey', short:'Periaqueductal', label:'Periaqueductal grey', tier:'Tier C', cls:'tc', col:'#7a3c72', hex:0x7a3c72 },
   { key:'Brain_Amygdala', short:'Amygdala', label:'Amygdala (unclear acute)', tier:'Tier C?', cls:'tc2', col:'#5f6f79', hex:0x5f6f79 },
@@ -621,7 +649,7 @@ const BRAIN_GLOW_MAP = {
   Brain_Cortex_Right: 0x1b7f6c,
   Brain_PrimarySomatosensoryCortex: 0x5b5ea6,
   Brain_Thalamus: 0x9b4d8a,
-  Brain_InsularCortex: 0xc45ab3,
+  Brain_InsularCortex: 0x7a8c1e,
   Brain_AnteriorCingulateCortex: 0xd962b6,
   Brain_PeriaqueductalGrey: 0x7a3c72,
   Brain_Amygdala: 0x5f6f79
@@ -633,7 +661,7 @@ const PART_INFO = {
   Skin_Eyes: { name:'Eyes (orientation reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Head-end orientation landmark.', role:'Helps viewers orient cranial (+X) to caudal (-X).' },
   Skin_Mouth_Lower: { name:'Lower jaw & tongue (reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Reused directly from models/pig_animated.glb. Hidden automatically in Sagittal clip view.', role:'Orientation landmark.' },
   Skin_Mouth_Upper: { name:'Upper jaw & teeth (reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Reused directly from models/pig_animated.glb. Hidden automatically in Sagittal clip view.', role:'Orientation landmark.' },
-  Skeleton_Reference: { name:'Skeleton (reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Skull, spine, pelvis, limbs, and foot bones adapted from Z-Anatomy (CC BY-SA 4.0).', role:'Fades back in Brain view so the glowing 4-week piglet brain regions remain unobstructed.' },
+  Skeleton_Reference: { name:'Skeleton (reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Skull, spine, pelvis, limbs, and foot bones adapted from Z-Anatomy (CC BY-SA 4.0).', role:'Fades back in Brain view so the glowing pig brain regions remain unobstructed.' },
   Pig_Muscles_: { name:'Body muscles (reference)', badge:['ver','Well supported (VERIFIED)'], desc:'Sculpted muscle groups from models/pig_animated.glb.', role:'Starts hidden so internal reproductive and brain anatomy read clearly; toggle Muscles in Layers.' },
   Muscle_InguinalWall: { name:'Inguinal wall & rings (schematic)', badge:['est','ASSUMPTION — schematic'], desc:'Simplified abdominal wall bands framing the paired inguinal canal openings.', role:'Landmark showing where the spermatic cords enter the abdomen.' },
   Muscle_Cremaster_Left: { name:'Left cremaster muscle (schematic)', badge:['est','ASSUMPTION — schematic'], desc:'Striated muscle band running along the outer aspect of the left spermatic cord.', role:'Generic label; no unverified pig-specific nerve name assigned.' },
@@ -654,16 +682,16 @@ const PART_INFO = {
   Nerve_Scrotum: { name:'Nerves of the scrotum (generic label)', badge:['unc','Uncertain (UNVERIFIED specific names) [19]'], desc:'Generic label used because specific pig nerve names were not verified in a primary pig anatomy source.', role:'Transmit noxious signals from scrotal skin to the sacral spinal cord.' },
   Nerve_SpermaticCord: { name:'Nerves of the spermatic cord (generic label)', badge:['unc','Uncertain (UNVERIFIED specific names) [13, 19]'], desc:'Generic label; sympathetic autonomic innervation of the porcine testis and cord vessels is confirmed in the abstract of Wrobel & Brandl (1998) [13].', role:'Transmit intense nociceptive signals during traction, cutting, or tearing of the cord.' },
   Nervous_SpinalCord: { name:'Spinal cord (dorsal horn relay)', badge:['ta','Tier A · Shown in piglets during castration [7]'], desc:'Vertebral neural axis extended schematically caudally to receive sacral nerves and cranially to meet the atlas brainstem.', role:'In piglets castrated under light isoflurane anaesthesia, Reiser et al. (2022) [7] measured FOS protein expression in the dorsal horn — showing nociceptive signal arrival, not conscious suffering.' },
-  Brain_Cortex_Left: { name:'Cerebral cortex (whole, left hemisphere)', badge:['ta','Tier A · Whole cortex unresolved · 4-week atlas (CC0 1.0) [7, 15]'], desc:'Real cortical surface extracted from the 4-week-old piglet magnetic resonance imaging atlas v1.2 [15]. Age caveat: 4 weeks old, not 1–7 days.', role:'Reiser et al. (2022) [7] recorded a biphasic electroencephalography reaction over the frontal/vertex scalp under anaesthesia — shows signals reach the cortex, NOT that the piglet felt unpleasantness.' },
-  Brain_Cortex_Right: { name:'Cerebral cortex (whole, right hemisphere)', badge:['ta','Tier A · Whole cortex unresolved · 4-week atlas (CC0 1.0) [7, 15]'], desc:'Real right cortical hemisphere from the 4-week-old piglet atlas v1.2 [15]. Hidden automatically when Sagittal clip is active.', role:'Same Tier A caveat: signal arrival under anaesthesia, not conscious suffering [7].' },
-  Brain_PrimarySomatosensoryCortex: { name:'Primary somatosensory cortex', badge:['tb','Tier B · Different pig test · Approx. position (ASSUMPTION) [16, 17]'], desc:'Landmark-anchored approximate bilateral dorsolateral strip on the v1.2 cortex.', role:'In humans: helps locate where a painful stimulus occurs [16]. In pigs: altered excitability/potentials after peripheral nerve injury — NOT neonatal castration [17].' },
-  Brain_Thalamus: { name:'Thalamus', badge:['tc','Tier C · Inferred · Exact v1.2 atlas mask [15, 16, 18]'], desc:'Extracted directly from the Thalamus mask in the 4-week-old piglet magnetic resonance imaging atlas v1.2 [15].', role:'In humans: sensory relay from spinal cord to cortex [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
-  Brain_InsularCortex: { name:'Insular cortex', badge:['tc','Tier C · Inferred · Approx. position (ASSUMPTION) [16, 18]'], desc:'Landmark-anchored approximate bilateral patch lateral to the real atlas putamen/internal capsule.', role:'In humans: integrates pain intensity and bodily state [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
-  Brain_AnteriorCingulateCortex: { name:'Anterior cingulate cortex', badge:['tc','Tier C · Inferred · Approx. position (ASSUMPTION) [16, 18]'], desc:'Landmark-anchored approximate medial band dorsal-rostral to the real atlas corpus callosum.', role:'In humans: contributes to unpleasantness and motivational drive during pain [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
-  Brain_PeriaqueductalGrey: { name:'Periaqueductal grey', badge:['tc','Tier C · Inferred · Approx. position (ASSUMPTION) [18]'], desc:'Landmark-anchored approximate sleeve around the real atlas cerebral aqueduct inside the midbrain. Use Brain view or Sagittal clip to see it clearly.', role:'In humans & rodents: midbrain hub modulating pain signals and defensive behaviour [18]. In pigs: never tested during castration.' },
-  Brain_Amygdala: { name:'Amygdala', badge:['tc2','Tier C? · Unclear acute, inferred · Approx. position (ASSUMPTION) [18]'], desc:'Landmark-anchored approximate bilateral ovoids rostral-ventral to the real atlas hippocampus tips.', role:'In animal imaging reviews [18], amygdala activation appears mainly in CHRONIC pain models. Role in brief acute piglet castration is unclear and inferred.' },
-  Brain_Cerebellum: { name:'Cerebellum', badge:['ver','Exact 4-week atlas mask (CC0 1.0) · Context [15]'], desc:'Real cerebellum extracted from the 4-week-old piglet atlas v1.2 [15].', role:'Anatomical context behind the cerebral cortex and dorsal to the brainstem.' },
-  Brain_Brainstem: { name:'Brainstem (midbrain, pons, medulla)', badge:['ver','Exact 4-week atlas mask (CC0 1.0) · Relay [15]'], desc:'Union of real Midbrain, Pons, and Medulla masks from the 4-week-old piglet atlas v1.2 [15]. Joins to the spinal cord.', role:'Conduit carrying incoming spinal cord signals upward toward the thalamus and cortex.' }
+  Brain_Cortex_Left: { name:'Cerebral cortex (whole, left hemisphere)', badge:['ta','Tier A · Whole cortex unresolved · PNI50 growing-pig atlas [7, 15]'], desc:'Real folds of the cortex, from the average magnetic resonance image of 50 growing pigs [15]. Age caveat: 25–50 kg, not 1–7 days.', role:'Reiser et al. (2022) [7] recorded a biphasic electroencephalography reaction over the frontal/vertex scalp under anaesthesia — shows signals reach the cortex, NOT that the piglet felt unpleasantness.' },
+  Brain_Cortex_Right: { name:'Cerebral cortex (whole, right hemisphere)', badge:['ta','Tier A · Whole cortex unresolved · PNI50 growing-pig atlas [7, 15]'], desc:'Right hemisphere of the same pig atlas [15]. Hidden automatically when Sagittal clip is active.', role:'Same Tier A caveat: signal arrival under anaesthesia, not conscious suffering [7].' },
+  Brain_PrimarySomatosensoryCortex: { name:'Primary somatosensory cortex', badge:['tb','Tier B · Different pig test · Position from one pig atlas [15–17]'], desc:'Both sides. Borders follow the primary somatosensory cortex label of the pig atlas [15].', role:'In humans: helps locate where a painful stimulus occurs [16]. In pigs: altered excitability/potentials after peripheral nerve injury — NOT neonatal castration [17].' },
+  Brain_Thalamus: { name:'Thalamus', badge:['tc','Tier C · Inferred · Position from one pig atlas [15, 16, 18]'], desc:'Both sides. The thalamic nuclei of the pig atlas joined into one shape [15].', role:'In humans: sensory relay from spinal cord to cortex [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
+  Brain_InsularCortex: { name:'Insular cortex', badge:['tc','Tier C · Inferred · Position from one pig atlas [15, 16, 18]'], desc:'Both sides. Borders follow the insular cortex label of the pig atlas [15].', role:'In humans: integrates pain intensity and bodily state [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
+  Brain_AnteriorCingulateCortex: { name:'Anterior cingulate cortex', badge:['tc','Tier C · Inferred · Position from one pig atlas [15, 16, 18]'], desc:'Both sides, on the inner face of each hemisphere. The dorsal and ventral anterior cingulate labels joined [15].', role:'In humans: contributes to unpleasantness and motivational drive during pain [16]. In pigs: never tested during castration; inferred from other mammals [18].' },
+  Brain_PeriaqueductalGrey: { name:'Periaqueductal grey', badge:['tc','Tier C · Inferred · Position from one pig atlas [15, 18]'], desc:'Borders follow the periaqueductal gray label inside the midbrain [15]. Use Brain view or Sagittal clip to see it clearly.', role:'In humans & rodents: midbrain hub modulating pain signals and defensive behaviour [18]. In pigs: never tested during castration.' },
+  Brain_Amygdala: { name:'Amygdala', badge:['tc2','Tier C? · Unclear acute, inferred · Position from one pig atlas [15, 18]'], desc:'Both sides. Borders follow the amygdala label of the pig atlas [15].', role:'In animal imaging reviews [18], amygdala activation appears mainly in CHRONIC pain models. Role in brief acute piglet castration is unclear and inferred.' },
+  Brain_Cerebellum: { name:'Cerebellum', badge:['ver','PNI50 growing-pig atlas · Context [15]'], desc:'Real cerebellum from the same pig atlas [15].', role:'Anatomical context behind the cerebral cortex and dorsal to the brainstem.' },
+  Brain_Brainstem: { name:'Brainstem (midbrain, pons, medulla)', badge:['ver','PNI50 growing-pig atlas · Relay [15]'], desc:'Midbrain, pons and medulla from the same pig atlas [15]. The tail end is lengthened to meet the spinal cord.', role:'Conduit carrying incoming spinal cord signals upward toward the thalamus and cortex.' }
 };
 
 /* ============ SOURCES LIST (19 ENTRIES) ============ */
@@ -682,7 +710,7 @@ const SOURCES = [
   ['Uncertain (paywalled)', 'unc', 'Hay, M., Vulin, A., Génin, S., Sales, P., &amp; Prunier, A. (2003). <em>Applied Animal Behaviour Science</em>, 82(3):201–218; and Llamas Moya, S., Boyle, L. A., Lynch, P. B., &amp; Arkins, S. (2008). <em>Applied Animal Behaviour Science</em>, 111(1–2):133–145. Cited via European Food Safety Authority (2004), abstracts, and Welfare Footprint Table 1.'],
   ['Well supported (abstract)', 'ver', 'Wrobel, K. H., &amp; Brandl, B. (1998). The autonomous innervation of the porcine testis in the period from birth to adulthood. <em>Annals of Anatomy</em>, 180(2):145–156. doi:10.1016/S0940-9602(98)80015-0.'],
   ['Well supported (adult boar only)', 'ver', 'Evans, L. E. (2009). <em>Visual Guide to Porcine Reproduction: Testis and Epididymis</em>, University of Florida. <a href="https://visgar.vetmed.ufl.edu/en_porrep/testis-epididymis/testis-epididymis.html" target="_blank" rel="noopener">visgar.vetmed.ufl.edu</a>. Adult boar: tail of epididymis caudal-dorsal in scrotum, body lateral, ductus deferens medial.'],
-  ['Well supported (CC0 1.0 · 4-week caveat)', 'ver', 'Conrad, M. S., Sutton, B. P., Dilger, R. N., &amp; Johnson, R. W. (2014). An in vivo three-dimensional magnetic resonance imaging-based averaged brain collection of the neonatal piglet (<em>Sus scrofa</em>). <em>PLOS ONE</em>, 9(9):e107650. Data v1.2 (CC0 1.0 Universal Public Domain): <a href="https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2" target="_blank" rel="noopener">GitHub</a>. <b>Age caveat: 4-week-old piglet, not 1–7 days old.</b>'],
+  ['Single atlas (growing-pig caveat)', 'est', 'Benn, R. A., et al. (2020). A pig white matter atlas and common connectivity space provide a roadmap for the introduction of a new animal model in translational neuroscience. <em>bioRxiv</em> 2020.10.13.337436: <a href="https://www.biorxiv.org/content/10.1101/2020.10.13.337436v3.full" target="_blank" rel="noopener">paper</a>, <a href="https://github.com/neurabenn/pig_connectivity_bp_preprint" target="_blank" rel="noopener">data (MIT)</a>. Region labels adapted from Saikali, S., et al. (2010). <em>Journal of Neuroscience Methods</em>, 192:102–109: <a href="https://doi.org/10.1016/j.jneumeth.2010.07.041" target="_blank" rel="noopener">doi</a>. <b>Age caveat: growing pigs of 25–50 kg, not 1–7 days old.</b>'],
   ['Well supported (human imaging)', 'ver', 'Casey, K. L. (1999). Forebrain mechanisms of nociception and pain: Analysis through imaging. <em>Proceedings of the National Academy of Sciences</em>, 96(14):7668–7674. Also Vogt, B. A. (2005). Pain and emotion interactions in subregions of the cingulate gyrus. <em>Nature Reviews Neuroscience</em>, 6(7):533–544.'],
   ['Well supported (different pig test)', 'tb', 'Meijs, S., Hayward, A. J., et al. (2024). Spared ulnar nerve injury results in increased layer III–VI excitability in the pig somatosensory cortex. <em>Lab Animal</em> (PMC11442301). Hilgart, D. R., Iversen, M. M., et al. (2023). <em>Journal of Neuroscience Methods</em> (PMC10530261). Peripheral nerve injury, NOT neonatal castration.'],
   ['Uncertain in piglets (inferred)', 'unc', 'Da Silva, J. T., &amp; Seminowicz, D. A. (2019). Neuroimaging of pain in animal models: a review of recent literature. <em>PAIN Reports</em> (PMC6728006). Zero pig studies; rodents and non-human primates only. Amygdala mainly reported in chronic pain models.'],
@@ -794,7 +822,7 @@ contactShadow.position.set(-0.08, 0.001, 0.01);
 scene.add(contactShadow);
 
 // Sagittal clipping plane at midline Z = +0.010 (clips right side Z > 0.010 cleanly)
-const sagittalPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.0105);
+const sagittalPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.0135);
 
 const GROUPS = { skin:[], muscle:[], repro:[], cord:[], vessel:[], nerve:[], cns:[], brain:[], skel:[] };
 const skinLiners = [];
@@ -949,6 +977,9 @@ function renderBehaviourCard(){
     catEl.style.background = p.dotHex;
     catEl.style.color = curSeg === 2 ? '#231b04' : '#fff';
   }
+  const sc = $('slimCat');
+  if(sc){ sc.textContent = 'Estimate: ' + p.catText; sc.style.background = p.dotHex; sc.style.color = curSeg === 2 ? '#231b04' : '#fff'; }
+  if(cardEl) cardEl.classList.toggle('hasPoses', curSeg !== 0);
   const list = SEG_BEHAVIOURS[curSeg] || [];
   if(curSeg === 0){
     pillsEl.innerHTML = `<span class="tagBadge ver">Segment I · No procedure animation</span>`;
@@ -1027,24 +1058,24 @@ function b2t(x, y, z){ return new THREE.Vector3(x, z, -y); }
 const curveScrotum = new THREE.CatmullRomCurve3([
   b2t(-0.705, 0.026, 0.485), b2t(-0.680, 0.026, 0.565), b2t(-0.642, 0.010, 0.620),
   b2t(-0.616, -0.010, 0.634), b2t(-0.500, -0.0096, 0.637), b2t(-0.280, -0.010, 0.648),
-  b2t(0.080, -0.010, 0.624), b2t(0.435, -0.016, 0.624), b2t(0.482, -0.009, 0.626),
-  b2t(0.506, 0.004, 0.650)
+  b2t(0.080, -0.010, 0.624), b2t(0.435, -0.0185, 0.644), b2t(0.5021, -0.0127, 0.6466),
+  b2t(0.5330, -0.0006, 0.6744)
 ]);
 const curveCord = new THREE.CatmullRomCurve3([
   b2t(-0.685, -0.037, 0.492), b2t(-0.588, -0.060, 0.405), b2t(-0.478, -0.076, 0.436),
   b2t(-0.425, -0.042, 0.585), b2t(-0.440, -0.0094, 0.6445), b2t(-0.240, -0.010, 0.648),
-  b2t(0.080, -0.010, 0.624), b2t(0.435, -0.016, 0.624), b2t(0.482, -0.009, 0.626),
-  b2t(0.505, -0.025, 0.649)
+  b2t(0.080, -0.010, 0.624), b2t(0.435, -0.0185, 0.644), b2t(0.5021, -0.0127, 0.6466),
+  b2t(0.5330, -0.0246, 0.6744)
 ]);
 
-const cBrainstem = b2t(0.4822, -0.0092, 0.6261);
-const cThalamus  = b2t(0.4988, -0.0103, 0.6405);
+const cBrainstem = b2t(0.5021, -0.0127, 0.6466);
+const cThalamus  = b2t(0.5210, -0.0126, 0.6624);
 const inferredCurves = [
-  new THREE.CatmullRomCurve3([cBrainstem, b2t(0.4881, -0.0100, 0.6344)]), // periaqueductal grey
+  new THREE.CatmullRomCurve3([cBrainstem, b2t(0.5062, -0.0126, 0.6525)]), // periaqueductal grey
   new THREE.CatmullRomCurve3([cBrainstem, cThalamus]),                      // thalamus
-  new THREE.CatmullRomCurve3([cThalamus, b2t(0.5086, -0.0100, 0.6440)]),   // insular cortex
-  new THREE.CatmullRomCurve3([cThalamus, b2t(0.5214, -0.0103, 0.6608)]),   // anterior cingulate cortex
-  new THREE.CatmullRomCurve3([cThalamus, b2t(0.4969, -0.0099, 0.6279)]),   // amygdala
+  new THREE.CatmullRomCurve3([cThalamus, b2t(0.5424, 0.0056, 0.6721)]),   // insular cortex
+  new THREE.CatmullRomCurve3([cThalamus, b2t(0.5473, -0.0112, 0.6737)]),   // anterior cingulate cortex
+  new THREE.CatmullRomCurve3([cThalamus, b2t(0.5293, 0.0042, 0.6564)]),   // amygdala
 ];
 
 const dashedLineMat = new THREE.LineDashedMaterial({ color:0x9b4d8a, dashSize:0.004, gapSize:0.003, transparent:true, opacity:0.88 });
@@ -1130,13 +1161,11 @@ function updateLoadText(){
   const txt = $('ldt');
   if(!txt) return;
   const pct = Math.min(100, Math.round(progState.base * 80 + progState.over * 20));
-  txt.textContent = `Loading 3D pig model & 4-week piglet brain atlas… ${pct}%`;
+  txt.textContent = `Loading 3D pig model & growing-pig brain atlas… ${pct}%`;
 }
 
 if(window.innerWidth > 980){
-  $('layers').classList.remove('deskHidden');
-  $('btnDeskLayers').textContent = 'Hide layers';
-  $('btnDeskLayers').setAttribute('aria-expanded', 'true');
+  setDesk(null);
 }
 
 const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1237,6 +1266,7 @@ Promise.all([
       baseEmissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0),
       baseEmInt: mat.emissiveIntensity || 0
     };
+    if(logical === 'Brain_InsularCortex' && mat.color) mat.color.setHex(0xb9c76a);  // olive: must not be mistaken for the pink anterior cingulate cortex
     GROUPS[group].push(entry);
     pickMeshes.push(obj);
     meshMeta.set(obj, entry);
@@ -1248,22 +1278,37 @@ Promise.all([
   document.querySelectorAll('.regBtn').forEach((b) => b.addEventListener('click', () => selectRegion(b.dataset.rkey)));
 
   const pinsWrap = $('brainPins');
+  pinsWrap.innerHTML = '<svg aria-hidden="true"></svg>';
   BRAIN_REGIONS.forEach((r) => {
     if(!BRAIN_GLOW_MAP[r.key]) return;
     const targetEntry = GROUPS.brain.find((e) => e.name === r.key);
     if(!targetEntry) return;
     const box = new THREE.Box3().setFromObject(targetEntry.mesh);
     if(box.isEmpty()) return;
-    const center = box.getCenter(new THREE.Vector3());
+    // anchor on a real surface point of the left side (kept in Sagittal), the one nearest that side's average point
+    const gp = targetEntry.mesh.geometry.attributes.position, mid = 0.0135, pt = new THREE.Vector3(), avg = new THREE.Vector3(), pts = [];
+    for(let i = 0; i < gp.count; i += 3){
+      pt.fromBufferAttribute(gp, i).applyMatrix4(targetEntry.mesh.matrixWorld);
+      if(pt.z <= mid){ pts.push(pt.clone()); avg.add(pt); }
+    }
+    avg.divideScalar(Math.max(1, pts.length));
+    // a clearer spot where regions overlap in side view
+    const nudge = { Brain_Cortex_Left: [-0.026, 0.016, -0.02], Brain_AnteriorCingulateCortex: [0.018, 0.001, 0], Brain_InsularCortex: [0.012, -0.007, -0.01], Brain_Amygdala: [0.005, -0.003, 0] }[r.key];
+    if(nudge) avg.add(pt.set(...nudge));
+    const center = pts.length ? pts.reduce((a, b) => (b.distanceToSquared(avg) < a.distanceToSquared(avg) ? b : a)) : box.getCenter(new THREE.Vector3());
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'bPin';
     btn.style.borderColor = r.col;
     btn.setAttribute('aria-label', `${r.label}, ${r.tier}`);
-    btn.innerHTML = `<i style="background:${r.col}"></i>${r.short}<span class="tr">${r.tier}</span>`;
+    btn.innerHTML = `<i style="background:${r.col}"></i>${r.short}<em class="sd"></em><span class="tr">${r.tier}</span>`;
     btn.addEventListener('click', () => selectRegion(r.key));
     pinsWrap.appendChild(btn);
-    brainPinNodes.push({ key: r.key, pos: center, el: btn });
+    const svg = pinsWrap.firstChild, NS = 'http://www.w3.org/2000/svg';
+    const line = document.createElementNS(NS, 'line'), dot = document.createElementNS(NS, 'circle');
+    line.setAttribute('stroke', r.col); dot.setAttribute('fill', r.col); dot.dataset.col = r.col; dot.setAttribute('r', '3.6');
+    svg.append(line, dot);
+    brainPinNodes.push({ key: r.key, pos: center, el: btn, line, dot, side: btn.querySelector('.sd') });
   });
 
   applyLayers();
@@ -1326,9 +1371,9 @@ function applyLayers(){
   GROUPS.brain.forEach((e) => {
     const isCortex = e.name.startsWith('Brain_Cortex');
     const isRightCtx = e.name === 'Brain_Cortex_Right';
-    const isInsula = e.name === 'Brain_InsularCortex';
     const isBrainstem = e.name === 'Brain_Brainstem';
-    e.mesh.visible = layState.cns && !(sagittalOn && (isRightCtx || isInsula));
+    e.mesh.visible = layState.cns && !(sagittalOn && isRightCtx);
+    e.mat.clippingPlanes = clipList;  // Sagittal keeps the left half of every region, the insular cortex included
     if(isCortex){
       e.mat.transparent = cortexOpacity < 0.99;
       e.mat.opacity = cortexOpacity;
@@ -1408,6 +1453,16 @@ function applyPhase(idx){
   layoutPanels();
 }
 
+// One card at a time on a wide screen: the phase card, a clicked part on its own, or the layers
+function setDesk(id, partOnly){
+  [['sideCard', 'btnDeskInfo', 'Phase details', 'Hide details'], ['layers', 'btnDeskLayers', 'Layers', 'Hide layers']].forEach(([c, b, shut, open]) => {
+    const on = c === id, full = on && !partOnly;
+    $(c).classList.toggle('deskHidden', !on);
+    $(b).textContent = full ? open : shut; $(b).setAttribute('aria-expanded', String(full));
+  });
+  $('sideCard').classList.toggle('partOnly', !!partOnly);
+}
+
 function showPartCard(partKey){
   const info = PART_INFO[partKey]; if(!info) return;
   $('partName').textContent = info.name;
@@ -1416,10 +1471,9 @@ function showPartCard(partKey){
   $('partRole').textContent = info.role;
   $('partDetail').style.display = 'block';
   if(window.innerWidth > 980){
-    $('sideCard').classList.remove('deskHidden');
-    $('btnDeskInfo').textContent = 'Hide phase';
-    $('btnDeskInfo').setAttribute('aria-expanded', 'true');
+    setDesk('sideCard', true);
   } else {
+    $('sideCard').classList.add('partOnly');
     $('layers').classList.remove('open');
     $('sideCard').classList.add('open');
   }
@@ -1439,7 +1493,7 @@ function selectRegion(key){
   }
   applyLayers();
   showPartCard(key);
-  flyTo([0.495, 0.672, 0.215], [0.500, 0.644, 0.010]);
+  flyTo([0.517, 0.694, brainCamZ()], [0.522, 0.664, 0.013]);
 }
 
 function enterBrainView(){
@@ -1453,7 +1507,7 @@ function enterBrainView(){
     $('peelVal').textContent = '24%';
   }
   applyLayers();
-  flyTo([0.495, 0.672, 0.215], [0.500, 0.644, 0.010]);
+  flyTo([0.517, 0.694, brainCamZ()], [0.522, 0.664, 0.013]);
 }
 
 /* ============ CONTROLS ============ */
@@ -1527,6 +1581,7 @@ window.addEventListener('pagehide', disposeViewerResources);
 window.addEventListener('beforeunload', disposeViewerResources);
 
 let flyGoal = null, tour = null, flyK = 0.09;
+const brainCamZ = () => (container.clientWidth < 600 ? 0.345 : 0.247);  // step back on a phone so the whole brain fits
 function flyTo(pos, target, fromTour){
   if(tour && !fromTour) cancelTour();
   const tg = new THREE.Vector3(...target), ps = new THREE.Vector3(...pos);
@@ -1576,7 +1631,7 @@ function tourStep(){
   } else if(e < TOUR_A + TOUR_B + TOUR_C){
     if(tour.phase < 2){
       tour.phase = 2; brainFocusOn = true; applyLayers(); flyK = 0.08;
-      flyTo([0.495, 0.672, 0.215], [0.500, 0.644, 0.010], true);
+      flyTo([0.517, 0.694, brainCamZ()], [0.522, 0.664, 0.013], true);
     }
     tourCap('3 · The brain: where the signal arrives');
   } else {
@@ -1628,17 +1683,14 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-$('btnDeskInfo').addEventListener('click', (e) => {
-  const hidden = $('sideCard').classList.toggle('deskHidden');
-  e.currentTarget.textContent = hidden ? 'Show phase' : 'Hide phase';
-  e.currentTarget.setAttribute('aria-expanded', String(!hidden));
-});
-$('btnDeskLayers').addEventListener('click', (e) => {
-  const hidden = $('layers').classList.toggle('deskHidden');
-  e.currentTarget.textContent = hidden ? 'Layers' : 'Hide layers';
-  e.currentTarget.setAttribute('aria-expanded', String(!hidden));
-});
-$('btnMobileInfo').addEventListener('click', () => { $('layers').classList.remove('open'); $('sideCard').classList.toggle('open'); });
+$('btnDeskInfo').addEventListener('click', () => { const c = $('sideCard').classList; setDesk(c.contains('deskHidden') || c.contains('partOnly') ? 'sideCard' : null); layoutPanels(); });
+$('btnDeskLayers').addEventListener('click', () => { setDesk($('layers').classList.contains('deskHidden') ? 'layers' : null); layoutPanels(); });
+const flip = (btn, on, shut, open) => { btn.setAttribute('aria-expanded', String(on)); btn.textContent = on ? open : shut; layoutPanels(); };
+$('btnAbout').addEventListener('click', (e) => { const n = $('aboutNote'); n.hidden = !n.hidden; flip(e.currentTarget, !n.hidden, 'About this model', 'Hide'); });
+$('btnMore').addEventListener('click', (e) => flip(e.currentTarget, $('topActions').classList.toggle('more'), 'More', 'Less'));
+$('btnTlMore').addEventListener('click', (e) => flip(e.currentTarget, !$('timeline').classList.toggle('slim'), 'More detail', 'Less detail'));
+setTimeout(() => $('orientHint').classList.add('gone'), 9000);
+$('btnMobileInfo').addEventListener('click', () => { const c = $('sideCard').classList, show = !c.contains('open') || c.contains('partOnly'); $('layers').classList.remove('open'); c.remove('partOnly'); c.toggle('open', show); });
 $('btnMobileLayers').addEventListener('click', () => { $('sideCard').classList.remove('open'); $('layers').classList.toggle('open'); });
 $('btnMobileRegions').addEventListener('click', () => {
   $('sideCard').classList.remove('open');
@@ -1646,7 +1698,10 @@ $('btnMobileRegions').addEventListener('click', () => {
   $('brainCtlBox').scrollIntoView({ behavior:'smooth', block:'start' });
 });
 document.querySelectorAll('.sheetClose').forEach((b) => b.addEventListener('click', () => $(b.dataset.closeSheet).classList.remove('open')));
-$('closePart').addEventListener('click', () => $('partDetail').style.display = 'none');
+$('closePart').addEventListener('click', () => {
+  $('partDetail').style.display = 'none';
+  if($('sideCard').classList.contains('partOnly')){ if(window.innerWidth > 980) setDesk(null); else $('sideCard').classList.remove('open', 'partOnly'); layoutPanels(); }
+});
 $('evDet').addEventListener('toggle', layoutPanels);
 
 /* Click & hover raycasting */
@@ -1699,7 +1754,8 @@ function layoutPanels(){
   } else {
     const topL = Math.round($('headlineCard').getBoundingClientRect().bottom + 6);
     const topR = Math.round($('topActions').getBoundingClientRect().bottom + 6);
-    const availL = Math.max(120, Math.round(window.innerHeight - topL - tlH - 12));
+    const guest = window.parent !== window ? 96 : 0;  // inside the lab, Truffle sits at the bottom left
+    const availL = Math.max(120, Math.round(window.innerHeight - topL - tlH - 12 - guest));
     const availR = Math.max(120, Math.round(window.innerHeight - topR - tlH - 12));
     $('sideCard').style.top = topL + 'px'; $('sideCard').style.bottom = 'auto'; $('sideCard').style.maxHeight = availL + 'px';
     $('layers').style.top = topR + 'px'; $('layers').style.bottom = 'auto'; $('layers').style.maxHeight = availR + 'px';
@@ -1805,25 +1861,55 @@ renderer.setAnimationLoop(() => {
   // Project floating brain callout labels when Brain view is active
   if(brainFocusOn && layState.cns && brainPinNodes.length){
     const w = container.clientWidth, h = container.clientHeight;
-    brainPinNodes.forEach((pin, idx) => {
+    const k = w < 600 ? 0.55 : 1, mx = w < 600 ? 62 : 76, shown = [];
+    // right edge of the free space: the Layers panel covers part of wide screens
+    const lay = $('layers').getBoundingClientRect(), box0 = container.getBoundingClientRect();
+    const cardL = $('sideCard').getBoundingClientRect(), freeL = (w > 980 && cardL.width) ? cardL.right - box0.left + 8 : 0;
+    const topFree = Math.max($('headlineCard').getBoundingClientRect().bottom, $('topActions').getBoundingClientRect().bottom) - box0.top + 18;
+    const botFree = $('timeline').getBoundingClientRect().top - box0.top - 18;
+    const freeR = (w > 980 && lay.width && lay.left > box0.left + w / 2) ? lay.left - box0.left - 8 : w;
+    const offsets = {
+      Brain_Cortex_Left: [-90, -70],
+      Brain_PrimarySomatosensoryCortex: [20, -96],
+      Brain_AnteriorCingulateCortex: [150, -76],
+      Brain_InsularCortex: [150, 14],
+      Brain_Thalamus: [40, 150],
+      Brain_PeriaqueductalGrey: [-210, 10],
+      Brain_Amygdala: [180, 100]
+    };
+    brainPinNodes.forEach((pin) => {
       projVec.copy(pin.pos).project(camera);
-      const visible = projVec.z < 1 && projVec.z > -1;
-      if(!visible){ pin.el.style.display = 'none'; return; }
-      const x = (projVec.x * 0.5 + 0.5) * w;
-      const y = (-projVec.y * 0.5 + 0.5) * h;
-      const offsets = [
-        [0, -56],   // Cortex
-        [-78, -30], // Somatosensory
-        [72, 6],    // Thalamus
-        [86, -24],  // Insula
-        [68, -52],  // Ant. cingulate
-        [-84, 24],  // Periaqueductal
-        [-10, 48]   // Amygdala
-      ];
-      const off = offsets[idx] || [0, 0], k = w < 600 ? 0.6 : 1, mx = w < 600 ? 44 : 58;
-      pin.el.style.display = 'flex';
-      pin.el.style.left = Math.max(mx, Math.min(w - mx, x + off[0] * k)) + 'px';
-      pin.el.style.top = Math.max(66, Math.min(h - 78, y + off[1] * k)) + 'px';
+      const visible = projVec.z < 1 && projVec.z > -1 && GROUPS.brain.some((e) => e.name === pin.key && e.mesh.visible);
+      pin.el.style.display = visible ? 'flex' : 'none';
+      pin.line.style.display = pin.dot.style.display = visible ? '' : 'none';
+      if(!visible) return;
+      const off = offsets[pin.key] || [0, -60];
+      pin.ax = (projVec.x * 0.5 + 0.5) * w; pin.ay = (-projVec.y * 0.5 + 0.5) * h;
+      // the cingulate lies on the inner face, the insula on the outer face: one is always behind the other in side view
+      const fromRight = camera.position.z > 0.0135;
+      const behind = pin.key === 'Brain_AnteriorCingulateCortex' ? !(sagittalOn && fromRight)
+                   : pin.key === 'Brain_InsularCortex' ? (sagittalOn && fromRight) : false;
+      if(pin.behind !== behind){
+        pin.behind = behind;
+        pin.line.classList.toggle('behind', behind); pin.dot.classList.toggle('behind', behind);
+        pin.dot.style.stroke = behind ? pin.dot.dataset.col : '';
+        pin.side.textContent = behind ? (pin.key === 'Brain_InsularCortex' ? '(outer side)' : '(inner side)') : '';
+      }
+      const half = Math.max(mx, pin.el.offsetWidth / 2 + 6);
+      pin.x = Math.max(freeL + half, Math.min(freeR - half, pin.ax + off[0] * k));
+      pin.y = Math.max(topFree, Math.min(botFree, pin.ay + off[1] * k));
+      shown.push(pin);
+    });
+    // keep the labels apart from each other
+    shown.sort((a, b) => a.y - b.y);
+    for(let i = 1; i < shown.length; i++) for(let j = 0; j < i; j++){
+      const a = shown[j], b = shown[i];
+      if(Math.abs(a.x - b.x) < (a.el.offsetWidth + b.el.offsetWidth) / 2 + 6 && b.y - a.y < 28) b.y = a.y + 28;
+    }
+    shown.forEach((p) => {
+      p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px';
+      p.line.setAttribute('x1', p.ax); p.line.setAttribute('y1', p.ay); p.line.setAttribute('x2', p.x); p.line.setAttribute('y2', p.y);
+      p.dot.setAttribute('cx', p.ax); p.dot.setAttribute('cy', p.ay);
     });
   }
 });

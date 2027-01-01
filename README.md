@@ -11,7 +11,7 @@
 An interactive 3D veterinary educational web page built with Three.js (`0.160.0`):
 - **Main tabs (`pig.html`):** Life stages, Anatomy, Eating, Walking, Crowding, Pens, Breathing, Pathology, Welfare, and Play.
 - **Featured tab (`Castration: pain` / `piglet_castration_welfare_viewer.html`):** Explores surgical castration of piglets without pain relief using schematic, non-graphic 3D diagrams (no blood, no graphic wound imagery), showing:
-  - Internal reproductive, vascular, muscular, and generic nerve anatomy routed to the spinal cord and a 4-week-old piglet brain atlas.
+  - Internal reproductive, vascular, muscular, and generic nerve anatomy routed to the spinal cord and a growing-pig brain atlas (PNI50, 25–50 kg).
   - The three published **provisional** Welfare Footprint Institute pain segments (cutting/tearing `30 s–2 min`, acute inflammation `2–6 h`, healing/recovery `2–7 days`) with probability bars and cumulative expected hours footnoted (`Hurtful 68.4 h` in Figure 4B vs `67.2 h` printed in text p. 17).
   - Honest **Brain Evidence Tiers (A–D)** using non-pain glow colours: Tier A (signal arrival under anaesthesia in piglets), Tier B (other pig nerve-injury tests), Tier C (inferred from humans, rodents, and monkeys), Tier C? (amygdala unclear for acute pain), and Tier D (conscious unpleasantness unknown).
 - **Opt-in synthesized sound cues (`pain_audio.js`):** Pure Web Audio API clinical cues (zero audio files added) available on the Featured castration viewer, `Life` tab, and `Pathology` tab. **Off by default**; stops automatically on tab leave or page hide.
@@ -37,7 +37,7 @@ Full citations, grouped A–E behaviour/vocalisation/Welfare Footprint/sound-cue
 | Asset / Library | Author / Source | Licence |
 |---|---|---|
 | Base pig model (`models/pig_animated.glb`) | Model adaptation, skin, and muscles by Dr. Eman Waly; skeleton adapted from **Z-Anatomy** (Gauthier Kervyn, Marcin Zielinski, Lluis Vinent) incorporating *"Sus domestica (Domestic pig)"* (Mammal Research Institute, Polish Academy of Sciences, `https://skfb.ly/otZCu`, CC BY 4.0) and *"Pied postérieur Cochon"* (Tavernier Amaury, `https://skfb.ly/oPHM9`, CC BY-NC-SA 4.0) | **CC BY-SA 4.0 / CC BY-NC-SA 4.0** (non-commercial ShareAlike) |
-| Piglet brain magnetic resonance imaging atlas (`v1.2`) | Conrad, Sutton, Dilger & Johnson (2014), *PLOS ONE* 9(9):e107650 — [Dilger Lab GitHub](https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2). **Age caveat: 4-week-old piglet, not 1–7 days old.** | **CC0 1.0 Universal Public Domain** |
+| Pig brain template and labels (PNI50, growing pigs of 25–50 kg) | Benn et al. (2020), bioRxiv 2020.10.13.337436 — [GitHub](https://github.com/neurabenn/pig_connectivity_bp_preprint); labels adapted there from Saikali et al. (2010), doi:10.1016/j.jneumeth.2010.07.041 | MIT, Copyright (c) 2020 austin benn |
 | Schematic castration overlay (`models/piglet_castration_overlay.glb`) | Original procedural geometry created for this viewer | **CC BY-NC-SA 4.0** |
 | Three.js `0.160.0` (jsDelivr CDN) | Three.js contributors | **MIT Licence** |
 | Synthesized cues (`pain_audio.js`) | Web Audio API (no audio files) | Original code |

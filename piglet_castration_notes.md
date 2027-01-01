@@ -31,6 +31,8 @@
 
 ---
 
+> **Update, 1 January 2027: the brain was replaced.** The model now uses the PNI50 average magnetic resonance image of 50 adolescent male Large White pigs of 25–50 kg (Benn et al., 2020, bioRxiv 2020.10.13.337436, MIT licence), with region labels adapted from Saikali et al. (2010), doi:10.1016/j.jneumeth.2010.07.041. Every brain region now follows an atlas label, so none of them is a landmark-anchored approximation any more. Each position still rests on one atlas. The pain evidence tiers did not change. Where the older text and tables below (section 2, rows on the v1.2 atlas) say something else about the brain's source, age or position, this note replaces them.
+
 ## 2. Real Piglet Magnetic Resonance Imaging Brain Atlas (`pig-brain-atlas-v1.2`)
 
 - **Atlas & Citation:** Conrad, M. S., Sutton, B. P., Dilger, R. N., & Johnson, R. W. (2014). *An in vivo three-dimensional magnetic resonance imaging-based averaged brain collection of the neonatal piglet (Sus scrofa).* *PLOS ONE* 9(9):e107650, doi:10.1371/journal.pone.0107650. Repository: `https://github.com/Nutrition-Health-Neuroscience-DilgerLab/pig-brain-atlas-v1.2` (updated 12 December 2016; `160 × 200 × 160` voxels, `0.5 mm` isotropic).
